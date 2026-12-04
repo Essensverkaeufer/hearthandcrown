@@ -2,6 +2,7 @@ package com.hearthandcrown.core;
 
 import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.model.RoomType;
+import com.hearthandcrown.building.BlueprintWorkTaskSource;
 import com.hearthandcrown.building.BuildingRegistryImpl;
 import com.hearthandcrown.building.RoomSignBlock;
 import com.hearthandcrown.building.RoomSignBlockEntity;
@@ -96,6 +97,7 @@ public class HearthAndCrownMod {
 
         HearthServices.registerVillageService(new VillageServiceImpl());
         HearthServices.registerBuildingRegistry(new BuildingRegistryImpl());
+        HearthServices.registerWorkTaskSource(new BlueprintWorkTaskSource());
         LOGGER.info("Hearth & Crown initialized (MC 1.21.1 / NeoForge)");
     }
 }
