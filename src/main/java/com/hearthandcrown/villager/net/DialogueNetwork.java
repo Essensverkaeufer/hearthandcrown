@@ -109,6 +109,7 @@ public final class DialogueNetwork {
             }
             case TURN_IN -> PlayerBond.turnIn(level, p, player);
             case TRADE -> new PlayerBond.Reply(Component.empty(), false); // handled in onAction
+            case MOVE_IN -> com.hearthandcrown.villager.bond.HomeAssignment.moveIn(level, p, player);
             case APOLOGY -> {
                 PlayerBond.Reply r = PlayerBond.deliverApology(level, p, player);
                 if (r != null) villager.showThought(Thought.HAPPY, 100);
@@ -141,6 +142,7 @@ public final class DialogueNetwork {
                 p.getOrderPlayer() != null && !p.getOrderPlayer().equals(id) ? -1 : p.getOrder().ordinal(),
                 PlayerBond.canCommand(level, p, id), PlayerBond.isMember(level, p, id),
                 p.getProfession() == ProfessionType.MERCHANT && p.getVillageId() != null,
+                com.hearthandcrown.villager.bond.HomeAssignment.canMoveIn(level, p, player),
                 entry.lastChatDay() == today, entry.lastGiftDay() == today, state, questText);
     }
 }
