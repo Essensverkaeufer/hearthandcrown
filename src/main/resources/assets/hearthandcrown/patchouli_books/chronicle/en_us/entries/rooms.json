@@ -1,0 +1,16 @@
+{
+  "name": "book.hearthandcrown.chronicle.entry.rooms",
+  "icon": "hearthandcrown:room_sign_bakery",
+  "category": "hearthandcrown:guide",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.hearthandcrown.chronicle.entry.rooms.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.hearthandcrown.chronicle.entry.rooms.p2"
+    }
+  ]
+}

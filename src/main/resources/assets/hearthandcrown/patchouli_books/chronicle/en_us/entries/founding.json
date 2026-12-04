@@ -1,0 +1,16 @@
+{
+  "name": "book.hearthandcrown.chronicle.entry.founding",
+  "icon": "hearthandcrown:town_charter",
+  "category": "hearthandcrown:guide",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.hearthandcrown.chronicle.entry.founding.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.hearthandcrown.chronicle.entry.founding.p2"
+    }
+  ]
+}
