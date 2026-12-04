@@ -54,7 +54,7 @@ final class DisasterLedger extends SavedData {
         return root;
     }
 
-    private static DisasterLedger load(CompoundTag root, HolderLookup.Provider registries) {
+    static DisasterLedger load(CompoundTag root, HolderLookup.Provider registries) {
         var ledger = new DisasterLedger();
         for (Tag tag : root.getList("Calendar", Tag.TAG_COMPOUND)) {
             var row = (CompoundTag) tag;
