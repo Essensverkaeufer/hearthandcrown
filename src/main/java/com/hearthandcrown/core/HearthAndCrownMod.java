@@ -58,6 +58,9 @@ public class HearthAndCrownMod {
     public static final DeferredItem<Item> TOWN_CHARTER = ITEMS.register("town_charter",
             () -> new TownCharterItem(new Item.Properties().stacksTo(1)));
 
+    public static final DeferredItem<Item> MAYORS_SIGNET = ITEMS.register("mayors_signet",
+            () -> new Item(new Item.Properties().stacksTo(1)));
+
     public static final DeferredBlock<TownHallLecternBlock> TOWN_HALL_LECTERN = BLOCKS.register("town_hall_lectern",
             () -> new TownHallLecternBlock(BlockBehaviour.Properties.of()
                     .strength(2.5f)
@@ -96,6 +99,7 @@ public class HearthAndCrownMod {
                     .icon(() -> TOWN_CHARTER.get().getDefaultInstance())
                     .displayItems((params, output) -> {
                         output.accept(TOWN_CHARTER.get());
+                        output.accept(MAYORS_SIGNET.get());
                         output.accept(TOWN_HALL_LECTERN.get());
                         ROOM_SIGNS.values().forEach(b -> output.accept(b.get()));
                     })

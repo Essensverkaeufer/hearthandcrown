@@ -48,6 +48,13 @@ public final class RtsCommandMode {
             "key.categories.hearthandcrown"
     );
 
+    public static final KeyMapping OPEN_LECTERN_KEY = new KeyMapping(
+            "key.hearthandcrown.open_lectern",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_N,
+            "key.categories.hearthandcrown"
+    );
+
     private static final BlueprintManager BLUEPRINT_TOOLBAR = new BlueprintManager();
 
     private static boolean active = false;
@@ -183,6 +190,14 @@ public final class RtsCommandMode {
                     exit();
                 }
                 mc.setScreen(new TownLedgerScreen());
+            }
+        }
+        while (OPEN_LECTERN_KEY.consumeClick()) {
+            if (mc.screen == null) {
+                if (active) {
+                    exit();
+                }
+                PacketDistributor.sendToServer(new com.hearthandcrown.core.net.RequestRemoteLecternPayload());
             }
         }
         if (active && mc.screen == null) {
@@ -365,6 +380,7 @@ public final class RtsCommandMode {
         public static void registerKeys(RegisterKeyMappingsEvent event) {
             event.register(TOGGLE_RTS_KEY);
             event.register(OPEN_LEDGER_KEY);
+            event.register(OPEN_LECTERN_KEY);
         }
     }
 }
