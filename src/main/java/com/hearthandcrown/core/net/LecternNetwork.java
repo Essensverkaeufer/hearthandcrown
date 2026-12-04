@@ -85,6 +85,14 @@ public final class LecternNetwork {
                         HearthConfig.maxVillageRadius(),
                         HearthConfig.radiusUpgradeCost())) {
                     VillageNetwork.sendSnapshot(player);
+            case ACCEPT_JOIN -> {
+                if (isOwner) {
+                    data.acceptJoinRequest(village.villageId(), action.targetPlayerId(), level.getGameTime());
+                }
+            }
+            case DENY_JOIN -> {
+                if (isOwner) {
+                    data.denyJoinRequest(village.villageId(), action.targetPlayerId());
                 }
             }
         }
@@ -153,6 +161,11 @@ public final class LecternNetwork {
         String candidate = findNearestNonMember(level, viewer, village)
                 .map(p -> p.getName().getString())
                 .orElse("");
+        List<LecternSnapshotPayload.JoinRequestInfo> pending = data.isOwner(village.villageId(), viewer.getUUID())
+                ? data.getPendingRequests(village.villageId(), level.getGameTime()).stream()
+                        .map(r -> new LecternSnapshotPayload.JoinRequestInfo(r.playerId(), r.playerName()))
+                        .toList()
+                : List.of();
         return new LecternSnapshotPayload(
                 village.villageId(),
                 lecternPos,
@@ -164,7 +177,8 @@ public final class LecternNetwork {
                 data.isOwner(village.villageId(), viewer.getUUID()),
                 village.memberPlayerIds().contains(viewer.getUUID()),
                 candidate,
-                List.copyOf(members)
+                List.copyOf(members),
+                pending
         );
     }
 }
