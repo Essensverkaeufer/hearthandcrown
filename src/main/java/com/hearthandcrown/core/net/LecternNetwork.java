@@ -36,7 +36,7 @@ public final class LecternNetwork {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        player.connection.send(buildSnapshot(level, player, lecternPos, village));
+        if (player.connection.hasChannel(LecternSnapshotPayload.TYPE)) player.connection.send(buildSnapshot(level, player, lecternPos, village));
     }
 
     private static void onAction(LecternActionPayload action, IPayloadContext ctx) {
@@ -80,6 +80,7 @@ public final class LecternNetwork {
         }
 
         data.getVillage(village.villageId())
+                .filter(updated -> player.connection.hasChannel(LecternSnapshotPayload.TYPE))
                 .ifPresent(updated -> player.connection.send(buildSnapshot(level, player, action.lecternPos(), updated)));
     }
 

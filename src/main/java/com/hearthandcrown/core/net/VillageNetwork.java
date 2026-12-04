@@ -64,13 +64,17 @@ public final class VillageNetwork {
     }
 
     public static void sendSnapshot(ServerPlayer player) {
+        // Clients without the mod (or GameTest mock players) cannot receive our payloads; sending would crash the server.
+        if (!player.connection.hasChannel(VillageSnapshotPayload.TYPE)) {
+            return;
+        }
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
         Optional<VillageData> villageOpt = HearthServices.villagesOrStub()
                 .getNearestVillage(level, player.blockPosition(), VillageSavedData.DEFAULT_RADIUS);
         if (villageOpt.isEmpty()) {
-            player.connection.send(VillageSnapshotPayload.empty());
+            if (player.connection.hasChannel(VillageSnapshotPayload.TYPE)) player.connection.send(VillageSnapshotPayload.empty());
             return;
         }
 
@@ -88,7 +92,7 @@ public final class VillageNetwork {
             ));
         }
         int avgMood = profiles.isEmpty() ? 75 : Math.round(totalMood / profiles.size());
-        player.connection.send(new VillageSnapshotPayload(
+        if (player.connection.hasChannel(VillageSnapshotPayload.TYPE)) player.connection.send(new VillageSnapshotPayload(
                 true,
                 village.villageId(),
                 village.name(),
