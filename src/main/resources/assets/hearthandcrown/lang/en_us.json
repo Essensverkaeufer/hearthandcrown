@@ -176,5 +176,11 @@
   "message.hearthandcrown.apprentice": "%s has grown up and became an apprentice %s!",
   "message.hearthandcrown.grown_up": "%s has grown up!",
   "message.hearthandcrown.alarm.start": "The bell of %s rings! Villagers run home, guards gather at the bell.",
-  "message.hearthandcrown.alarm.clear": "All clear in %s. The alarm is over."
+  "message.hearthandcrown.alarm.clear": "All clear in %s. The alarm is over.",
+  "message.hearthandcrown.expedition.returned": "The %s expedition is back! Loot: %s.",
+  "message.hearthandcrown.expedition.recruit": "%s came along and wants to live here.",
+  "message.hearthandcrown.expedition.claim": "[Claim the goods]",
+  "expedition.hearthandcrown.ruins": "Ancient Ruins",
+  "expedition.hearthandcrown.caverns": "Deep Caverns",
+  "expedition.hearthandcrown.coast": "Coast"
 }

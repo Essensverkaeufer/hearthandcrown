@@ -250,21 +250,47 @@ public final class VillageExpeditions {
         if (!party.travelers.isEmpty()) {
             return;
         }
+        String recruitName = null;
         if (party.recruit) {
-            UUID id = UUID.nameUUIDFromBytes((party.id + "/recruit").getBytes(StandardCharsets.UTF_8));
-            if (level.getEntity(id) == null && BuiltInRegistries.ENTITY_TYPE.containsKey(RECRUIT)) {
-                Entity recruit = BuiltInRegistries.ENTITY_TYPE.get(RECRUIT).create(level);
-                if (recruit == null) {
-                    return;
-                }
-                recruit.setUUID(id);
-                if (!restore(level, town.centerPos(), recruit)) {
-                    return;
-                }
+            // A recruit joins the village properly (profile bound to the village) via the villager API (#103, #109).
+            var recruit = registry.spawnVillager(level, party.village, town.centerPos(), null);
+            if (recruit.isEmpty()) {
+                return; // try again next tick
             }
+            recruitName = registry.getProfile(recruit.get()).map(p -> p.getFullName()).orElse(null);
         }
         party.returned = true;
         ledger.setDirty();
+        announceReturn(level, town, party, recruitName);
+    }
+
+    /** Chat summary for the village members, with a clickable claim (#103). */
+    static Component returnSummary(ExpeditionLedger.Party party, @org.jetbrains.annotations.Nullable String recruitName) {
+        var loot = Component.empty();
+        boolean first = true;
+        for (ItemStack stack : party.rewards) {
+            if (stack.isEmpty()) continue;
+            if (!first) loot.append(", ");
+            loot.append(stack.getCount() + "× ").append(stack.getHoverName());
+            first = false;
+        }
+        var msg = Component.translatable("message.hearthandcrown.expedition.returned",
+                Component.translatable("expedition.hearthandcrown." + party.destination), first ? Component.literal("-") : loot);
+        if (recruitName != null) {
+            msg.append(" ").append(Component.translatable("message.hearthandcrown.expedition.recruit", recruitName));
+        }
+        msg.append(" ").append(Component.translatable("message.hearthandcrown.expedition.claim").withStyle(style -> style
+                .withColor(net.minecraft.ChatFormatting.GOLD).withUnderlined(true)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                        net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/hcexpedition claim"))));
+        return msg;
+    }
+
+    private static void announceReturn(ServerLevel level, VillageData town, ExpeditionLedger.Party party,
+                                       @org.jetbrains.annotations.Nullable String recruitName) {
+        var msg = returnSummary(party, recruitName);
+        level.players().stream().filter(p -> town.memberPlayerIds().contains(p.getUUID()))
+                .forEach(p -> p.displayClientMessage(msg, false));
     }
 
     private static boolean restore(ServerLevel level, BlockPos center, Entity entity) {
