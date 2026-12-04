@@ -1,0 +1,69 @@
+# Shared Architecture & Multi-Agent Contracts
+
+To let **Antigravity (Gemini)**, **Claude**, and **GPT** work in parallel without merge conflicts, the codebase is strictly partitioned by **package ownership** and connected through **clean shared interfaces & NeoForge Events**.
+
+---
+
+## 1. Repository & Package Layout (`src/main/java/com/hearthandcrown/`)
+
+| Package | Owner | Responsibility |
+|---|---|---|
+| `core/` | **Antigravity** | Mod entrypoint, registries, config, network packet registration, co-op `VillageCharter` |
+| `building/` | **Antigravity** | Requirement Signs, room scanner, Blueprint library, Builder placement previews |
+| `client/` | **Antigravity** | RTS Command Mode camera, minimal vanilla UI/HUD, Town Ledger screen |
+| `compat/` | **Antigravity** | Modpack tag unification, Jade/JEI/Farmer's Delight/Create bridges |
+| `villager/` | **Claude** | `TownVillager` entity, retextured professions, traits, relationships, marriage, kids, aging/immortality |
+| `ai/` | **Claude** | Goal/Brain schedules, pathfinding (road speed bonus), thought bubbles, player dialogue/quests/gifts |
+| `economy/` | **GPT** | Citizen Tiers (Peasant→Noble), needs/happiness calc, emerald taxes, bartering, warehouse/hauler logistics |
+| `production/` | **GPT** | Deep crafting chains, workshop recipes, skill-level yield scaling |
+| `worldsim/` | **GPT** | Simulated NPC trade routes, expeditions, guard combat, scaling Pillager raids, rare disasters (fire/plague) |
+| `api/` | **Shared (Locked)** | Interfaces, Data Records, and Events used across all 3 owners (changes require updating this doc) |
+
+---
+
+## 2. Shared Contracts (`com.hearthandcrown.api`)
+
+### A. `IVillageService` (Provided by `core/`, consumed by all)
+- `VillageData getVillage(ServerLevel level, UUID villageId)`
+- `Optional<VillageData> getNearestVillage(ServerLevel level, BlockPos pos)`
+- `boolean isMember(Player player, UUID villageId)` *(Co-op charter check)*
+
+### B. `IBuildingRegistry` (Provided by `building/`, consumed by `ai/` & `economy/`)
+- `List<RoomInstance> getRooms(UUID villageId, RoomType type)`
+- `Optional<RoomInstance> findAvailableWorkplace(UUID villageId, ProfessionType job)`
+- `Optional<BlockPos> findNearestWarehouse(UUID villageId, BlockPos from)`
+
+### C. `IVillagerProfile` (Provided by `villager/`, consumed by `economy/` & `client/`)
+- `UUID getVillagerId()`
+- `String getFullName()`
+- `CitizenTier getTier()`
+- `ProfessionType getProfession()`
+- `int getSkillLevel(ProfessionType job)`
+- `float getHappiness()` *(0.0 – 100.0)*
+- `List<Trait> getTraits()`
+- `List<NeedStatus> getUnmetNeeds()`
+
+### D. `IEconomyService` (Provided by `economy/`, consumed by `ai/` & `client/`)
+- `void requestHaulTask(UUID villageId, BlockPos from, BlockPos to, ItemStack stack)`
+- `NeedEvaluation evaluateVillagerNeeds(UUID villageId, IVillagerProfile villager)`
+- `int collectTaxes(UUID villageId)`
+
+---
+
+## 3. Shared NeoForge Events (`com.hearthandcrown.api.event`)
+- `VillagerTierChangedEvent(UUID villageId, UUID villagerId, CitizenTier oldTier, CitizenTier newTier)`
+- `RoomValidatedEvent(UUID villageId, RoomInstance room, boolean isValid)`
+- `RaidTriggeredEvent(UUID villageId, int raidStrength, BlockPos spawnOrigin)`
+- `DisasterEvent(UUID villageId, DisasterType type, BlockPos epicenter)`
+- `TradeCaravanArrivedEvent(UUID villageId, String partnerVillageName, List<ItemStack> goods)`
+
+---
+
+## 4. Git & Collaboration Rules
+1. **Branching:**
+   - `main` — always compiles cleanly.
+   - `feat/antigravity-core-ui`
+   - `feat/claude-villagers-ai`
+   - `feat/gpt-economy-worldsim`
+2. **Mocking:** Until another agent's module is merged, program against the `api/` interfaces and provide lightweight stub implementations in `api/stub/` for local testing.
+3. **Data-Driven First:** All professions, room requirements, production recipes, and modpack food tiers live in `src/main/resources/data/hearthandcrown/` JSONs.

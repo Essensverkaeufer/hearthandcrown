@@ -1,0 +1,7 @@
+{
+  "itemGroup.hearthandcrown.main": "Hearth & Crown",
+  "item.hearthandcrown.town_charter": "Town Charter",
+  "message.hearthandcrown.charter.founded": "Founded new settlement: %s!",
+  "message.hearthandcrown.charter.joined": "Joined co-op settlement: %s!",
+  "message.hearthandcrown.charter.status": "%s — Members: %s | Treasury: %s Emeralds"
+}

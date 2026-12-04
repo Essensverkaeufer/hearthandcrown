@@ -1,0 +1,148 @@
+package com.hearthandcrown.core.village;
+
+import com.hearthandcrown.api.model.VillageData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * World-persisted storage for all Hearth & Crown villages and co-op charters.
+ */
+public class VillageSavedData extends SavedData {
+    private static final String DATA_NAME = "hearthandcrown_villages";
+
+    private final Map<UUID, MutableVillage> villages = new HashMap<>();
+
+    public static VillageSavedData get(ServerLevel level) {
+        ServerLevel overworld = level.getServer().overworld();
+        return overworld.getDataStorage().computeIfAbsent(
+                new Factory<>(VillageSavedData::new, VillageSavedData::load),
+                DATA_NAME
+        );
+    }
+
+    public VillageData createVillage(String name, BlockPos centerPos, UUID founderId) {
+        UUID id = UUID.randomUUID();
+        Set<UUID> members = new HashSet<>();
+        members.add(founderId);
+        MutableVillage village = new MutableVillage(id, name, centerPos.immutable(), members, 0, 0);
+        villages.put(id, village);
+        setDirty();
+        return village.toSnapshot();
+    }
+
+    public Optional<VillageData> getVillage(UUID villageId) {
+        MutableVillage v = villages.get(villageId);
+        return v == null ? Optional.empty() : Optional.of(v.toSnapshot());
+    }
+
+    public Optional<VillageData> findNearest(BlockPos pos, int maxRadiusBlocks) {
+        double maxDistSq = (double) maxRadiusBlocks * maxRadiusBlocks;
+        MutableVillage best = null;
+        double bestDistSq = Double.MAX_VALUE;
+        for (MutableVillage v : villages.values()) {
+            double d = v.centerPos.distSqr(pos);
+            if (d <= maxDistSq && d < bestDistSq) {
+                best = v;
+                bestDistSq = d;
+            }
+        }
+        return best == null ? Optional.empty() : Optional.of(best.toSnapshot());
+    }
+
+    public boolean addMember(UUID villageId, UUID playerId) {
+        MutableVillage v = villages.get(villageId);
+        if (v == null) {
+            return false;
+        }
+        if (v.memberPlayerIds.add(playerId)) {
+            setDirty();
+            return true;
+        }
+        return false;
+    }
+
+    public Collection<VillageData> allVillages() {
+        return villages.values().stream().map(MutableVillage::toSnapshot).toList();
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        ListTag list = new ListTag();
+        for (MutableVillage v : villages.values()) {
+            CompoundTag vt = new CompoundTag();
+            vt.putUUID("Id", v.villageId);
+            vt.putString("Name", v.name);
+            vt.put("Center", NbtUtils.writeBlockPos(v.centerPos));
+            vt.putInt("Treasury", v.treasuryEmeralds);
+            vt.putInt("Prestige", v.prestige);
+
+            ListTag membersTag = new ListTag();
+            for (UUID member : v.memberPlayerIds) {
+                membersTag.add(StringTag.valueOf(member.toString()));
+            }
+            vt.put("Members", membersTag);
+            list.add(vt);
+        }
+        tag.put("Villages", list);
+        return tag;
+    }
+
+    private static VillageSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+        VillageSavedData data = new VillageSavedData();
+        ListTag list = tag.getList("Villages", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag vt = list.getCompound(i);
+            UUID id = vt.getUUID("Id");
+            String name = vt.getString("Name");
+            BlockPos center = NbtUtils.readBlockPos(vt, "Center").orElse(BlockPos.ZERO);
+            int treasury = vt.getInt("Treasury");
+            int prestige = vt.getInt("Prestige");
+
+            Set<UUID> members = new HashSet<>();
+            ListTag membersTag = vt.getList("Members", Tag.TAG_STRING);
+            for (int j = 0; j < membersTag.size(); j++) {
+                members.add(UUID.fromString(membersTag.getString(j)));
+            }
+            data.villages.put(id, new MutableVillage(id, name, center, members, treasury, prestige));
+        }
+        return data;
+    }
+
+    private static final class MutableVillage {
+        final UUID villageId;
+        String name;
+        BlockPos centerPos;
+        final Set<UUID> memberPlayerIds;
+        int treasuryEmeralds;
+        int prestige;
+
+        MutableVillage(UUID villageId, String name, BlockPos centerPos, Set<UUID> memberPlayerIds,
+                       int treasuryEmeralds, int prestige) {
+            this.villageId = villageId;
+            this.name = name;
+            this.centerPos = centerPos;
+            this.memberPlayerIds = memberPlayerIds;
+            this.treasuryEmeralds = treasuryEmeralds;
+            this.prestige = prestige;
+        }
+
+        VillageData toSnapshot() {
+            return new VillageData(villageId, name, centerPos, Set.copyOf(memberPlayerIds), treasuryEmeralds, prestige);
+        }
+    }
+}

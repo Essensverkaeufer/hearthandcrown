@@ -1,0 +1,56 @@
+package com.hearthandcrown.core.item;
+
+import com.hearthandcrown.api.model.VillageData;
+import com.hearthandcrown.core.village.VillageSavedData;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+import java.util.Optional;
+
+/**
+ * Founders' Charter used to establish a new village or join a co-op settlement.
+ */
+public class TownCharterItem extends Item {
+    private static final int MIN_VILLAGE_SPACING = 192;
+
+    public TownCharterItem(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (level.isClientSide || !(level instanceof ServerLevel serverLevel)) {
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        VillageSavedData savedData = VillageSavedData.get(serverLevel);
+        Optional<VillageData> nearby = savedData.findNearest(player.blockPosition(), MIN_VILLAGE_SPACING);
+
+        if (nearby.isPresent()) {
+            VillageData village = nearby.get();
+            if (player.isShiftKeyDown() && !village.memberPlayerIds().contains(player.getUUID())) {
+                savedData.addMember(village.villageId(), player.getUUID());
+                player.displayClientMessage(
+                        Component.translatable("message.hearthandcrown.charter.joined", village.name()), false);
+            } else {
+                player.displayClientMessage(
+                        Component.translatable("message.hearthandcrown.charter.status",
+                                village.name(), village.memberPlayerIds().size(), village.treasuryEmeralds()), false);
+            }
+            return InteractionResultHolder.success(stack);
+        }
+
+        String defaultName = player.getName().getString() + "'s Settlement";
+        VillageData created = savedData.createVillage(defaultName, player.blockPosition(), player.getUUID());
+        player.displayClientMessage(
+                Component.translatable("message.hearthandcrown.charter.founded", created.name()), false);
+        return InteractionResultHolder.success(stack);
+    }
+}
