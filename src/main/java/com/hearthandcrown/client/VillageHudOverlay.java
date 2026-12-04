@@ -3,6 +3,7 @@ package com.hearthandcrown.client;
 import com.hearthandcrown.client.ui.ClientVillageSnapshot;
 import com.hearthandcrown.client.ui.ParchmentUiKit;
 import com.hearthandcrown.core.HearthAndCrownMod;
+import com.hearthandcrown.core.HearthConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -13,7 +14,7 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 /**
  * Compact parchment HUD inside village borders (population, happiness %, treasury, alerts)
- * and RTS Command Mode banner.
+ * and RTS Command Mode banner. Hidden with F1 or when another screen is open.
  */
 @EventBusSubscriber(modid = HearthAndCrownMod.MOD_ID, value = Dist.CLIENT)
 public final class VillageHudOverlay {
@@ -24,7 +25,7 @@ public final class VillageHudOverlay {
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui) {
+        if (mc.player == null || mc.options.hideGui || mc.screen != null) {
             return;
         }
         boolean inVillage = ClientVillageSnapshot.isInVillage();
@@ -34,30 +35,54 @@ public final class VillageHudOverlay {
         }
 
         GuiGraphics gfx = event.getGuiGraphics();
-        int x = 10;
-        int y = 10;
-        int w = 220;
-        boolean hasAlert = !ClientVillageSnapshot.getActiveAlert().isEmpty();
-        int h = rts ? (hasAlert ? 56 : 44) : (hasAlert ? 44 : 32);
+        int x = HearthConfig.CLIENT_SPEC.isLoaded() ? HearthConfig.CLIENT.hudX.get() : 10;
+        int y = HearthConfig.CLIENT_SPEC.isLoaded() ? HearthConfig.CLIENT.hudY.get() : 10;
+        float scale = HearthConfig.CLIENT_SPEC.isLoaded() ? HearthConfig.CLIENT.hudScale.get().floatValue() : 1.0f;
 
-        ParchmentUiKit.drawHudBanner(gfx, x, y, w, h);
+        String alert = ClientVillageSnapshot.getActiveAlert();
+        boolean hasAlert = !alert.isEmpty();
+        int w = 228;
+        int h = rts ? (hasAlert ? 58 : 44) : (hasAlert ? 46 : 32);
+
+        gfx.pose().pushPose();
+        gfx.pose().translate(x, y, 0);
+        gfx.pose().scale(scale, scale, 1.0f);
+
+        ParchmentUiKit.drawHudBanner(gfx, 0, 0, w, h);
 
         if (inVillage) {
-            gfx.drawString(mc.font, ClientVillageSnapshot.getVillageName(), x + 8, y + 6, ParchmentUiKit.GOLD_BORDER);
+            gfx.drawString(mc.font, ClientVillageSnapshot.getVillageName(), 8, 6, ParchmentUiKit.GOLD_BORDER);
             String stats = "Pop: " + ClientVillageSnapshot.getPopulation()
                     + "  |  Mood: " + ClientVillageSnapshot.getHappinessPercent() + "%"
                     + "  |  " + ClientVillageSnapshot.getTreasuryEmeralds() + " Em";
-            gfx.drawString(mc.font, stats, x + 8, y + 18, ParchmentUiKit.TEXT_CREAM);
+            gfx.drawString(mc.font, stats, 8, 18, ParchmentUiKit.TEXT_CREAM);
             if (hasAlert) {
-                gfx.drawString(mc.font, "! " + ClientVillageSnapshot.getActiveAlert(), x + 8, y + 30, ParchmentUiKit.TEXT_ALERT);
+                int iconColor = alertColor(alert);
+                gfx.fill(8, 31, 14, 37, iconColor);
+                gfx.drawString(mc.font, alert, 18, 30, iconColor);
             }
         } else {
-            gfx.drawString(mc.font, Component.translatable("hud.hearthandcrown.rts_title"), x + 8, y + 6, ParchmentUiKit.GOLD_BORDER);
-            gfx.drawString(mc.font, Component.translatable("hud.hearthandcrown.rts_hint"), x + 8, y + 19, ParchmentUiKit.TEXT_CREAM);
+            gfx.drawString(mc.font, Component.translatable("hud.hearthandcrown.rts_title"), 8, 6, ParchmentUiKit.GOLD_BORDER);
+            gfx.drawString(mc.font, Component.translatable("hud.hearthandcrown.rts_hint"), 8, 19, ParchmentUiKit.TEXT_CREAM);
         }
 
         if (rts && inVillage) {
-            gfx.drawString(mc.font, Component.translatable("hud.hearthandcrown.rts_hint"), x + 8, y + h - 12, ParchmentUiKit.TEXT_MUTED);
+            gfx.drawString(mc.font, Component.translatable("hud.hearthandcrown.rts_hint"), 8, h - 12, ParchmentUiKit.TEXT_MUTED);
         }
+
+        gfx.pose().popPose();
+    }
+
+    private static int alertColor(String alert) {
+        if (alert.startsWith("[FIRE]")) {
+            return 0xFFFF8C2B;
+        }
+        if (alert.startsWith("[ILLNESS]")) {
+            return 0xFFB86BFF;
+        }
+        if (alert.startsWith("[CARAVAN]")) {
+            return ParchmentUiKit.GOLD_BORDER;
+        }
+        return ParchmentUiKit.TEXT_ALERT;
     }
 }
