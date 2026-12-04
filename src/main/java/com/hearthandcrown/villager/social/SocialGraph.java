@@ -115,6 +115,7 @@ public final class SocialGraph {
         registry.setHappinessModifier(b.getVillagerId(), NEWLYWED, 10f, 3 * 24000);
         moveIn(a, b);
         VillagerModule.REGISTRY.markDirty();
+        com.hearthandcrown.villager.VillageMilestones.awardMembers(level, a.getVillageId(), "first_marriage");
         announce(level, a, Component.literal(a.getFullName() + " and " + b.getFullName() + " got married!"));
     }
 

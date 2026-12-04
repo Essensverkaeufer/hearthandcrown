@@ -102,6 +102,14 @@ public final class VillagerRegistryImpl implements IVillagerRegistry {
         profile(event.getVillagerId()).ifPresent(p -> {
             p.setTier(event.getNewTier());
             roster().setDirty();
+            if (server != null && p.getVillageId() != null) {
+                switch (event.getNewTier()) {
+                    case ARTISAN -> VillageMilestones.awardMembers(server.overworld(), p.getVillageId(), "first_artisan");
+                    case NOBLE -> VillageMilestones.awardMembers(server.overworld(), p.getVillageId(), "first_noble");
+                    default -> {
+                    }
+                }
+            }
         });
     }
 
