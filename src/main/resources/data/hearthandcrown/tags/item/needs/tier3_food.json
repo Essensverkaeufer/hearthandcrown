@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:pumpkin_pie",
+    "minecraft:rabbit_stew",
+    "minecraft:cake",
+    { "id": "farmersdelight:pasta_with_meatballs", "required": false },
+    { "id": "farmersdelight:steak_and_potatoes", "required": false },
+    { "id": "farmersdelight:ratatouille", "required": false },
+    { "id": "meadow:cheese_block", "required": false },
+    { "id": "meadow:goat_cheese_block", "required": false },
+    { "id": "bakery:strawberry_cake", "required": false }
+  ]
+}

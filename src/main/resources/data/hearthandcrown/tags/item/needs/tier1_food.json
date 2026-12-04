@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:apple",
+    "minecraft:carrot",
+    "minecraft:potato",
+    "minecraft:baked_potato",
+    "minecraft:bread",
+    "minecraft:melon_slice",
+    "minecraft:sweet_berries",
+    { "id": "farmersdelight:cabbage", "required": false },
+    { "id": "farmersdelight:tomato", "required": false },
+    { "id": "farmersdelight:onion", "required": false },
+    { "id": "farmersdelight:rice", "required": false }
+  ]
+}

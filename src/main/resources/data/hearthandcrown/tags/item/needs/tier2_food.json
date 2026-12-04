@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cooked_beef",
+    "minecraft:cooked_porkchop",
+    "minecraft:cooked_chicken",
+    "minecraft:cooked_mutton",
+    "minecraft:cooked_salmon",
+    "minecraft:cooked_cod",
+    "minecraft:mushroom_stew",
+    { "id": "farmersdelight:beef_stew", "required": false },
+    { "id": "farmersdelight:chicken_soup", "required": false },
+    { "id": "farmersdelight:vegetable_soup", "required": false },
+    { "id": "farmersdelight:fried_rice", "required": false },
+    { "id": "bakery:crusty_bread", "required": false },
+    { "id": "bakery:croissant", "required": false },
+    { "id": "aquaculture:fish_fillet_cooked", "required": false }
+  ]
+}
