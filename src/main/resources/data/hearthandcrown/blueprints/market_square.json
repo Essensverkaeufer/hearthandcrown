@@ -1,0 +1,9 @@
+{
+  "display_name": "Market Stall",
+  "room_type": "MARKET",
+  "tier": 1,
+  "structure": "hearthandcrown:blueprints/market_square",
+  "width": 7,
+  "height": 5,
+  "depth": 7
+}

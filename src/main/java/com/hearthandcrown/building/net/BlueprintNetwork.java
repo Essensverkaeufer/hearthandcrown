@@ -8,14 +8,18 @@ import com.hearthandcrown.core.village.VillageSavedData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.Optional;
 
 /**
- * Handles {@link PlaceBlueprintPayload} on the server, validating village membership and queuing Builder tasks.
+ * Handles {@link PlaceBlueprintPayload} and {@link BlueprintCatalogPayload} sync.
  */
+@EventBusSubscriber(modid = HearthAndCrownMod.MOD_ID)
 public final class BlueprintNetwork {
     private static final BlueprintManager CATALOG = new BlueprintManager();
 
@@ -24,6 +28,24 @@ public final class BlueprintNetwork {
 
     public static void register(PayloadRegistrar registrar) {
         registrar.playToServer(PlaceBlueprintPayload.TYPE, PlaceBlueprintPayload.CODEC, BlueprintNetwork::onPlace);
+        registrar.playToClient(BlueprintCatalogPayload.TYPE, BlueprintCatalogPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> BlueprintManager.setClientCatalog(payload.catalog())));
+    }
+
+    @SubscribeEvent
+    public static void onDatapackSync(OnDatapackSyncEvent event) {
+        BlueprintCatalogPayload payload = new BlueprintCatalogPayload(BlueprintManager.getServerCatalog());
+        if (event.getPlayer() != null) {
+            sendCatalog(event.getPlayer(), payload);
+        } else {
+            event.getRelevantPlayers().forEach(p -> sendCatalog(p, payload));
+        }
+    }
+
+    private static void sendCatalog(ServerPlayer player, BlueprintCatalogPayload payload) {
+        if (player.connection.hasChannel(BlueprintCatalogPayload.TYPE)) {
+            player.connection.send(payload);
+        }
     }
 
     private static void onPlace(PlaceBlueprintPayload payload, IPayloadContext ctx) {

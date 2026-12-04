@@ -1,0 +1,9 @@
+{
+  "display_name": "Windmill",
+  "room_type": "MILL",
+  "tier": 2,
+  "structure": "hearthandcrown:blueprints/wind_mill",
+  "width": 9,
+  "height": 14,
+  "depth": 9
+}
