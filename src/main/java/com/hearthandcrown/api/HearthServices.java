@@ -3,8 +3,14 @@ package com.hearthandcrown.api;
 import com.hearthandcrown.api.stub.StubBuildingRegistry;
 import com.hearthandcrown.api.stub.StubEconomyService;
 import com.hearthandcrown.api.stub.StubVillageService;
+import com.hearthandcrown.api.stub.StubVillagerRegistry;
+import com.hearthandcrown.api.task.IVillagerGoalProvider;
+import com.hearthandcrown.api.task.IWorkTaskSource;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Central service locator allowing decoupled modules (Antigravity, Claude, GPT)
@@ -58,5 +64,43 @@ public final class HearthServices {
 
     public static IEconomyService economyOrStub() {
         return economyService != null ? economyService : STUB_ECONOMY;
+    }
+
+    // --- Villagers & physical work (#7, #8) ------------------------------------------------
+
+    private static final IVillagerRegistry STUB_VILLAGERS = new StubVillagerRegistry();
+    private static final List<IWorkTaskSource> WORK_TASK_SOURCES = new CopyOnWriteArrayList<>();
+    private static final List<IVillagerGoalProvider> GOAL_PROVIDERS = new CopyOnWriteArrayList<>();
+
+    private static IVillagerRegistry villagerRegistry;
+
+    public static void registerVillagerRegistry(IVillagerRegistry registry) {
+        villagerRegistry = registry;
+    }
+
+    public static Optional<IVillagerRegistry> villagerRegistry() {
+        return Optional.ofNullable(villagerRegistry);
+    }
+
+    public static IVillagerRegistry villagerRegistryOrStub() {
+        return villagerRegistry != null ? villagerRegistry : STUB_VILLAGERS;
+    }
+
+    /** Adds a task source; villager AI asks all sources, highest task priority wins. */
+    public static void registerWorkTaskSource(IWorkTaskSource source) {
+        WORK_TASK_SOURCES.add(source);
+    }
+
+    /** Read-only view of all registered task sources (empty means no tasks anywhere). */
+    public static List<IWorkTaskSource> workTaskSources() {
+        return Collections.unmodifiableList(WORK_TASK_SOURCES);
+    }
+
+    public static void registerGoalProvider(IVillagerGoalProvider provider) {
+        GOAL_PROVIDERS.add(provider);
+    }
+
+    public static List<IVillagerGoalProvider> goalProviders() {
+        return Collections.unmodifiableList(GOAL_PROVIDERS);
     }
 }

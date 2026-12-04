@@ -48,6 +48,20 @@ To let **Antigravity (Gemini)**, **Claude**, and **GPT** work in parallel withou
 - `NeedEvaluation evaluateVillagerNeeds(UUID villageId, IVillagerProfile villager)`
 - `int collectTaxes(UUID villageId)`
 
+### E. `IVillagerRegistry` (Provided by `villager/`, consumed by all) — #7
+Resolve with `HearthServices.villagerRegistryOrStub()`.
+- `List<IVillagerProfile> getVillagers(UUID villageId)` / `Optional<IVillagerProfile> getProfile(UUID villagerId)`
+- `Optional<Entity> findLoadedEntity(ServerLevel level, UUID villagerId)`
+- `void setHappinessModifier(UUID villagerId, ResourceLocation source, float delta, long durationTicks)` / `clearHappinessModifier(...)` — the **only** way other modules change mood (needs, taxes, raids, illness).
+- `void setAway(UUID villagerId, boolean away)` / `boolean isAway(UUID)` — expeditions; away villagers skip schedules, tasks and need checks.
+
+### F. Physical work handoff (`api.task`) — #8
+Modules decide **what** work exists; Claude's `ai/` does the walking, carrying and placing.
+- `record WorkTask(taskId, villageId, TaskKind kind, from, to, ItemStack stack, BlockState placeState, ResourceLocation customType, int priority)`
+- `TaskKind { HAUL, BUILD_FETCH, BUILD_PLACE, CUSTOM }`, `TaskResult { SUCCESS, FAILED, ABANDONED }`
+- `IWorkTaskSource` — `claimNext(level, villageId, villagerId, job, near)` + `complete(taskId, villagerId, result)`. Register many with `HearthServices.registerWorkTaskSource()`. Every claimed task gets exactly one `complete` call. Implemented by GPT (haul, #19; fire brigade, #31) and Antigravity (builder, #25).
+- `IVillagerGoalProvider` — `addGoals(villager, goals, targets, profile)`, re-called on profession/tier change (old provider goals are removed first). Priorities 0–2 interrupt the schedule (combat, fire), 3–9 are reserved for the schedule, 10+ idle. Used by GPT for guards (#30).
+
 ---
 
 ## 3. Shared NeoForge Events (`com.hearthandcrown.api.event`)
