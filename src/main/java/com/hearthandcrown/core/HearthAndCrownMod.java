@@ -5,6 +5,7 @@ import com.hearthandcrown.api.model.RoomType;
 import com.hearthandcrown.building.BuildingRegistryImpl;
 import com.hearthandcrown.building.RoomSignBlock;
 import com.hearthandcrown.building.RoomSignBlockEntity;
+import com.hearthandcrown.core.block.TownHallLecternBlock;
 import com.hearthandcrown.core.item.TownCharterItem;
 import com.hearthandcrown.core.village.VillageServiceImpl;
 import com.mojang.logging.LogUtils;
@@ -44,6 +45,15 @@ public class HearthAndCrownMod {
     public static final DeferredItem<Item> TOWN_CHARTER = ITEMS.register("town_charter",
             () -> new TownCharterItem(new Item.Properties().stacksTo(1)));
 
+    public static final DeferredBlock<TownHallLecternBlock> TOWN_HALL_LECTERN = BLOCKS.register("town_hall_lectern",
+            () -> new TownHallLecternBlock(BlockBehaviour.Properties.of()
+                    .strength(2.5f)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion()));
+
+    public static final DeferredItem<BlockItem> TOWN_HALL_LECTERN_ITEM = ITEMS.register("town_hall_lectern",
+            () -> new BlockItem(TOWN_HALL_LECTERN.get(), new Item.Properties()));
+
     public static final Map<RoomType, DeferredBlock<RoomSignBlock>> ROOM_SIGNS = new EnumMap<>(RoomType.class);
 
     static {
@@ -73,6 +83,7 @@ public class HearthAndCrownMod {
                     .icon(() -> TOWN_CHARTER.get().getDefaultInstance())
                     .displayItems((params, output) -> {
                         output.accept(TOWN_CHARTER.get());
+                        output.accept(TOWN_HALL_LECTERN.get());
                         ROOM_SIGNS.values().forEach(b -> output.accept(b.get()));
                     })
                     .build());

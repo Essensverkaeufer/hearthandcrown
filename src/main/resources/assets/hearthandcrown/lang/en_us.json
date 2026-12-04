@@ -1,6 +1,9 @@
 {
   "itemGroup.hearthandcrown.main": "Hearth & Crown",
   "item.hearthandcrown.town_charter": "Town Charter",
+  "block.hearthandcrown.town_hall_lectern": "Town Hall Lectern",
+  "message.hearthandcrown.lectern.deposited": "Deposited %s Emeralds into %s treasury.",
+  "message.hearthandcrown.lectern.status": "%s (Radius: %sm) — Members: %s | Treasury: %s Emeralds",
   "message.hearthandcrown.charter.founded": "Founded new settlement: %s!",
   "message.hearthandcrown.charter.joined": "Joined co-op settlement: %s!",
   "message.hearthandcrown.charter.status": "%s — Members: %s | Treasury: %s Emeralds",
