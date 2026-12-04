@@ -87,6 +87,12 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
         LOGGER.info("Loaded {} market trades", trades.size());
     }
 
+    /** The loaded market trades (empty before the first reload). Used by merchant villagers too (#105). */
+    static Map<ResourceLocation, Trade> trades(ServerLevel level) {
+        var catalog = CATALOGS.get(level.getServer().getRecipeManager());
+        return catalog == null ? Map.of() : catalog.trades;
+    }
+
     static boolean hasTrade(ServerLevel level, ResourceLocation id) {
         var catalog = CATALOGS.get(level.getServer().getRecipeManager());
         return catalog != null && catalog.trades.containsKey(id);
@@ -144,7 +150,7 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
         OPEN.clear();
     }
 
-    private static boolean isMarket(UUID village, BlockPos pos) {
+    static boolean isMarket(UUID village, BlockPos pos) {
         return HearthServices.buildingsOrStub().getRooms(village, RoomType.MARKET).stream()
                 .anyMatch(room -> room.valid() && contains(room, pos));
     }
@@ -157,7 +163,7 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
                 && pos.getZ() >= min.getZ() && pos.getZ() <= max.getZ();
     }
 
-    private record Trade(ItemCost payment, ItemStack result, int dailyStock) {
+    record Trade(ItemCost payment, ItemStack result, int dailyStock) {
         private static final Codec<Trade> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ItemCost.CODEC.fieldOf("payment").forGetter(Trade::payment),
                 ItemStack.STRICT_CODEC.fieldOf("result").forGetter(Trade::result),

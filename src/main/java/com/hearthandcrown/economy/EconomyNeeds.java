@@ -233,4 +233,17 @@ public final class EconomyNeeds extends StubEconomyService {
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath("hearthandcrown", path);
     }
+
+    @Override
+    public net.minecraft.world.item.trading.MerchantOffers getMarketOffers(ServerLevel level, UUID villageId,
+            UUID merchantVillager, net.minecraft.world.entity.player.Player player) {
+        return MerchantTrading.offers(level, villageId, merchantVillager, player);
+    }
+
+    @Override
+    public void onMarketTrade(ServerLevel level, UUID villageId, UUID merchantVillager,
+                              net.minecraft.world.entity.player.Player player,
+                              net.minecraft.world.item.trading.MerchantOffer offer) {
+        MerchantTrading.traded(level, villageId, merchantVillager, offer);
+    }
 }
