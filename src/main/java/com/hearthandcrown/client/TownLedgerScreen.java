@@ -57,15 +57,24 @@ public class TownLedgerScreen extends Screen {
                 .build());
     }
 
+    /**
+     * Since 1.20.5 {@code Screen.render} blurs the background itself, so the panel must be drawn
+     * here (after the blur) and the text after {@code super.render}, or both end up blurred.
+     */
+    @Override
+    public void renderBackground(GuiGraphics gfx, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(gfx, mouseX, mouseY, partialTick);
+        ParchmentUiKit.drawParchmentPanel(gfx, (width - 340) / 2, (height - 220) / 2, 340, 220);
+    }
+
     @Override
     public void render(GuiGraphics gfx, int mouseX, int mouseY, float partialTick) {
-        renderBackground(gfx, mouseX, mouseY, partialTick);
+        super.render(gfx, mouseX, mouseY, partialTick);
         int panelWidth = 340;
         int panelHeight = 220;
         int left = (width - panelWidth) / 2;
         int top = (height - panelHeight) / 2;
 
-        ParchmentUiKit.drawParchmentPanel(gfx, left, top, panelWidth, panelHeight);
         gfx.drawCenteredString(font, title.getString() + " — " + activeTab.label, width / 2, top + 10, ParchmentUiKit.GOLD_BORDER);
 
         int contentX = left + 16;
@@ -113,8 +122,6 @@ public class TownLedgerScreen extends Screen {
                 gfx.drawString(font, "Build a Market & Town Hall to unlock simulated neighbor trade.", contentX, contentY + 18, ParchmentUiKit.TEXT_MUTED);
             }
         }
-
-        super.render(gfx, mouseX, mouseY, partialTick);
     }
 
     @Override
