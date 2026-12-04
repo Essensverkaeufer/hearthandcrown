@@ -73,6 +73,19 @@ public class TownHallLecternScreen extends Screen {
         inviteBtn.active = snapshot.isOwner() && !snapshot.nearestCandidateName().isEmpty();
         addRenderableWidget(inviteBtn);
 
+        boolean canExpand = snapshot.isOwner()
+                && snapshot.radius() < snapshot.maxRadius()
+                && snapshot.treasuryEmeralds() >= snapshot.upgradeCost();
+        String expandLabel = snapshot.radius() >= snapshot.maxRadius()
+                ? "Max Radius"
+                : "Expand (" + snapshot.upgradeCost() + " Em)";
+        Button expandBtn = Button.builder(Component.literal(expandLabel), btn ->
+                        sendAction(LecternActionPayload.ActionKind.EXPAND_RADIUS, "", null))
+                .bounds(left + 202, top + 102, 102, 20)
+                .build();
+        expandBtn.active = canExpand;
+        addRenderableWidget(expandBtn);
+
         // Member kick buttons (up to 4 shown)
         int my = top + 132;
         int shown = 0;
@@ -118,8 +131,10 @@ public class TownHallLecternScreen extends Screen {
         ParchmentUiKit.drawParchmentPanel(gfx, left, top, panelW, panelH);
         gfx.drawCenteredString(font, title, width / 2, top + 10, ParchmentUiKit.GOLD_BORDER);
 
-        gfx.drawString(font, "Treasury: " + snapshot.treasuryEmeralds() + " Emeralds",
+        gfx.drawString(font, "Treasury: " + snapshot.treasuryEmeralds() + " Em",
                 left + 16, top + 58, ParchmentUiKit.TEXT_CREAM);
+        gfx.drawString(font, "Radius: " + snapshot.radius() + " / " + snapshot.maxRadius() + "m",
+                left + 170, top + 58, ParchmentUiKit.TEXT_CREAM);
 
         int my = top + 134;
         int shown = 0;
