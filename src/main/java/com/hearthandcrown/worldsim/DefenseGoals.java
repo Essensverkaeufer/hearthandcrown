@@ -1,9 +1,11 @@
 package com.hearthandcrown.worldsim;
 
+import com.hearthandcrown.ai.schedule.Activity;
 import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.IVillagerProfile;
 import com.hearthandcrown.api.model.ProfessionType;
 import com.hearthandcrown.api.task.IVillagerGoalProvider;
+import com.hearthandcrown.villager.TownVillager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -28,7 +30,7 @@ final class DefenseGoals implements IVillagerGoalProvider {
         if (villager.level() instanceof ServerLevel level && level == level.getServer().overworld()) {
             goals.addGoal(0, new Combat(level, villager, profile));
             goals.addGoal(1, new AlarmResponse(level, villager, profile));
-            goals.addGoal(6, new Patrol(level, villager, profile));
+            goals.addGoal(2, new Patrol(level, villager, profile));
         }
     }
 
@@ -202,7 +204,7 @@ final class DefenseGoals implements IVillagerGoalProvider {
 
         @Override public boolean canUse() {
             var assignment = assignment();
-            if (!available() || assignment == null || assignment.patrol().isEmpty()) {
+            if (!available() || !onShift() || assignment == null || assignment.patrol().isEmpty()) {
                 return false;
             }
             points = assignment.patrol();
@@ -212,7 +214,11 @@ final class DefenseGoals implements IVillagerGoalProvider {
 
         @Override public boolean canContinueToUse() {
             var assignment = assignment();
-            return available() && assignment != null && assignment.patrol().equals(points);
+            return available() && onShift() && assignment != null && assignment.patrol().equals(points);
+        }
+
+        private boolean onShift() {
+            return mob instanceof TownVillager citizen && citizen.getActivity() == Activity.WORK;
         }
 
         @Override public void start() {
