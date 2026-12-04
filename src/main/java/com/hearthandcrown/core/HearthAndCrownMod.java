@@ -21,7 +21,9 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -90,13 +92,17 @@ public class HearthAndCrownMod {
                     })
                     .build());
 
-    public HearthAndCrownMod(IEventBus modEventBus) {
+    public HearthAndCrownMod(IEventBus modEventBus, ModContainer modContainer) {
+        modContainer.registerConfig(ModConfig.Type.SERVER, HearthConfig.SERVER_SPEC);
+        modContainer.registerConfig(ModConfig.Type.CLIENT, HearthConfig.CLIENT_SPEC);
+
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
         CREATIVE_TABS.register(modEventBus);
         modEventBus.addListener(VillageNetwork::register);
 
+        HearthServices.registerConfig(new HearthConfig());
         HearthServices.registerVillageService(new VillageServiceImpl());
         HearthServices.registerBuildingRegistry(new BuildingRegistryImpl());
         HearthServices.registerWorkTaskSource(new BlueprintWorkTaskSource());

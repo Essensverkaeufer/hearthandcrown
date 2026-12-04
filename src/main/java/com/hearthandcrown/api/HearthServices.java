@@ -3,6 +3,7 @@ package com.hearthandcrown.api;
 import com.hearthandcrown.api.stub.StubBuildingRegistry;
 import com.hearthandcrown.api.stub.StubEconomyService;
 import com.hearthandcrown.api.stub.StubVillageService;
+import com.hearthandcrown.api.stub.StubHearthConfig;
 import com.hearthandcrown.api.stub.StubVillagerRegistry;
 import com.hearthandcrown.api.task.IVillagerGoalProvider;
 import com.hearthandcrown.api.task.IWorkTaskSource;
@@ -94,6 +95,17 @@ public final class HearthServices {
     /** Read-only view of all registered task sources (empty means no tasks anywhere). */
     public static List<IWorkTaskSource> workTaskSources() {
         return Collections.unmodifiableList(WORK_TASK_SOURCES);
+    }
+
+    private static final IHearthConfig STUB_CONFIG = new StubHearthConfig();
+    private static IHearthConfig configService;
+
+    public static void registerConfig(IHearthConfig config) {
+        configService = config;
+    }
+
+    public static IHearthConfig config() {
+        return configService != null ? configService : STUB_CONFIG;
     }
 
     public static void registerGoalProvider(IVillagerGoalProvider provider) {
