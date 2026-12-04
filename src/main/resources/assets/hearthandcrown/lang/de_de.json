@@ -169,5 +169,6 @@
   "message.hearthandcrown.border.leaving": "Du verlässt %s",
   "screen.hearthandcrown.dialogue.button.trade": "Handeln",
   "dialogue.hearthandcrown.trade.closed": "Mein Stand ist heute leer. Komm morgen wieder!",
-  "dialogue.hearthandcrown.gift.remedy": "Oh, ein Heilmittel! Mir geht es schon besser. Danke!"
+  "dialogue.hearthandcrown.gift.remedy": "Oh, ein Heilmittel! Mir geht es schon besser. Danke!",
+  "message.hearthandcrown.immigrant": "%s ist in %s angekommen und sucht ein Zuhause."
 }

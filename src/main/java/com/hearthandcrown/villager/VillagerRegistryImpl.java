@@ -37,6 +37,7 @@ public final class VillagerRegistryImpl implements IVillagerRegistry {
     @Nullable
     private MinecraftServer server;
     private long lastFamilyNight = -1;
+    private long lastImmigrationDay = -1;
 
     // --- lifecycle (wired in VillagerModule) ------------------------------------------------
 
@@ -47,6 +48,7 @@ public final class VillagerRegistryImpl implements IVillagerRegistry {
     void onServerStopped(ServerStoppedEvent event) {
         server = null;
         lastFamilyNight = -1;
+        lastImmigrationDay = -1;
     }
 
     void onServerTick(ServerTickEvent.Post event) {
@@ -67,6 +69,11 @@ public final class VillagerRegistryImpl implements IVillagerRegistry {
         }
         if (dirty) roster.setDirty();
         long night = (server.overworld().getDayTime() + 6000L) / 24000L; // changes at midnight
+        long day = server.overworld().getDayTime() / 24000L; // changes at dawn
+        if (day != lastImmigrationDay) {
+            if (lastImmigrationDay >= 0) Immigration.dailyCheck(server.overworld(), day);
+            lastImmigrationDay = day;
+        }
         if (night != lastFamilyNight) {
             if (lastFamilyNight >= 0) nightlyFamilies();
             lastFamilyNight = night;
