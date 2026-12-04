@@ -7,7 +7,8 @@
     { "id": "farmersdelight:stuffed_pumpkin", "required": false },
     { "id": "farmersdelight:honey_glazed_ham", "required": false },
     { "id": "bakery:bundt_cake", "required": false },
-    { "id": "meadow:alpine_salt_cheese_block", "required": false },
+    { "id": "meadow:amethyst_cheese_wheel", "required": false },
+    { "id": "meadow:warped_cheese_wheel", "required": false },
     { "id": "bakery:bundt_cake_slice", "required": false },
     { "id": "meadow:cheesecake_slice", "required": false },
     { "id": "farmersdelight:sweet_berry_cheesecake_slice", "required": false }
