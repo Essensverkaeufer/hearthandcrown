@@ -10,6 +10,7 @@ import com.hearthandcrown.building.RoomSignBlockEntity;
 import com.hearthandcrown.core.advancement.VillageMilestoneTrigger;
 import com.hearthandcrown.core.block.TownHallLecternBlock;
 import com.hearthandcrown.core.item.TownCharterItem;
+import com.hearthandcrown.core.net.LecternNetwork;
 import com.hearthandcrown.core.net.VillageNetwork;
 import com.hearthandcrown.core.village.VillageServiceImpl;
 import com.mojang.logging.LogUtils;

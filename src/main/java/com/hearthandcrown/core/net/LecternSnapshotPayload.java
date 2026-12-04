@@ -1,0 +1,73 @@
+package com.hearthandcrown.core.net;
+
+import com.hearthandcrown.core.HearthAndCrownMod;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Server-to-client snapshot for the Town Hall Lectern management screen.
+ */
+public record LecternSnapshotPayload(
+        UUID villageId,
+        BlockPos lecternPos,
+        String villageName,
+        int treasuryEmeralds,
+        boolean isOwner,
+        boolean isMember,
+        String nearestCandidateName,
+        List<MemberInfo> members
+) implements CustomPacketPayload {
+
+    public record MemberInfo(UUID playerId, String name, boolean owner) {
+    }
+
+    public static final Type<LecternSnapshotPayload> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(HearthAndCrownMod.MOD_ID, "lectern_snapshot"));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, LecternSnapshotPayload> CODEC =
+            StreamCodec.of((buf, p) -> p.write(buf), LecternSnapshotPayload::read);
+
+    private void write(RegistryFriendlyByteBuf buf) {
+        buf.writeUUID(villageId);
+        buf.writeBlockPos(lecternPos);
+        buf.writeUtf(villageName, 64);
+        buf.writeVarInt(treasuryEmeralds);
+        buf.writeBoolean(isOwner);
+        buf.writeBoolean(isMember);
+        buf.writeUtf(nearestCandidateName, 64);
+        buf.writeVarInt(members.size());
+        for (MemberInfo m : members) {
+            buf.writeUUID(m.playerId());
+            buf.writeUtf(m.name(), 64);
+            buf.writeBoolean(m.owner());
+        }
+    }
+
+    public static LecternSnapshotPayload read(RegistryFriendlyByteBuf buf) {
+        UUID vid = buf.readUUID();
+        BlockPos pos = buf.readBlockPos();
+        String name = buf.readUtf(64);
+        int treasury = buf.readVarInt();
+        boolean isOwner = buf.readBoolean();
+        boolean isMember = buf.readBoolean();
+        String candidate = buf.readUtf(64);
+        int count = buf.readVarInt();
+        List<MemberInfo> list = new ArrayList<>(Math.min(count, 64));
+        for (int i = 0; i < count; i++) {
+            list.add(new MemberInfo(buf.readUUID(), buf.readUtf(64), buf.readBoolean()));
+        }
+        return new LecternSnapshotPayload(vid, pos, name, treasury, isOwner, isMember, candidate, List.copyOf(list));
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+}

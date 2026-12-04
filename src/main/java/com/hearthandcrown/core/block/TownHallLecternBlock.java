@@ -2,11 +2,13 @@ package com.hearthandcrown.core.block;
 
 import com.hearthandcrown.api.model.VillageData;
 import com.hearthandcrown.core.item.TownCharterItem;
+import com.hearthandcrown.core.net.LecternNetwork;
 import com.hearthandcrown.core.village.VillageSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -81,22 +83,16 @@ public class TownHallLecternBlock extends Block {
 
         VillageSavedData savedData = VillageSavedData.get(serverLevel);
         Optional<VillageData> nearby = savedData.findNearest(pos, MIN_VILLAGE_SPACING);
-        if (nearby.isEmpty()) {
-            TownCharterItem.foundVillage(savedData, serverLevel, pos, player);
-            return InteractionResult.CONSUME;
-        }
+        VillageData village = nearby.orElseGet(() -> TownCharterItem.foundVillage(savedData, serverLevel, pos, player));
 
-        VillageData village = nearby.get();
         if (player.isShiftKeyDown() && !village.memberPlayerIds().contains(player.getUUID())) {
             savedData.addMember(village.villageId(), player.getUUID());
             player.displayClientMessage(
                     Component.translatable("message.hearthandcrown.charter.joined", village.name()), false);
-        } else {
-            int radius = savedData.getRadius(village.villageId());
-            player.displayClientMessage(
-                    Component.translatable("message.hearthandcrown.lectern.status",
-                            village.name(), radius, village.memberPlayerIds().size(), village.treasuryEmeralds()),
-                    false);
+            village = savedData.getVillage(village.villageId()).orElse(village);
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            LecternNetwork.open(serverPlayer, pos, village);
         }
         return InteractionResult.CONSUME;
     }
