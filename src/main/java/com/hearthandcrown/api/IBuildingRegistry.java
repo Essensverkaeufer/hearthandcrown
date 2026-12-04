@@ -19,4 +19,16 @@ public interface IBuildingRegistry {
     Optional<RoomInstance> findAvailableWorkplace(UUID villageId, ProfessionType job);
 
     Optional<BlockPos> findNearestWarehouse(UUID villageId, BlockPos from);
+
+    Optional<BlockPos> claimBed(UUID villageId, UUID villagerId);
+
+    Optional<BlockPos> claimBedInRoom(UUID villageId, UUID villagerId, UUID roomId);
+
+    Optional<RoomInstance> claimWorkplace(UUID villageId, UUID villagerId, ProfessionType job);
+
+    void releaseClaims(UUID villagerId);
+
+    Optional<RoomInstance> getHome(UUID villagerId);
+
+    Optional<RoomInstance> getWorkplace(UUID villagerId);
 }

@@ -18,5 +18,22 @@ public enum RoomType {
     APOTHECARY,
     BARRACKS,
     CHAPEL,
-    TOWN_HALL
+    TOWN_HALL,
+    FARM,
+    LUMBER_CAMP,
+    MINE,
+    KITCHEN,
+    BREWERY,
+    BUILDERS_YARD,
+    GUARD_POST;
+
+    /**
+     * Outdoor zones validate by sign + area rather than enclosed walls and roof.
+     */
+    public boolean isOutdoor() {
+        return switch (this) {
+            case FARM, LUMBER_CAMP, MINE, GUARD_POST -> true;
+            default -> false;
+        };
+    }
 }

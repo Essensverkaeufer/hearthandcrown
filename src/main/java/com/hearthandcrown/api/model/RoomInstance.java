@@ -15,6 +15,7 @@ public record RoomInstance(
         BlockPos minCorner,
         BlockPos maxCorner,
         int tierScore,
+        int capacity,
         boolean valid
 ) {
 }
