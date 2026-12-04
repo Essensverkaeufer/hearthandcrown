@@ -1,0 +1,9 @@
+{
+  "display_name": "Stone Bakery",
+  "room_type": "BAKERY",
+  "tier": 2,
+  "structure": "hearthandcrown:blueprints/stone_bakery",
+  "width": 9,
+  "height": 7,
+  "depth": 9
+}

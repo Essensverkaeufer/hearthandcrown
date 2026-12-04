@@ -1,0 +1,9 @@
+{
+  "display_name": "Noble Manor",
+  "room_type": "MANOR",
+  "tier": 4,
+  "structure": "hearthandcrown:blueprints/noble_manor",
+  "width": 17,
+  "height": 13,
+  "depth": 15
+}

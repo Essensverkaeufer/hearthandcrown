@@ -1,0 +1,9 @@
+{
+  "display_name": "Town Hall",
+  "room_type": "TOWN_HALL",
+  "tier": 3,
+  "structure": "hearthandcrown:blueprints/town_hall",
+  "width": 15,
+  "height": 13,
+  "depth": 15
+}

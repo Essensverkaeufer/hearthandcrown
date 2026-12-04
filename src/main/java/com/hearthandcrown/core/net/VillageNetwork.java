@@ -96,17 +96,25 @@ public final class VillageNetwork {
         }
 
         VillageData village = villageOpt.get();
+        var buildings = HearthServices.buildingsOrStub();
         List<IVillagerProfile> profiles = HearthServices.villagerRegistryOrStub().getVillagers(village.villageId());
         List<VillageSnapshotPayload.VillagerSummary> roster = new ArrayList<>(profiles.size());
         float totalMood = 0.0f;
         for (IVillagerProfile p : profiles) {
             totalMood += p.getHappiness();
+            List<String> traits = p.getTraits().stream().map(Enum::name).toList();
+            String home = buildings.getHome(p.getVillagerId()).map(r -> r.type().name()).orElse("None");
+            String work = buildings.getWorkplace(p.getVillagerId()).map(r -> r.type().name()).orElse("None");
             roster.add(new VillageSnapshotPayload.VillagerSummary(
                     p.getVillagerId(),
                     p.getFullName(),
                     p.getProfession().name(),
+                    p.getSkillLevel(p.getProfession()),
                     p.getTier().name(),
-                    Math.round(p.getHappiness())
+                    Math.round(p.getHappiness()),
+                    traits,
+                    home,
+                    work
             ));
         }
         int avgMood = profiles.isEmpty() ? 75 : Math.round(totalMood / profiles.size());

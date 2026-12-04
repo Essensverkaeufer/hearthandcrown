@@ -1,0 +1,9 @@
+{
+  "display_name": "Village Warehouse",
+  "room_type": "WAREHOUSE",
+  "tier": 1,
+  "structure": "hearthandcrown:blueprints/village_warehouse",
+  "width": 11,
+  "height": 7,
+  "depth": 11
+}

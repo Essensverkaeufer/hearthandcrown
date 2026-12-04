@@ -1,0 +1,9 @@
+{
+  "display_name": "Farm Plot",
+  "room_type": "FARM",
+  "tier": 1,
+  "structure": "hearthandcrown:blueprints/farm_plot",
+  "width": 9,
+  "height": 3,
+  "depth": 9
+}
