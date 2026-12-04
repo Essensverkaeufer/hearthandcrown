@@ -15,7 +15,7 @@ import java.util.UUID;
 public final class StarterVillagers {
 
     public static final int COUNT = 3;
-    private static final int RADIUS = 4;
+    private static final int RADIUS = 3;
 
     private StarterVillagers() {
     }
@@ -24,7 +24,7 @@ public final class StarterVillagers {
         spawn(event.getLevel(), event.getVillageId(), event.getCenter());
     }
 
-    /** Spawns the settlers on safe ground around {@code center}. Public for tests. */
+    /** Spawns the settlers on safe ground within 3 blocks of {@code center}. Public for tests. */
     public static List<TownVillager> spawn(ServerLevel level, UUID villageId, BlockPos center) {
         RandomSource random = level.getRandom();
         List<TownVillager> settlers = new ArrayList<>();

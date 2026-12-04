@@ -1,5 +1,6 @@
 package com.hearthandcrown.villager;
 
+import com.hearthandcrown.ai.orders.OrderGoals;
 import com.hearthandcrown.ai.road.RoadPathNavigation;
 import com.hearthandcrown.ai.road.VillagerSpeed;
 import com.hearthandcrown.ai.schedule.Activity;
@@ -89,6 +90,10 @@ public class TownVillager extends AbstractVillager {
     private Thought thoughtOverride = Thought.NONE;
     private long thoughtOverrideUntil;
     private int lastCommuteSeconds = -1;
+    @Nullable
+    private UUID talkPartner;
+    private long talkUntil;
+    private static final int TALK_TICKS = 200;
 
     public TownVillager(EntityType<? extends TownVillager> type, Level level) {
         super(type, level);
@@ -125,6 +130,9 @@ public class TownVillager extends AbstractVillager {
         goalSelector.addGoal(1, new CourageGoals.Flee(this));
         goalSelector.addGoal(1, new CourageGoals.FightBack(this));
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(1, new OrderGoals.Talk(this));
+        goalSelector.addGoal(OrderGoals.PRIORITY, new OrderGoals.Follow(this));
+        goalSelector.addGoal(OrderGoals.PRIORITY, new OrderGoals.Guard(this));
         goalSelector.addGoal(3, new SleepGoal(this));
         goalSelector.addGoal(4, new WorkTaskGoal(this));
         goalSelector.addGoal(5, new WorkplaceGoal(this));
@@ -132,6 +140,7 @@ public class TownVillager extends AbstractVillager {
         goalSelector.addGoal(7, new SocializeGoal(this));
         goalSelector.addGoal(10, new WaterAvoidingRandomStrollGoal(this, 0.45));
         targetSelector.addGoal(1, new CourageGoals.Retaliate(this));
+        targetSelector.addGoal(2, new OrderGoals.GuardTarget(this));
         goalSelector.addGoal(11, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(12, new RandomLookAroundGoal(this));
     }
@@ -282,14 +291,39 @@ public class TownVillager extends AbstractVillager {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || isBaby()) return super.mobInteract(player, hand);
-        if (!level().isClientSide) {
-            profile().ifPresent(p -> player.displayClientMessage(Component.literal(
-                    p.getFullName() + " - " + p.getProfession().name().toLowerCase() + ", "
-                            + p.getTier().name().toLowerCase() + " - mood " + Math.round(p.getHappiness())
-                            + "% - " + p.getTraits().stream().map(t -> t.name().toLowerCase()).toList()), true));
-            playSound(SoundEvents.VILLAGER_AMBIENT, getSoundVolume(), getVoicePitch());
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            if (sp.isShiftKeyDown()) {
+                profile().ifPresent(p -> sp.displayClientMessage(Component.literal(
+                        p.getFullName() + " - " + p.getProfession().name().toLowerCase() + ", "
+                                + p.getTier().name().toLowerCase() + " - mood " + Math.round(p.getHappiness()) + "%"), true));
+            } else {
+                com.hearthandcrown.villager.net.DialogueNetwork.open(sp, this);
+            }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Names of running goals, for test diagnostics. */
+    public String goalSelectorRunning() {
+        return goalSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning)
+                .map(g -> g.getGoal().getClass().getSimpleName()).toList().toString();
+    }
+
+    /** Keeps the villager facing {@code player} for a few seconds (refreshed by every dialogue action). */
+    public void startTalking(Player player) {
+        talkPartner = player.getUUID();
+        talkUntil = level().getGameTime() + TALK_TICKS;
+    }
+
+    @Nullable
+    public Player getTalkPartner() {
+        if (talkPartner == null) return null;
+        Player p = level().getPlayerByUUID(talkPartner);
+        if (p == null || level().getGameTime() > talkUntil || distanceToSqr(p) > 8 * 8) {
+            talkPartner = null;
+            return null;
+        }
+        return p;
     }
 
     // --- death & mourning ------------------------------------------------------------------

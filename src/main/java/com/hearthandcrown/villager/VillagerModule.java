@@ -56,6 +56,7 @@ public final class VillagerModule {
 
         HearthServices.registerVillagerRegistry(REGISTRY);
 
+        modBus.addListener(com.hearthandcrown.villager.net.DialogueNetwork::register);
         IEventBus game = NeoForge.EVENT_BUS;
         game.addListener(REGISTRY::onServerStarting);
         game.addListener(REGISTRY::onServerStopped);
