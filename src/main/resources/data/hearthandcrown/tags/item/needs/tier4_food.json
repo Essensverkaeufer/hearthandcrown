@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:beetroot_soup",
+    "minecraft:cooked_salmon",
+    "minecraft:golden_carrot",
+    "minecraft:honey_bottle",
+    "minecraft:pumpkin_pie",
+    "minecraft:rabbit_stew"
+  ]
+}
