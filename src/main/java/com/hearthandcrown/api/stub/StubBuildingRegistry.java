@@ -30,4 +30,34 @@ public class StubBuildingRegistry implements IBuildingRegistry {
     public Optional<BlockPos> findNearestWarehouse(UUID villageId, BlockPos from) {
         return Optional.empty();
     }
+
+    @Override
+    public Optional<BlockPos> claimBed(UUID villageId, UUID villagerId) {
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<BlockPos> claimBedInRoom(UUID villageId, UUID villagerId, UUID roomId) {
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<RoomInstance> claimWorkplace(UUID villageId, UUID villagerId, ProfessionType job) {
+        return Optional.empty();
+    }
+
+    @Override
+    public void releaseClaims(UUID villagerId) {
+        // No-op in stub
+    }
+
+    @Override
+    public Optional<RoomInstance> getHome(UUID villagerId) {
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<RoomInstance> getWorkplace(UUID villagerId) {
+        return Optional.empty();
+    }
 }

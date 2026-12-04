@@ -1,0 +1,9 @@
+{
+  "station": "smithy",
+  "ingredients": [
+    {"item": "minecraft:raw_iron", "count": 2},
+    {"tag": "minecraft:coals", "count": 1}
+  ],
+  "result": { "id": "minecraft:iron_ingot", "count": 2 },
+  "work_ticks": 200
+}

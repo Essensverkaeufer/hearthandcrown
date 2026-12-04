@@ -67,6 +67,22 @@ public class RoomSignBlock extends Block implements EntityBlock {
         return new RoomSignBlockEntity(pos, state, roomType);
     }
 
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        if (level.isClientSide) {
+            return null;
+        }
+        return type == com.hearthandcrown.core.HearthAndCrownMod.ROOM_SIGN_BE.get()
+                ? (lvl, pos, st, be) -> {
+                    if (be instanceof RoomSignBlockEntity signBe && lvl instanceof ServerLevel sl) {
+                        signBe.serverTick(sl);
+                    }
+                }
+                : null;
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide || !(level instanceof ServerLevel serverLevel)) {
@@ -82,6 +98,7 @@ public class RoomSignBlock extends Block implements EntityBlock {
 
         if (level.getBlockEntity(pos) instanceof RoomSignBlockEntity signBe) {
             RoomScanner.ScanResult result = signBe.validateRoom(serverLevel, villageOpt.get().villageId());
+            RoomScanner.spawnOutlineParticles(serverLevel, result.instance(), result.isValid());
             if (result.isValid()) {
                 player.displayClientMessage(
                         Component.literal("[" + roomType.name() + "] Room Valid! (Tier " + result.instance().tierScore() + ")"),

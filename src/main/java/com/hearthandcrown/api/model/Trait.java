@@ -15,5 +15,11 @@ public enum Trait {
     GLUTTON,
     PERFECTIONIST,
     CHEERFUL,
-    GRUMPY
+    GRUMPY,
+    CHARMING,
+    HOTHEADED,
+    LOYAL,
+    CURIOUS,
+    NATURE_LOVER,
+    HOMEBODY
 }

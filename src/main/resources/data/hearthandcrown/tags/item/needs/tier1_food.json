@@ -8,9 +8,21 @@
     "minecraft:bread",
     "minecraft:melon_slice",
     "minecraft:sweet_berries",
-    { "id": "farmersdelight:cabbage", "required": false },
-    { "id": "farmersdelight:tomato", "required": false },
-    { "id": "farmersdelight:onion", "required": false },
-    { "id": "farmersdelight:rice", "required": false }
+    {
+      "id": "farmersdelight:cabbage",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:tomato",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:onion",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:rice",
+      "required": false
+    }
   ]
 }

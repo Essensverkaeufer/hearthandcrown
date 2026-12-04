@@ -1,0 +1,8 @@
+{
+  "station": "bakery",
+  "ingredients": [
+    {"item": "hearthandcrown:dough", "count": 1}
+  ],
+  "result": { "id": "minecraft:bread", "count": 1 },
+  "work_ticks": 120
+}

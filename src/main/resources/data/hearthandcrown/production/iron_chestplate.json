@@ -1,0 +1,8 @@
+{
+  "station": "smithy",
+  "ingredients": [
+    {"item": "minecraft:iron_ingot", "count": 8}
+  ],
+  "result": { "id": "minecraft:iron_chestplate", "count": 1 },
+  "work_ticks": 240
+}

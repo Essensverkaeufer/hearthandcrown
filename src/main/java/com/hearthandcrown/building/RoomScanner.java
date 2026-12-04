@@ -5,9 +5,13 @@ import com.hearthandcrown.api.model.RoomInstance;
 import com.hearthandcrown.api.model.RoomType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
+import org.joml.Vector3f;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -18,11 +22,14 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Flood-fills from a Requirement Sign to verify room enclosure, roof, floor area, and required blocks.
+ * Validates enclosed rooms via flood-fill and outdoor zones via sign + marked area,
+ * firing {@link RoomValidatedEvent} and rendering green/red particle outlines on inspection.
  */
 public final class RoomScanner {
     private static final int MAX_SCAN_BLOCKS = 400;
     private static final int ROOF_CHECK_HEIGHT = 8;
+    private static final DustParticleOptions INVALID_PARTICLE =
+            new DustParticleOptions(new Vector3f(0.9f, 0.2f, 0.2f), 1.2f);
 
     private RoomScanner() {
     }
@@ -34,16 +41,50 @@ public final class RoomScanner {
     }
 
     public static ScanResult scanRoom(ServerLevel level, UUID villageId, UUID roomId, RoomType type, BlockPos signPos) {
-        RoomRequirements reqs = RoomRequirements.forType(type);
+        RoomRequirements reqs = RoomRequirementsManager.get(type);
+        if (type.isOutdoor()) {
+            return scanOutdoorZone(level, villageId, roomId, type, signPos, reqs);
+        }
+        return scanEnclosedRoom(level, villageId, roomId, type, signPos, reqs);
+    }
+
+    private static ScanResult scanOutdoorZone(ServerLevel level, UUID villageId, UUID roomId, RoomType type,
+                                              BlockPos signPos, RoomRequirements reqs) {
+        int radius = type == RoomType.GUARD_POST ? 4 : 7;
+        int minX = signPos.getX() - radius;
+        int maxX = signPos.getX() + radius;
+        int minY = signPos.getY() - 1;
+        int maxY = signPos.getY() + 3;
+        int minZ = signPos.getZ() - radius;
+        int maxZ = signPos.getZ() + radius;
+
+        List<String> missing = checkRequiredBlocks(level, reqs, minX, minY, minZ, maxX, maxY, maxZ);
+        boolean valid = missing.isEmpty();
+        RoomInstance instance = new RoomInstance(
+                roomId,
+                villageId,
+                type,
+                signPos.immutable(),
+                new BlockPos(minX, signPos.getY(), minZ),
+                new BlockPos(maxX, signPos.getY() + 3, maxZ),
+                reqs.baseTierScore(),
+                reqs.defaultCapacity(),
+                valid
+        );
+        NeoForge.EVENT_BUS.post(new RoomValidatedEvent(villageId, instance, valid));
+        return new ScanResult(instance, missing);
+    }
+
+    private static ScanResult scanEnclosedRoom(ServerLevel level, UUID villageId, UUID roomId, RoomType type,
+                                               BlockPos signPos, RoomRequirements reqs) {
         Set<BlockPos> visitedFloor = new HashSet<>();
         Queue<BlockPos> queue = new ArrayDeque<>();
 
-        BlockPos start = signPos;
-        queue.add(start);
-        visitedFloor.add(start);
+        queue.add(signPos);
+        visitedFloor.add(signPos);
 
-        int minX = start.getX(), minY = start.getY(), minZ = start.getZ();
-        int maxX = start.getX(), maxY = start.getY(), maxZ = start.getZ();
+        int minX = signPos.getX(), minY = signPos.getY(), minZ = signPos.getZ();
+        int maxX = signPos.getX(), maxY = signPos.getY(), maxZ = signPos.getZ();
         boolean escaped = false;
 
         while (!queue.isEmpty()) {
@@ -82,7 +123,6 @@ public final class RoomScanner {
             missing.add("Floor area too small (" + area + "/" + reqs.minFloorArea() + ")");
         }
 
-        // Check roof coverage over sampled interior tiles
         int unroofed = 0;
         for (BlockPos p : visitedFloor) {
             boolean hasRoof = false;
@@ -100,22 +140,7 @@ public final class RoomScanner {
             missing.add("Missing roof");
         }
 
-        // Check required blocks inside bounding volume (including walls/floor)
-        int[] counts = new int[reqs.requiredBlocks().size()];
-        for (BlockPos p : BlockPos.betweenClosed(minX - 1, minY - 1, minZ - 1, maxX + 1, maxY + 3, maxZ + 1)) {
-            BlockState state = level.getBlockState(p);
-            for (int i = 0; i < reqs.requiredBlocks().size(); i++) {
-                if (reqs.requiredBlocks().get(i).matcher().test(state)) {
-                    counts[i]++;
-                }
-            }
-        }
-        for (int i = 0; i < reqs.requiredBlocks().size(); i++) {
-            RoomRequirements.BlockRequirement req = reqs.requiredBlocks().get(i);
-            if (counts[i] < req.count()) {
-                missing.add("Needs " + req.count() + "x " + req.label() + " (found " + counts[i] + ")");
-            }
-        }
+        missing.addAll(checkRequiredBlocks(level, reqs, minX - 1, minY - 1, minZ - 1, maxX + 1, maxY + 3, maxZ + 1));
 
         boolean valid = missing.isEmpty();
         RoomInstance instance = new RoomInstance(
@@ -126,10 +151,51 @@ public final class RoomScanner {
                 new BlockPos(minX, minY, minZ),
                 new BlockPos(maxX, maxY + 2, maxZ),
                 reqs.baseTierScore(),
+                reqs.defaultCapacity(),
                 valid
         );
 
         NeoForge.EVENT_BUS.post(new RoomValidatedEvent(villageId, instance, valid));
         return new ScanResult(instance, missing);
+    }
+
+    private static List<String> checkRequiredBlocks(ServerLevel level, RoomRequirements reqs,
+                                                    int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        int[] counts = new int[reqs.requiredBlocks().size()];
+        for (BlockPos p : BlockPos.betweenClosed(minX, minY, minZ, maxX, maxY, maxZ)) {
+            BlockState state = level.getBlockState(p);
+            for (int i = 0; i < reqs.requiredBlocks().size(); i++) {
+                if (reqs.requiredBlocks().get(i).matcher().test(state)) {
+                    counts[i]++;
+                }
+            }
+        }
+        List<String> missing = new ArrayList<>();
+        for (int i = 0; i < reqs.requiredBlocks().size(); i++) {
+            RoomRequirements.BlockRequirement req = reqs.requiredBlocks().get(i);
+            if (counts[i] < req.count()) {
+                missing.add("Needs " + req.count() + "x " + req.label() + " (found " + counts[i] + ")");
+            }
+        }
+        return missing;
+    }
+
+    /**
+     * Spawns a green (valid) or red (invalid) particle outline around the room's bounding box.
+     */
+    public static void spawnOutlineParticles(ServerLevel level, RoomInstance room, boolean valid) {
+        ParticleOptions particle = valid ? ParticleTypes.HAPPY_VILLAGER : INVALID_PARTICLE;
+        BlockPos min = room.minCorner();
+        BlockPos max = room.maxCorner();
+        double y = min.getY() + 0.5;
+
+        for (int x = min.getX(); x <= max.getX(); x += 2) {
+            level.sendParticles(particle, x + 0.5, y, min.getZ() + 0.5, 1, 0, 0, 0, 0);
+            level.sendParticles(particle, x + 0.5, y, max.getZ() + 0.5, 1, 0, 0, 0, 0);
+        }
+        for (int z = min.getZ(); z <= max.getZ(); z += 2) {
+            level.sendParticles(particle, min.getX() + 0.5, y, z + 0.5, 1, 0, 0, 0, 0);
+            level.sendParticles(particle, max.getX() + 0.5, y, z + 0.5, 1, 0, 0, 0, 0);
+        }
     }
 }

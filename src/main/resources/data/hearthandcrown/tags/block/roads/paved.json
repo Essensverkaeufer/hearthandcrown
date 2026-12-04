@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:stone_bricks",
+    "minecraft:stone_brick_slab",
+    "minecraft:mossy_stone_bricks",
+    "minecraft:mossy_stone_brick_slab",
+    "minecraft:cracked_stone_bricks",
+    "minecraft:smooth_stone",
+    "minecraft:smooth_stone_slab",
+    "minecraft:polished_andesite",
+    "minecraft:polished_andesite_slab",
+    "minecraft:bricks",
+    "minecraft:brick_slab",
+    "minecraft:mud_bricks",
+    "minecraft:mud_brick_slab",
+    "minecraft:deepslate_bricks",
+    "minecraft:deepslate_brick_slab",
+    "minecraft:deepslate_tiles",
+    "minecraft:deepslate_tile_slab",
+    "minecraft:polished_deepslate",
+    "minecraft:polished_deepslate_slab",
+    "minecraft:polished_blackstone_bricks",
+    "minecraft:polished_blackstone_brick_slab"
+  ]
+}
