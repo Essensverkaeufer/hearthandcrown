@@ -15,7 +15,7 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public class CoreNetworkGameTests {
 
-    @GameTest(template = "empty", templateNamespace = "minecraft")
+    @GameTest(template = "test_floor")
     public static void villageSnapshotSurvivesNetwork(GameTestHelper helper) {
         UUID vid = UUID.randomUUID();
         VillageSnapshotPayload original = new VillageSnapshotPayload(
