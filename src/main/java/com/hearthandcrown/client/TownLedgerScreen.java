@@ -250,19 +250,66 @@ public class TownLedgerScreen extends Screen {
                 }
             }
             case TRADE -> {
-                ParchmentUiKit.drawSectionHeader(gfx, font, "Trade Routes & Expeditions", contentX, contentY, panelWidth - 32);
-                var trades = ClientVillageSnapshot.getTradeSummaries();
-                if (trades.isEmpty()) {
+                var routes = ClientVillageSnapshot.getTradeRoutes();
+                var expeditions = ClientVillageSnapshot.getExpeditions();
+                var legacyTrades = ClientVillageSnapshot.getTradeSummaries();
+                long nowTick = this.minecraft != null && this.minecraft.level != null
+                        ? this.minecraft.level.getGameTime() : 0L;
+
+                if (routes.isEmpty() && expeditions.isEmpty() && legacyTrades.isEmpty()) {
+                    ParchmentUiKit.drawSectionHeader(gfx, font, "Trade Routes & Expeditions", contentX, contentY, panelWidth - 32);
                     gfx.drawString(font, "No active trade routes or expeditions.", contentX, contentY + 18, ParchmentUiKit.TEXT_CREAM);
                     gfx.drawString(font, "Build a Market & Town Hall to unlock neighbor trade.", contentX, contentY + 34, ParchmentUiKit.TEXT_MUTED);
                 } else {
-                    int maxShow = Math.min(8, trades.size());
-                    for (int i = 0; i < maxShow; i++) {
-                        gfx.drawString(font, "• " + trades.get(i), contentX, contentY + 18 + i * 14, ParchmentUiKit.TEXT_CREAM);
+                    int y = contentY;
+                    ParchmentUiKit.drawSectionHeader(gfx, font, "Trade Routes", contentX, y, panelWidth - 32);
+                    y += 16;
+                    if (routes.isEmpty()) {
+                        gfx.drawString(font, "No active trade routes.", contentX, y, ParchmentUiKit.TEXT_MUTED);
+                        y += 14;
+                    } else {
+                        int maxRoutes = Math.min(4, routes.size());
+                        for (int i = 0; i < maxRoutes; i++) {
+                            var r = routes.get(i);
+                            String dir = r.importing() ? "Import" : "Export";
+                            String line = String.format("%s %s: %dx %s (%d Em) - %s",
+                                    dir, r.partnerName(), r.amount(), r.item().getPath(),
+                                    r.price(), formatTicksRemaining(r.nextCaravan(), nowTick));
+                            gfx.drawString(font, line, contentX, y, ParchmentUiKit.TEXT_CREAM);
+                            y += 13;
+                        }
+                    }
+
+                    y += 6;
+                    ParchmentUiKit.drawSectionHeader(gfx, font, "Expeditions", contentX, y, panelWidth - 32);
+                    y += 16;
+                    if (expeditions.isEmpty()) {
+                        gfx.drawString(font, "No active expeditions.", contentX, y, ParchmentUiKit.TEXT_MUTED);
+                    } else {
+                        int maxExp = Math.min(4, expeditions.size());
+                        for (int i = 0; i < maxExp; i++) {
+                            var e = expeditions.get(i);
+                            String status = e.returned() ? "Returned" : formatTicksRemaining(e.arrival(), nowTick);
+                            String line = String.format("%s (Party: %d) - %s",
+                                    e.destination(), e.partySize(), status);
+                            gfx.drawString(font, line, contentX, y, ParchmentUiKit.TEXT_CREAM);
+                            y += 13;
+                        }
                     }
                 }
             }
         }
+    }
+
+    private static String formatTicksRemaining(long targetTick, long currentTick) {
+        long rem = Math.max(0L, targetTick - currentTick);
+        if (rem == 0L) {
+            return "Due now";
+        }
+        if (rem >= 24_000L) {
+            return (rem / 24_000L) + "d";
+        }
+        return Math.max(1L, rem / 1_200L) + "m";
     }
 
     private static String formatCounts(java.util.Map<String, Integer> map, String emptyText) {

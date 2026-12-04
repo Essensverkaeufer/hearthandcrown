@@ -139,6 +139,9 @@ public final class VillageNetwork {
                         .map(h -> new VillageSnapshotPayload.HistoryPoint(
                                 h.day(), h.population(), h.avgMood(), h.treasury()))
                         .toList();
+        var worldSim = HearthServices.worldSimOrStub();
+        var tradeRoutes = worldSim.getTradeRoutes(level, village.villageId());
+        var expeditions = worldSim.getExpeditions(level, village.villageId());
         player.connection.send(new VillageSnapshotPayload(
                 true,
                 village.villageId(),
@@ -155,7 +158,9 @@ public final class VillageNetwork {
                 List.of(),
                 savedData.getBanner(village.villageId()),
                 siteList,
-                historyList
+                historyList,
+                tradeRoutes,
+                expeditions
         ));
     }
 
