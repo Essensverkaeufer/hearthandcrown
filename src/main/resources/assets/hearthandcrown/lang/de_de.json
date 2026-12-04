@@ -192,5 +192,12 @@
   "dialogue.hearthandcrown.customize.renamed": "Ab jetzt heiße ich %s!",
   "dialogue.hearthandcrown.customize.not_wearable": "Das kann ich nicht tragen.",
   "dialogue.hearthandcrown.customize.equipped": "%s? Passt perfekt, danke!",
-  "message.hearthandcrown.raid.repelled": "Der Überfall auf %s wurde abgewehrt!"
+  "message.hearthandcrown.raid.repelled": "Der Überfall auf %s wurde abgewehrt!",
+  "item.hearthandcrown.promise_ring": "Versprechensring",
+  "dialogue.hearthandcrown.marry.yes": "Ja! Tausendmal ja, %s!",
+  "dialogue.hearthandcrown.marry.already": "Wir sind doch schon verheiratet.",
+  "dialogue.hearthandcrown.marry.taken": "Mein Herz gehört schon jemandem.",
+  "dialogue.hearthandcrown.marry.too_soon": "Das ist lieb... aber dafür kennen wir uns noch nicht gut genug.",
+  "dialogue.hearthandcrown.greet.spouse": "Da bist du ja, mein Schatz! Ich habe dich vermisst.",
+  "message.hearthandcrown.married_player": "%s und %s sind jetzt verheiratet!"
 }

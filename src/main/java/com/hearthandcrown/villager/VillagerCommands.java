@@ -72,7 +72,8 @@ final class VillagerCommands {
                 + " | player bonds " + p.getPlayerBonds().size()
                 + " (best " + p.getPlayerBonds().values().stream().mapToInt(VillagerProfile.PlayerBondEntry::bond).max().orElse(0) + ")"
                 + " | favor " + (quest == null ? "none" : quest.kind().name().toLowerCase(Locale.ROOT))
-                + (com.hearthandcrown.api.HearthServices.worldSimOrStub().isSick(p.getVillagerId()) ? " | SICK" : "");
+                + (com.hearthandcrown.api.HearthServices.worldSimOrStub().isSick(p.getVillagerId()) ? " | SICK" : "")
+                + (p.getPlayerSpouse() != null ? " | married to player " + p.getPlayerSpouse() : "");
     }
 
     /** {@code /hcvillager bond <villager> <value>}: sets the bond with the player running it (testing). */

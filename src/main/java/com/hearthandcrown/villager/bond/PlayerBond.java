@@ -114,6 +114,7 @@ public final class PlayerBond {
     /** Greeting line for opening the screen; no side effects. */
     public static Component greeting(VillagerProfile p, UUID player, RandomSource random) {
         Tier tier = tier(p, player);
+        if (isSpouse(p, player)) return Component.translatable("dialogue.hearthandcrown.greet.spouse");
         if (p.getHappiness() < 30) return Component.translatable("dialogue.hearthandcrown.greet.unhappy");
         return Component.translatable("dialogue.hearthandcrown.greet." + tier.key() + "." + random.nextInt(3), p.getGivenName());
     }
@@ -140,7 +141,7 @@ public final class PlayerBond {
                         questArgs(offered));
             }
         }
-        if (p.getPlayerBond(id) >= CLOSE_FRIEND && random.nextFloat() < RETURN_GIFT_CHANCE) {
+        if (isSpouse(p, id) || (p.getPlayerBond(id) >= CLOSE_FRIEND && random.nextFloat() < RETURN_GIFT_CHANCE)) {
             ItemStack present = present(p.getProfession());
             give(player, present);
             return Reply.say("chat.present", present.getHoverName());
@@ -170,6 +171,29 @@ public final class PlayerBond {
             case MERCHANT, NOBLE_STEWARD -> new ItemStack(Items.EMERALD, 2);
             default -> new ItemStack(Items.APPLE, 3);
         };
+    }
+
+    // --- marriage (#113) --------------------------------------------------------------------
+
+    public static final ResourceLocation WED = id("wed");
+
+    /** Proposing with a Promise Ring: accepted at Devoted bond by an unmarried adult. The ring is kept on refusal. */
+    public static Reply propose(ServerLevel level, VillagerProfile p, Player player, ItemStack ring) {
+        UUID id = player.getUUID();
+        if (id.equals(p.getPlayerSpouse())) return Reply.refuse("marry.already");
+        if (p.getPlayerSpouse() != null || p.getPartner() != null) return Reply.refuse("marry.taken");
+        if (p.getPlayerBond(id) < DEVOTED) return Reply.refuse("marry.too_soon");
+        p.setPlayerSpouse(id);
+        if (!player.getAbilities().instabuild) ring.shrink(1);
+        HearthServices.villagerRegistryOrStub().setHappinessModifier(p.getVillagerId(), WED, 10f, 3 * 24000);
+        VillagerModule.REGISTRY.markDirty();
+        com.hearthandcrown.villager.social.SocialGraph.announceTo(level, p,
+                Component.translatable("message.hearthandcrown.married_player", p.getFullName(), player.getName()));
+        return Reply.say("marry.yes", player.getName());
+    }
+
+    public static boolean isSpouse(VillagerProfile p, UUID player) {
+        return player.equals(p.getPlayerSpouse());
     }
 
     // --- gifts -----------------------------------------------------------------------------
