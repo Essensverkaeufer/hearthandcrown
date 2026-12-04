@@ -63,6 +63,7 @@ public class BlueprintManager {
         add(BlueprintDefinitionId("guard_barracks"), "Guard Barracks", RoomType.BARRACKS, 2, 13, 8, 11);
         add(BlueprintDefinitionId("stone_chapel"), "Village Chapel", RoomType.CHAPEL, 3, 11, 12, 15);
         add(BlueprintDefinitionId("town_hall"), "Town Hall", RoomType.TOWN_HALL, 3, 15, 13, 15);
+        add(BlueprintDefinitionId("farm_plot"), "Starter Farm Plot", RoomType.FARM, 1, 9, 4, 9);
     }
 
     private static ResourceLocation BlueprintDefinitionId(String path) {
