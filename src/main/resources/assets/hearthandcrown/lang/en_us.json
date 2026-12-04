@@ -3,5 +3,13 @@
   "item.hearthandcrown.town_charter": "Town Charter",
   "message.hearthandcrown.charter.founded": "Founded new settlement: %s!",
   "message.hearthandcrown.charter.joined": "Joined co-op settlement: %s!",
-  "message.hearthandcrown.charter.status": "%s — Members: %s | Treasury: %s Emeralds"
+  "message.hearthandcrown.charter.status": "%s — Members: %s | Treasury: %s Emeralds",
+  "key.categories.hearthandcrown": "Hearth & Crown",
+  "key.hearthandcrown.toggle_rts": "Toggle RTS Command Mode",
+  "key.hearthandcrown.open_ledger": "Open Town Ledger",
+  "message.hearthandcrown.rts.enabled": "RTS Command Mode: ON",
+  "message.hearthandcrown.rts.disabled": "RTS Command Mode: OFF",
+  "hud.hearthandcrown.rts_title": "RTS Command Mode",
+  "hud.hearthandcrown.rts_hint": "[V] Exit  |  [B] Town Ledger",
+  "screen.hearthandcrown.town_ledger": "Town Ledger"
 }
