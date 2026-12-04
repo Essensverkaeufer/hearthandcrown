@@ -4,6 +4,7 @@ import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.model.RoomInstance;
 import com.hearthandcrown.api.model.RoomType;
 import com.hearthandcrown.core.HearthAndCrownMod;
+import com.hearthandcrown.villager.Thought;
 import com.hearthandcrown.villager.TownVillager;
 import com.hearthandcrown.villager.profile.VillagerProfile;
 import net.minecraft.core.BlockPos;
@@ -72,6 +73,8 @@ public class SocializeGoal extends ScheduledGoal {
         villager.getLookControl().setLookAt(other, 30f, 30f);
         other.getLookControl().setLookAt(villager, 30f, 30f);
         villager.playSound(SoundEvents.VILLAGER_AMBIENT, 0.6f, villager.getVoicePitch());
+        villager.showThought(Thought.SOCIAL, 60);
+        other.showThought(Thought.SOCIAL, 60);
         var registry = HearthServices.villagerRegistryOrStub();
         registry.setHappinessModifier(villager.getUUID(), SOCIALIZED, 3f, 12000);
         registry.setHappinessModifier(other.getUUID(), SOCIALIZED, 3f, 12000);

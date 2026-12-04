@@ -48,7 +48,10 @@ final class VillagerCommands {
     private static int info(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         Entity entity = EntityArgument.getEntity(ctx, "villager");
         VillagerProfile p = profileOf(entity);
-        String activity = ((TownVillager) entity).getActivity().name().toLowerCase(Locale.ROOT);
+        TownVillager tv = (TownVillager) entity;
+        String activity = tv.getActivity().name().toLowerCase(Locale.ROOT)
+                + (tv.getLastCommuteSeconds() >= 0 ? ", commute " + tv.getLastCommuteSeconds() + "s" : "")
+                + (tv.getThought() != Thought.NONE ? ", thinking " + tv.getThought().textureName() : "");
         ctx.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
                 "%s | %s | %s | %s | skill %d (%d xp) | mood %.0f | traits %s | village %s | mood effects %s | unmet needs %s",
                 p.getFullName(), activity, p.getProfession(), p.getTier(), p.getSkillLevel(p.getProfession()), p.getSkillXp(p.getProfession()), p.getHappiness(),
