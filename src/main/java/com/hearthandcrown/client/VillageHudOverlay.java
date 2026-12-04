@@ -1,5 +1,6 @@
 package com.hearthandcrown.client;
 
+import com.hearthandcrown.client.ui.ClientBlueprintMaterials;
 import com.hearthandcrown.client.ui.ClientVillageSnapshot;
 import com.hearthandcrown.client.ui.ParchmentUiKit;
 import com.hearthandcrown.core.HearthAndCrownMod;
@@ -74,8 +75,10 @@ public final class VillageHudOverlay {
 
         var bp = BlueprintGhostRenderer.getActiveBlueprint();
         if (rts && bp != null) {
+            var mats = ClientBlueprintMaterials.getEntriesFor(bp.id());
+            int shownMats = Math.min(6, mats.size());
             int by = y + h + 6;
-            int bh = 54;
+            int bh = 44 + Math.max(1, shownMats) * 11;
             ParchmentUiKit.drawHudBanner(gfx, x, by, w, bh);
             int deg = BlueprintGhostRenderer.getRotationSteps() * 90;
             String status = BlueprintGhostRenderer.isLastValid() ? "Ready" : "Blocked";
@@ -84,9 +87,18 @@ public final class VillageHudOverlay {
             gfx.drawString(mc.font, "Status: " + status + " | Size: "
                     + BlueprintGhostRenderer.rotatedWidth(bp) + "x" + BlueprintGhostRenderer.rotatedDepth(bp),
                     x + 8, by + 18, statusCol);
-            int estMats = Math.max(20, bp.width() * bp.depth() + (bp.width() + bp.depth()) * 4);
-            gfx.drawString(mc.font, "Est. Wood/Stone: ~" + estMats + " blocks", x + 8, by + 30, ParchmentUiKit.TEXT_CREAM);
-            gfx.drawString(mc.font, "[LMB] Place  |  [R] Rotate  |  [RMB] Cancel", x + 8, by + 42, ParchmentUiKit.TEXT_MUTED);
+            if (shownMats == 0) {
+                gfx.drawString(mc.font, "Loading materials...", x + 8, by + 30, ParchmentUiKit.TEXT_MUTED);
+            } else {
+                for (int i = 0; i < shownMats; i++) {
+                    var m = mats.get(i);
+                    int col = m.hasEnough() ? 0xFF55E070 : ParchmentUiKit.TEXT_ALERT;
+                    gfx.drawString(mc.font, m.itemName() + ": " + m.inWarehouse() + "/" + m.needed(),
+                            x + 8, by + 30 + i * 11, col);
+                }
+            }
+            gfx.drawString(mc.font, "[LMB] Place  |  [R] Rotate  |  [RMB] Cancel",
+                    x + 8, by + bh - 12, ParchmentUiKit.TEXT_MUTED);
         }
     }
 

@@ -2,6 +2,8 @@ package com.hearthandcrown.client;
 
 import com.hearthandcrown.building.BlueprintManager;
 import com.hearthandcrown.building.net.PlaceBlueprintPayload;
+import com.hearthandcrown.building.net.RequestBlueprintMaterialsPayload;
+import com.hearthandcrown.client.ui.ClientBlueprintMaterials;
 import com.hearthandcrown.core.HearthAndCrownMod;
 import com.hearthandcrown.core.net.RequestVillageSnapshotPayload;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -110,6 +112,7 @@ public final class RtsCommandMode {
         panZ = 0.0;
         toolbarIndex = -1;
         BlueprintGhostRenderer.setActiveBlueprint(null);
+        ClientBlueprintMaterials.clear();
         RtsSelectionState.clear();
 
         Minecraft mc = Minecraft.getInstance();
@@ -131,7 +134,9 @@ public final class RtsCommandMode {
             return;
         }
         toolbarIndex = Math.floorMod(toolbarIndex + step, catalog.size());
-        BlueprintGhostRenderer.setActiveBlueprint(catalog.get(toolbarIndex));
+        var selected = catalog.get(toolbarIndex);
+        BlueprintGhostRenderer.setActiveBlueprint(selected);
+        PacketDistributor.sendToServer(new RequestBlueprintMaterialsPayload(selected.id()));
     }
 
     public static void adjustZoom(float delta) {
