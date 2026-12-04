@@ -7,6 +7,7 @@ import com.hearthandcrown.api.model.ProfessionType;
 import com.hearthandcrown.api.model.Trait;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
@@ -49,6 +50,14 @@ public final class VillagerProfile implements IVillagerProfile {
     private int hairVariant;
     private boolean away;
     private boolean alive = true;
+
+    // --- relationships (#22) ---
+    private final Map<UUID, Integer> affinity = new LinkedHashMap<>();
+    @Nullable
+    private UUID partner;
+    private boolean married;
+    private final List<UUID> parents = new ArrayList<>();
+    private final List<UUID> children = new ArrayList<>();
 
     public VillagerProfile(UUID villagerId, String givenName, String surname) {
         this.villagerId = villagerId;
@@ -207,6 +216,60 @@ public final class VillagerProfile implements IVillagerProfile {
         this.alive = alive;
     }
 
+    // --- relationships (#22) ---------------------------------------------------------------
+
+    public static final int MIN_AFFINITY = -100;
+    public static final int MAX_AFFINITY = 100;
+
+    public int getAffinity(UUID other) {
+        return affinity.getOrDefault(other, 0);
+    }
+
+    public void setAffinity(UUID other, int value) {
+        affinity.put(other, Math.max(MIN_AFFINITY, Math.min(MAX_AFFINITY, value)));
+    }
+
+    public Map<UUID, Integer> getAffinities() {
+        return Collections.unmodifiableMap(affinity);
+    }
+
+    /** Courting partner or spouse, if any. */
+    @Nullable
+    public UUID getPartner() {
+        return partner;
+    }
+
+    public boolean isMarried() {
+        return married && partner != null;
+    }
+
+    public void setPartner(@Nullable UUID partner, boolean married) {
+        this.partner = partner;
+        this.married = partner != null && married;
+    }
+
+    public List<UUID> getParents() {
+        return Collections.unmodifiableList(parents);
+    }
+
+    public void setParents(List<UUID> newParents) {
+        parents.clear();
+        parents.addAll(newParents);
+    }
+
+    public List<UUID> getChildren() {
+        return Collections.unmodifiableList(children);
+    }
+
+    public void addChild(UUID child) {
+        if (!children.contains(child)) children.add(child);
+    }
+
+    /** Spouse, parents and children. */
+    public boolean isFamily(UUID other) {
+        return (married && other.equals(partner)) || parents.contains(other) || children.contains(other);
+    }
+
     // --- NBT -------------------------------------------------------------------------------
 
     public CompoundTag save() {
@@ -239,6 +302,18 @@ public final class VillagerProfile implements IVillagerProfile {
         tag.putInt("Hair", hairVariant);
         tag.putBoolean("Away", away);
         tag.putBoolean("Alive", alive);
+        ListTag rel = new ListTag();
+        affinity.forEach((other, value) -> {
+            CompoundTag rt = new CompoundTag();
+            rt.putUUID("Id", other);
+            rt.putInt("Affinity", value);
+            rel.add(rt);
+        });
+        tag.put("Affinity", rel);
+        if (partner != null) tag.putUUID("Partner", partner);
+        tag.putBoolean("Married", married);
+        tag.put("Parents", uuidList(parents));
+        tag.put("Children", uuidList(children));
         return tag;
     }
 
@@ -272,7 +347,27 @@ public final class VillagerProfile implements IVillagerProfile {
         p.hairVariant = tag.getInt("Hair");
         p.away = tag.getBoolean("Away");
         p.alive = !tag.contains("Alive") || tag.getBoolean("Alive");
+        for (Tag t : tag.getList("Affinity", Tag.TAG_COMPOUND)) {
+            CompoundTag rt = (CompoundTag) t;
+            if (rt.hasUUID("Id")) p.affinity.put(rt.getUUID("Id"), rt.getInt("Affinity"));
+        }
+        if (tag.hasUUID("Partner")) p.partner = tag.getUUID("Partner");
+        p.married = tag.getBoolean("Married");
+        readUuids(tag.getList("Parents", Tag.TAG_INT_ARRAY), p.parents);
+        readUuids(tag.getList("Children", Tag.TAG_INT_ARRAY), p.children);
         return p;
+    }
+
+    private static ListTag uuidList(List<UUID> ids) {
+        ListTag list = new ListTag();
+        ids.forEach(id -> list.add(NbtUtils.createUUID(id)));
+        return list;
+    }
+
+    private static void readUuids(ListTag list, List<UUID> into) {
+        for (Tag t : list) {
+            into.add(NbtUtils.loadUUID(t));
+        }
     }
 
     private static <E extends Enum<E>> E parseEnum(Class<E> type, String name, @Nullable E fallback) {

@@ -56,8 +56,21 @@ final class VillagerCommands {
                 "%s | %s | %s | %s | skill %d (%d xp) | mood %.0f | traits %s | village %s | mood effects %s | unmet needs %s",
                 p.getFullName(), activity, p.getProfession(), p.getTier(), p.getSkillLevel(p.getProfession()), p.getSkillXp(p.getProfession()), p.getHappiness(),
                 p.getTraits(), p.getVillageId(), p.getMoodModifiers().keySet(),
-                VillagerRegistryImpl.describeNeeds(p.getUnmetNeeds()))), false);
+                VillagerRegistryImpl.describeNeeds(p.getUnmetNeeds()))
+                + " | " + describeFamily(p)), false);
         return 1;
+    }
+
+    private static String describeFamily(VillagerProfile p) {
+        var registry = VillagerModule.REGISTRY;
+        String partner = p.getPartner() == null ? "single"
+                : (p.isMarried() ? "married to " : "courting ")
+                + registry.profile(p.getPartner()).map(VillagerProfile::getFullName).orElse("?");
+        String friend = p.getAffinities().entrySet().stream()
+                .max(java.util.Map.Entry.comparingByValue())
+                .map(e -> registry.profile(e.getKey()).map(VillagerProfile::getFullName).orElse("?") + " (" + e.getValue() + ")")
+                .orElse("none");
+        return partner + " | children " + p.getChildren().size() + " | closest " + friend;
     }
 
     private static int setProfession(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

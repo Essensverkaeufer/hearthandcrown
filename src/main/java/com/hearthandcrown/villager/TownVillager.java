@@ -17,6 +17,7 @@ import com.hearthandcrown.api.model.ProfessionType;
 import com.hearthandcrown.api.task.IVillagerGoalProvider;
 import com.hearthandcrown.core.HearthAndCrownMod;
 import com.hearthandcrown.villager.profile.VillagerProfile;
+import com.hearthandcrown.villager.social.SocialGraph;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -75,9 +76,6 @@ public class TownVillager extends AbstractVillager {
     private static final EntityDataAccessor<Integer> DATA_THOUGHT =
             SynchedEntityData.defineId(TownVillager.class, EntityDataSerializers.INT);
 
-    public static final ResourceLocation MOURNING =
-            ResourceLocation.fromNamespaceAndPath(HearthAndCrownMod.MOD_ID, "mourning");
-    private static final int MOURNING_TICKS = 3 * 24000;
     private static final int VILLAGE_SEARCH_RADIUS = 160;
 
     private boolean profileReady;
@@ -304,13 +302,7 @@ public class TownVillager extends AbstractVillager {
         HearthServices.buildingsOrStub().releaseClaims(id);
         profile().ifPresent(p -> {
             p.setAlive(false);
-            if (p.getVillageId() != null) {
-                // Whole-village grief for now; family/friends get stronger grief with the social graph (#22).
-                for (IVillagerProfile other : VillagerModule.REGISTRY.getVillagers(p.getVillageId())) {
-                    VillagerModule.REGISTRY.setHappinessModifier(other.getVillagerId(), MOURNING, -8f, MOURNING_TICKS);
-                }
-            }
-            VillagerModule.REGISTRY.markDirty();
+            SocialGraph.onDeath(p);
         });
     }
 
