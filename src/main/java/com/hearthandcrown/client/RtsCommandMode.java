@@ -2,7 +2,9 @@ package com.hearthandcrown.client;
 
 import com.hearthandcrown.building.BlueprintManager;
 import com.hearthandcrown.core.HearthAndCrownMod;
+import com.hearthandcrown.core.net.RequestVillageSnapshotPayload;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -150,6 +152,7 @@ public final class RtsCommandMode {
         }
         while (OPEN_LEDGER_KEY.consumeClick()) {
             if (mc.screen == null) {
+                PacketDistributor.sendToServer(new RequestVillageSnapshotPayload());
                 if (active) {
                     exit();
                 }
