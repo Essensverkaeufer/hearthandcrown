@@ -100,6 +100,28 @@ public final class VillageHudOverlay {
             gfx.drawString(mc.font, "[LMB] Place  |  [R] Rotate  |  [RMB] Cancel",
                     x + 8, by + bh - 12, ParchmentUiKit.TEXT_MUTED);
         }
+
+        if (rts && RtsSelectionState.getSelectedVillagerId() != null) {
+            var selId = RtsSelectionState.getSelectedVillagerId();
+            var selected = ClientVillageSnapshot.getRoster().stream()
+                    .filter(v -> selId.equals(v.villagerId()))
+                    .findFirst()
+                    .orElse(null);
+            if (selected != null) {
+                int vx = (bp != null) ? (x + w + 8) : x;
+                int vy = (bp != null) ? y : (y + h + 6);
+                int vw = 210;
+                int vh = 56;
+                ParchmentUiKit.drawHudBanner(gfx, vx, vy, vw, vh);
+                gfx.drawString(mc.font, selected.name(), vx + 8, vy + 6, ParchmentUiKit.GOLD_BORDER);
+                gfx.drawString(mc.font, selected.profession() + "  |  " + selected.tier(),
+                        vx + 8, vy + 18, ParchmentUiKit.TEXT_CREAM);
+                int moodCol = selected.happiness() >= 70 ? 0xFF55E070
+                        : (selected.happiness() >= 40 ? ParchmentUiKit.GOLD_BORDER : ParchmentUiKit.TEXT_ALERT);
+                gfx.drawString(mc.font, "Mood: " + selected.happiness() + "%", vx + 8, vy + 30, moodCol);
+                gfx.drawString(mc.font, "[RMB] House: Assign Bed", vx + 8, vy + 42, ParchmentUiKit.TEXT_MUTED);
+            }
+        }
     }
 
     private static int alertColor(String alert) {

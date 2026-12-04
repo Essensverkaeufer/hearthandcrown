@@ -1,6 +1,7 @@
 package com.hearthandcrown.client;
 
 import com.hearthandcrown.building.BlueprintManager;
+import com.hearthandcrown.building.net.AssignVillagerHomePayload;
 import com.hearthandcrown.building.net.PlaceBlueprintPayload;
 import com.hearthandcrown.building.net.RequestBlueprintMaterialsPayload;
 import com.hearthandcrown.client.ui.ClientBlueprintMaterials;
@@ -256,11 +257,17 @@ public final class RtsCommandMode {
             if (hit.getType() == HitResult.Type.ENTITY && hit instanceof EntityHitResult ehr) {
                 RtsSelectionState.selectVillager(ehr.getEntity().getUUID());
             } else if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bhr) {
+                RtsSelectionState.selectVillager(null);
                 RtsSelectionState.selectPos(bhr.getBlockPos());
             }
         } else if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bhr) {
-                RtsSelectionState.setPatrolWaypoint(bhr.getBlockPos().above());
+                if (RtsSelectionState.getSelectedVillagerId() != null) {
+                    PacketDistributor.sendToServer(new AssignVillagerHomePayload(
+                            RtsSelectionState.getSelectedVillagerId(), bhr.getBlockPos()));
+                } else {
+                    RtsSelectionState.setPatrolWaypoint(bhr.getBlockPos().above());
+                }
             }
         }
     }
