@@ -93,6 +93,11 @@ public final class EconomyNeeds extends StubEconomyService {
         return super.evaluateVillagerNeeds(villageId, villager);
     }
 
+    @Override
+    public int collectTaxes(UUID villageId) {
+        return TownTaxes.collect(server.overworld(), villageId);
+    }
+
     private void observeVillages() {
         var registry = HearthServices.villagerRegistryOrStub();
         long time = server.overworld().getGameTime();
