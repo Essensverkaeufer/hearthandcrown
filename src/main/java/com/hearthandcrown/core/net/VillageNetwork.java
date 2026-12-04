@@ -119,6 +119,11 @@ public final class VillageNetwork {
         }
         int avgMood = profiles.isEmpty() ? 75 : Math.round(totalMood / profiles.size());
         VillageSavedData savedData = VillageSavedData.get(level);
+        long day = level.getDayTime() / 24000L;
+        if (savedData.getLastHistoryDay(village.villageId()) != day) {
+            savedData.recordDailySnapshot(
+                    village.villageId(), day, profiles.size(), avgMood, village.treasuryEmeralds());
+        }
         int radius = savedData.getRadius(village.villageId());
         String alert = getActiveAlert(village.villageId(), level.getGameTime());
         List<VillageSnapshotPayload.RoomSummary> roomList = collectRoomSummaries(village.villageId());
@@ -128,6 +133,11 @@ public final class VillageNetwork {
                 HearthAndCrownMod.BLUEPRINT_TASKS.getActiveSites(level, village.villageId()).stream()
                         .map(s -> new VillageSnapshotPayload.ConstructionSiteSummary(
                                 s.siteId(), s.displayName(), s.origin(), s.percent(), s.missingSummary()))
+                        .toList();
+        List<VillageSnapshotPayload.HistoryPoint> historyList =
+                savedData.getHistory(village.villageId()).stream()
+                        .map(h -> new VillageSnapshotPayload.HistoryPoint(
+                                h.day(), h.population(), h.avgMood(), h.treasury()))
                         .toList();
         player.connection.send(new VillageSnapshotPayload(
                 true,
@@ -144,7 +154,8 @@ public final class VillageNetwork {
                 econ,
                 List.of(),
                 savedData.getBanner(village.villageId()),
-                siteList
+                siteList,
+                historyList
         ));
     }
 

@@ -33,10 +33,24 @@ public record VillageSnapshotPayload(
         EconomySummary economy,
         List<String> tradeSummaries,
         ItemStack banner,
-        List<ConstructionSiteSummary> constructionSites
+        List<ConstructionSiteSummary> constructionSites,
+        List<HistoryPoint> history
 ) implements CustomPacketPayload {
 
     public record ConstructionSiteSummary(UUID siteId, String name, BlockPos origin, int percent, String missingSummary) {
+    }
+
+    public record HistoryPoint(long day, int population, int avgMood, int treasury) {
+    }
+
+    /** 15-arg compat constructor without history. */
+    public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName, BlockPos centerPos, int radius,
+                                  int population, int happinessPercent, int treasuryEmeralds, String activeAlert,
+                                  List<VillagerSummary> roster, List<RoomSummary> rooms, EconomySummary economy,
+                                  List<String> tradeSummaries, ItemStack banner,
+                                  List<ConstructionSiteSummary> constructionSites) {
+        this(inVillage, villageId, villageName, centerPos, radius, population, happinessPercent, treasuryEmeralds,
+                activeAlert, roster, rooms, economy, tradeSummaries, banner, constructionSites, List.of());
     }
 
     /** 14-arg compat constructor without constructionSites. */
@@ -45,7 +59,7 @@ public record VillageSnapshotPayload(
                                   List<VillagerSummary> roster, List<RoomSummary> rooms, EconomySummary economy,
                                   List<String> tradeSummaries, ItemStack banner) {
         this(inVillage, villageId, villageName, centerPos, radius, population, happinessPercent, treasuryEmeralds,
-                activeAlert, roster, rooms, economy, tradeSummaries, banner, List.of());
+                activeAlert, roster, rooms, economy, tradeSummaries, banner, List.of(), List.of());
     }
 
     /** Banner without economy data (#157 form). */
@@ -53,7 +67,7 @@ public record VillageSnapshotPayload(
                                   int population, int happinessPercent, int treasuryEmeralds, String activeAlert,
                                   List<VillagerSummary> roster, List<RoomSummary> rooms, ItemStack banner) {
         this(inVillage, villageId, villageName, centerPos, radius, population, happinessPercent, treasuryEmeralds,
-                activeAlert, roster, rooms, EconomySummary.EMPTY, List.of(), banner, List.of());
+                activeAlert, roster, rooms, EconomySummary.EMPTY, List.of(), banner, List.of(), List.of());
     }
 
     /** Without banner (#157): empty banner. */
@@ -62,7 +76,7 @@ public record VillageSnapshotPayload(
                                   List<VillagerSummary> roster, List<RoomSummary> rooms, EconomySummary economy,
                                   List<String> tradeSummaries) {
         this(inVillage, villageId, villageName, centerPos, radius, population, happinessPercent, treasuryEmeralds,
-                activeAlert, roster, rooms, economy, tradeSummaries, ItemStack.EMPTY, List.of());
+                activeAlert, roster, rooms, economy, tradeSummaries, ItemStack.EMPTY, List.of(), List.of());
     }
 
     public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName,
@@ -213,6 +227,14 @@ public record VillageSnapshotPayload(
             buf.writeVarInt(s.percent());
             buf.writeUtf(s.missingSummary() == null ? "" : s.missingSummary(), 128);
         }
+        List<HistoryPoint> hist = history == null ? List.of() : history;
+        buf.writeVarInt(hist.size());
+        for (HistoryPoint h : hist) {
+            buf.writeVarLong(h.day());
+            buf.writeVarInt(h.population());
+            buf.writeVarInt(h.avgMood());
+            buf.writeVarInt(h.treasury());
+        }
     }
 
     private static void writeCountMap(RegistryFriendlyByteBuf buf, Map<String, Integer> map) {
@@ -288,9 +310,14 @@ public record VillageSnapshotPayload(
             sites.add(new ConstructionSiteSummary(
                     buf.readUUID(), buf.readUtf(64), buf.readBlockPos(), buf.readVarInt(), buf.readUtf(128)));
         }
+        int histCount = buf.readVarInt();
+        List<HistoryPoint> hist = new ArrayList<>(Math.min(histCount, 64));
+        for (int i = 0; i < histCount; i++) {
+            hist.add(new HistoryPoint(buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+        }
         return new VillageSnapshotPayload(inVillage, villageId, name, center, radius,
                 population, happiness, treasury, alert, List.copyOf(roster), List.copyOf(rooms),
-                econ, List.copyOf(trades), banner, List.copyOf(sites));
+                econ, List.copyOf(trades), banner, List.copyOf(sites), List.copyOf(hist));
     }
 
     @Override
