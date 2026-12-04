@@ -20,7 +20,7 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public class HearthGameTests {
 
-    @GameTest(template = "empty", templateNamespace = "minecraft")
+    @GameTest(template = "test_floor")
     public static void registriesAndItemsPresent(GameTestHelper helper) {
         helper.assertTrue(HearthAndCrownMod.TOWN_CHARTER.get() != null, "town_charter missing");
         helper.assertTrue(HearthAndCrownMod.TOWN_HALL_LECTERN.get() != null, "town_hall_lectern missing");
@@ -32,7 +32,7 @@ public class HearthGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = "minecraft")
+    @GameTest(template = "test_floor")
     public static void charterAndOutdoorRoomValidation(GameTestHelper helper) {
         BlockPos center = helper.absolutePos(new BlockPos(2, 2, 2));
         UUID founder = UUID.randomUUID();
