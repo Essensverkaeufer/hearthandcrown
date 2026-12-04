@@ -23,6 +23,14 @@ import java.util.UUID;
 /** Registers and handles the dialogue payloads (#23). */
 public final class DialogueNetwork {
 
+    private static final net.minecraft.resources.ResourceLocation REMEDY =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("hearthandcrown", "herbal_remedy");
+
+    static boolean isRemedy(net.minecraft.world.item.ItemStack stack) {
+        var items = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        return items.containsKey(REMEDY) && stack.is(items.get(REMEDY));
+    }
+
     /** Players must stay this close (squared) for their button presses to count. */
     private static final double REACH_SQR = 8 * 8;
 
@@ -79,6 +87,13 @@ public final class DialogueNetwork {
             }
             case GIFT -> {
                 var stack = player.getItemInHand(InteractionHand.MAIN_HAND);
+                var worldSim = com.hearthandcrown.api.HearthServices.worldSimOrStub();
+                if (isRemedy(stack) && worldSim.isSick(p.getVillagerId()) && worldSim.cure(level, p.getVillagerId())) {
+                    if (!player.getAbilities().instabuild) stack.shrink(1);
+                    PlayerBond.addBond(p, player.getUUID(), 5);
+                    villager.showThought(Thought.HAPPY, 100);
+                    yield new PlayerBond.Reply(Component.translatable("dialogue.hearthandcrown.gift.remedy"), true);
+                }
                 GiftTaste.Reaction reaction = GiftTaste.react(p.getTraits(), stack);
                 PlayerBond.Reply r = PlayerBond.gift(level, p, player, stack);
                 if (r.changed() && reaction == GiftTaste.Reaction.LOVED) villager.showThought(Thought.HAPPY, 100);

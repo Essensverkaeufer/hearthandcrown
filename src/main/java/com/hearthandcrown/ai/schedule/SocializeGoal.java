@@ -33,6 +33,12 @@ public class SocializeGoal extends ScheduledGoal {
         super(villager, Activity.SOCIAL);
     }
 
+    /** Sick villagers skip the evening chats (#73). */
+    @Override
+    protected boolean inActivity() {
+        return super.inActivity() && !HearthServices.worldSimOrStub().isSick(villager.getUUID());
+    }
+
     @Override
     public boolean canUse() {
         if (!inActivity() || villager.getRandom().nextInt(20) != 0) return false;

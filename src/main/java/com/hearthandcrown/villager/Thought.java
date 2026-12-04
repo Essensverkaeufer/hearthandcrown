@@ -14,7 +14,7 @@ import java.util.Locale;
  * {@code assets/hearthandcrown/textures/entity/thought/<name>.png}.
  */
 public enum Thought {
-    NONE, HUNGRY, THIRSTY, HOMELESS, NEEDS_TOOL, SOCIAL, HAPPY, ATTENTION, SLEEPY;
+    NONE, HUNGRY, THIRSTY, HOMELESS, NEEDS_TOOL, SOCIAL, HAPPY, ATTENTION, SLEEPY, SICK, ALARM;
 
     public String textureName() {
         return name().toLowerCase(Locale.ROOT);
@@ -25,6 +25,8 @@ public enum Thought {
         return id >= 0 && id < all.length ? all[id] : NONE;
     }
 
+    /** Fire within this many blocks shows the ALARM bubble (#73). */
+    static final int ALARM_RADIUS = 8;
     private static final int NEED_PERIOD = 200;
     private static final int NEED_SHOWN = 60;
     private static final int HAPPY_PERIOD = 600;
@@ -47,6 +49,10 @@ public enum Thought {
     }
 
     private static Thought problem(TownVillager villager, VillagerProfile p) {
+        var worldSim = HearthServices.worldSimOrStub();
+        if (villager.level() instanceof net.minecraft.server.level.ServerLevel level
+                && worldSim.isFireNear(level, villager.blockPosition(), ALARM_RADIUS)) return ALARM;
+        if (worldSim.isSick(p.getVillagerId())) return SICK;
         if (p.getMoodModifiers().containsKey(EatGoal.HUNGRY)) return HUNGRY;
         for (NeedStatus need : p.getUnmetNeeds()) {
             switch (need.needId()) {
