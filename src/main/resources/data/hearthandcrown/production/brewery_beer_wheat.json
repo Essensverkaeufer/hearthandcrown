@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "brewery:beer_wheat"
+    }
+  ],
+  "station": "brewery",
+  "ingredients": [
+    {
+      "item": "minecraft:wheat",
+      "count": 4
+    },
+    {
+      "item": "minecraft:glass_bottle",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "brewery:beer_wheat",
+    "count": 1
+  },
+  "work_ticks": 300
+}

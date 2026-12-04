@@ -28,6 +28,8 @@ public final class WorkshopRecipes extends SimpleJsonResourceReloadListener {
     private static final Map<RecipeManager, WorkshopRecipes> CATALOGS =
             Collections.synchronizedMap(new WeakHashMap<>());
 
+    private static final com.mojang.serialization.Codec<java.util.Optional<WorkshopRecipe>> CONDITIONAL =
+            net.neoforged.neoforge.common.conditions.ConditionalOps.createConditionalCodec(WorkshopRecipe.CODEC);
     private final DynamicOps<JsonElement> ops;
     private volatile Map<ResourceLocation, WorkshopRecipe> recipes = Map.of();
 
@@ -38,7 +40,9 @@ public final class WorkshopRecipes extends SimpleJsonResourceReloadListener {
 
     @SubscribeEvent
     public static void registerReloadListener(AddReloadListenerEvent event) {
-        var catalog = new WorkshopRecipes(event.getRegistryAccess().createSerializationContext(JsonOps.INSTANCE));
+        // ConditionalOps: recipes for modpack goods carry neoforge:conditions and are skipped without the mod (#106).
+        var catalog = new WorkshopRecipes(new net.neoforged.neoforge.common.conditions.ConditionalOps<>(
+                event.getRegistryAccess().createSerializationContext(JsonOps.INSTANCE), event.getConditionContext()));
         CATALOGS.put(event.getServerResources().getRecipeManager(), catalog);
         event.addListener(catalog);
     }
@@ -62,9 +66,9 @@ public final class WorkshopRecipes extends SimpleJsonResourceReloadListener {
     protected void apply(Map<ResourceLocation, JsonElement> resources, ResourceManager resourceManager,
                          ProfilerFiller profiler) {
         Map<ResourceLocation, WorkshopRecipe> loaded = new TreeMap<>();
-        resources.forEach((id, json) -> WorkshopRecipe.CODEC.parse(ops, json)
+        resources.forEach((id, json) -> CONDITIONAL.parse(ops, json)
                 .ifError(error -> LOGGER.error("Invalid workshop recipe {}: {}", id, error.message()))
-                .result().ifPresent(recipe -> loaded.put(id, recipe)));
+                .result().flatMap(java.util.function.Function.identity()).ifPresent(recipe -> loaded.put(id, recipe)));
         recipes = Collections.unmodifiableMap(loaded);
         LOGGER.info("Loaded {} workshop recipes", loaded.size());
     }

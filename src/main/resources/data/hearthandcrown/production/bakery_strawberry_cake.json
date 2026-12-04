@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "bakery:strawberry_cake"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "farm_and_charm:strawberry"
+    }
+  ],
+  "station": "bakery",
+  "ingredients": [
+    {
+      "item": "minecraft:wheat",
+      "count": 3
+    },
+    {
+      "item": "minecraft:sugar",
+      "count": 2
+    },
+    {
+      "item": "minecraft:egg",
+      "count": 1
+    },
+    {
+      "item": "farm_and_charm:strawberry",
+      "count": 3
+    }
+  ],
+  "result": {
+    "id": "bakery:strawberry_cake",
+    "count": 1
+  },
+  "work_ticks": 360
+}

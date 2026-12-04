@@ -1,0 +1,26 @@
+{
+  "station": "bakery",
+  "ingredients": [
+    {
+      "item": "minecraft:wheat",
+      "count": 3
+    },
+    {
+      "item": "minecraft:sugar",
+      "count": 2
+    },
+    {
+      "item": "minecraft:egg",
+      "count": 1
+    },
+    {
+      "item": "minecraft:milk_bucket",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "minecraft:cake",
+    "count": 1
+  },
+  "work_ticks": 300
+}
