@@ -1,6 +1,7 @@
 package com.hearthandcrown.compat;
 
 import com.hearthandcrown.api.model.RoomType;
+import com.hearthandcrown.core.HearthConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -15,8 +16,6 @@ import java.lang.reflect.Method;
  */
 public final class CreateCompat {
     private static final String CREATE_MOD_ID = "create";
-    private static final int SCAN_RADIUS = 4;
-    private static final float MAX_SPEED_BONUS = 1.0f;
 
     private CreateCompat() {
     }
@@ -25,18 +24,27 @@ public final class CreateCompat {
         return ModList.get().isLoaded(CREATE_MOD_ID);
     }
 
+    public static int getBonusPercent(ServerLevel level, BlockPos stationPos, RoomType roomType) {
+        return Math.round((getProductionSpeedMultiplier(level, stationPos, roomType) - 1.0f) * 100.0f);
+    }
+
     /**
-     * Returns a production speed multiplier ({@code 1.0f} base, up to {@code 2.0f} with Create RPM).
+     * Returns a production speed multiplier ({@code 1.0f} base, up to {@code 1 + createMaxSpeedBonus}).
      * Safe to call from {@code production/} (#18) regardless of whether Create is installed.
      */
     public static float getProductionSpeedMultiplier(ServerLevel level, BlockPos stationPos, RoomType roomType) {
         if (!isCreateLoaded() || (roomType != RoomType.MILL && roomType != RoomType.SMITHY)) {
             return 1.0f;
         }
+        int scanRadius = HearthConfig.createScanRadius();
+        float maxBonus = HearthConfig.createMaxSpeedBonus();
+        if (maxBonus <= 0.0f) {
+            return 1.0f;
+        }
         float peakRpm = 0.0f;
         for (BlockPos pos : BlockPos.betweenClosed(
-                stationPos.offset(-SCAN_RADIUS, -2, -SCAN_RADIUS),
-                stationPos.offset(SCAN_RADIUS, 2, SCAN_RADIUS))) {
+                stationPos.offset(-scanRadius, -2, -scanRadius),
+                stationPos.offset(scanRadius, 2, scanRadius))) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be == null) {
                 continue;
@@ -53,7 +61,7 @@ public final class CreateCompat {
         if (peakRpm <= 0.0f) {
             return 1.0f;
         }
-        float bonus = Math.min(MAX_SPEED_BONUS, peakRpm / 128.0f);
+        float bonus = Math.min(maxBonus, (peakRpm / 128.0f) * maxBonus);
         return 1.0f + bonus;
     }
 

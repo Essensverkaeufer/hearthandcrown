@@ -132,6 +132,13 @@ public class HearthJadePlugin implements IWailaPlugin {
             HearthServices.villagesOrStub().getVillage(serverLevel, room.villageId())
                     .map(VillageData::name)
                     .ifPresent(name -> data.putString("VillageName", name));
+            if (room.valid()) {
+                int createBonus = com.hearthandcrown.compat.CreateCompat.getBonusPercent(
+                        serverLevel, room.signPos(), room.type());
+                if (createBonus > 0) {
+                    data.putInt("CreateBonusPct", createBonus);
+                }
+            }
         }
 
         private static Optional<RoomInstance> findRoomContaining(ServerLevel level, BlockPos pos) {
@@ -178,6 +185,9 @@ public class HearthJadePlugin implements IWailaPlugin {
             tooltip.add(Component.literal("Building: " + data.getString("RoomType") + " (" + status + ")"));
             if (data.contains("VillageName")) {
                 tooltip.add(Component.literal("Village: " + data.getString("VillageName")));
+            }
+            if (data.getInt("CreateBonusPct") > 0) {
+                tooltip.add(Component.literal("Powered by Create +" + data.getInt("CreateBonusPct") + "%"));
             }
         }
 
