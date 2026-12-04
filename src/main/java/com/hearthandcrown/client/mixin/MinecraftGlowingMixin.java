@@ -19,7 +19,7 @@ public abstract class MinecraftGlowingMixin {
     private void hearthandcrown$glowSelectedVillager(Entity entity, CallbackInfoReturnable<Boolean> cir) {
         if (!cir.getReturnValueZ()
                 && RtsCommandMode.isActive()
-                && entity.getUUID().equals(RtsSelectionState.getSelectedVillagerId())) {
+                && RtsSelectionState.isSelected(entity.getUUID())) {
             cir.setReturnValue(true);
         }
     }

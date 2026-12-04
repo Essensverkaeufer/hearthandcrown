@@ -2,12 +2,14 @@ package com.hearthandcrown.client;
 
 import com.hearthandcrown.core.HearthAndCrownMod;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -17,7 +19,10 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Unprojects the free mouse cursor into world space during RTS Command Mode
@@ -99,5 +104,52 @@ public final class RtsRaycast {
             return new EntityHitResult(bestEntity, bestEntityPos);
         }
         return blockHit;
+    }
+
+    @Nullable
+    public static Vec2 projectToGuiScreen(Vec3 worldPos) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!matricesValid) {
+            return null;
+        }
+        Vec3 rel = worldPos.subtract(lastCamPos);
+        Vector4f clip = new Vector4f((float) rel.x, (float) rel.y, (float) rel.z, 1.0f)
+                .mul(LAST_VIEW)
+                .mul(LAST_PROJ);
+        if (clip.w <= 0.01f) {
+            return null;
+        }
+        float ndcX = clip.x / clip.w;
+        float ndcY = clip.y / clip.w;
+        float guiX = (ndcX + 1.0f) * 0.5f * mc.getWindow().getGuiScaledWidth();
+        float guiY = (1.0f - ndcY) * 0.5f * mc.getWindow().getGuiScaledHeight();
+        return new Vec2(guiX, guiY);
+    }
+
+    public static List<UUID> selectVillagersInScreenRect(double x1, double y1, double x2, double y2) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!matricesValid || mc.level == null || mc.player == null) {
+            return List.of();
+        }
+        double minX = Math.min(x1, x2);
+        double maxX = Math.max(x1, x2);
+        double minY = Math.min(y1, y2);
+        double maxY = Math.max(y1, y2);
+
+        List<UUID> result = new ArrayList<>();
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (!(e instanceof LivingEntity) || e == mc.player || !e.isPickable()) {
+                continue;
+            }
+            var key = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());
+            if (!HearthAndCrownMod.MOD_ID.equals(key.getNamespace()) || !"town_villager".equals(key.getPath())) {
+                continue;
+            }
+            Vec2 screen = projectToGuiScreen(e.position().add(0.0, e.getBbHeight() * 0.5, 0.0));
+            if (screen != null && screen.x >= minX && screen.x <= maxX && screen.y >= minY && screen.y <= maxY) {
+                result.add(e.getUUID());
+            }
+        }
+        return result;
     }
 }
