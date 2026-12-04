@@ -1,6 +1,7 @@
 package com.hearthandcrown.core.block;
 
 import com.hearthandcrown.api.model.VillageData;
+import com.hearthandcrown.core.item.TownCharterItem;
 import com.hearthandcrown.core.village.VillageSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -81,10 +82,7 @@ public class TownHallLecternBlock extends Block {
         VillageSavedData savedData = VillageSavedData.get(serverLevel);
         Optional<VillageData> nearby = savedData.findNearest(pos, MIN_VILLAGE_SPACING);
         if (nearby.isEmpty()) {
-            String defaultName = player.getName().getString() + "'s Settlement";
-            VillageData created = savedData.createVillage(defaultName, pos, player.getUUID());
-            player.displayClientMessage(
-                    Component.translatable("message.hearthandcrown.charter.founded", created.name()), false);
+            TownCharterItem.foundVillage(savedData, serverLevel, pos, player);
             return InteractionResult.CONSUME;
         }
 
