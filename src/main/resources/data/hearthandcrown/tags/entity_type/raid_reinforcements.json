@@ -3,6 +3,8 @@
   "values": [
     "minecraft:pillager",
     "minecraft:vindicator",
-    { "id": "illagerinvasion:marauder", "required": false }
+    { "id": "illagerinvasion:marauder", "required": false },
+    { "id": "illagerinvasion:basher", "required": false },
+    { "id": "illagerinvasion:provoker", "required": false }
   ]
 }

@@ -50,6 +50,8 @@ public final class VillageDefense {
             ProfessionType.KNIGHT);
     private static final TagKey<EntityType<?>> REINFORCEMENTS = TagKey.create(Registries.ENTITY_TYPE,
             ResourceLocation.fromNamespaceAndPath("hearthandcrown", "raid_reinforcements"));
+    private static final TagKey<EntityType<?>> ELITES = TagKey.create(Registries.ENTITY_TYPE,
+            ResourceLocation.fromNamespaceAndPath("hearthandcrown", "raid_elites"));
     private static final String RAIDER = "hearthandcrown_village_raider";
 
     private VillageDefense() {}
@@ -281,7 +283,7 @@ public final class VillageDefense {
             } else if (due <= now) {
                 int tier = residents.stream().mapToInt(profile -> profile.getTier().getLevel()).max().orElse(1);
                 int amount = strength(village.treasuryEmeralds(), tier, residents.size());
-                boolean spawned = spawnRaid(level, village, radius, amount);
+                boolean spawned = spawnRaid(level, village, radius, amount, tier);
                 data.nextRaid.put(village.villageId(), now + (spawned ? nextRaidDelay(level) : 1_200));
                 data.setDirty();
             }
@@ -296,11 +298,40 @@ public final class VillageDefense {
         return (4 + level.getRandom().nextInt(4)) * DAY;
     }
 
-    private static boolean spawnRaid(ServerLevel level, VillageData village, int radius, int strength) {
+    /**
+     * Who comes (#101): the first two are always pillager scouts; villages with Burghers or better
+     * (tier 3+) also face elites, (tier - 2) + treasury/400 of them, at most a quarter of the raid;
+     * the rest are common raiders. Both pools are entity tags, so Illager Invasion mobs join when present.
+     */
+    static List<EntityType<?>> composition(int strength, int tier, int emeralds, net.minecraft.util.RandomSource random,
+                                           List<EntityType<?>> common, List<EntityType<?>> elite) {
+        int elites = tier >= 3 && !elite.isEmpty()
+                ? Math.min(Math.max(1, strength / 4), (tier - 2) + Math.max(0, emeralds) / 400) : 0;
+        elites = Math.max(0, Math.min(elites, strength - 2));
+        List<EntityType<?>> out = new java.util.ArrayList<>(strength);
+        for (int i = 0; i < strength; i++) {
+            if (i < 2) {
+                out.add(EntityType.PILLAGER);
+            } else if (i >= strength - elites) {
+                out.add(elite.get(random.nextInt(elite.size())));
+            } else {
+                out.add(common.isEmpty() ? EntityType.PILLAGER : common.get(random.nextInt(common.size())));
+            }
+        }
+        return out;
+    }
+
+    private static List<EntityType<?>> tagged(TagKey<EntityType<?>> tag) {
+        List<EntityType<?>> out = new java.util.ArrayList<>();
+        BuiltInRegistries.ENTITY_TYPE.getTag(tag).ifPresent(t -> t.forEach(holder -> out.add(holder.value())));
+        return out;
+    }
+
+    private static boolean spawnRaid(ServerLevel level, VillageData village, int radius, int strength, int tier) {
         var center = village.centerPos();
         int distance = Math.min(radius, 80);
-        var types = BuiltInRegistries.ENTITY_TYPE.getTag(REINFORCEMENTS)
-                .map(tag -> tag.stream().map(holder -> holder.value()).toList()).orElse(List.of());
+        var lineup = composition(strength, tier, village.treasuryEmeralds(), level.getRandom(),
+                tagged(REINFORCEMENTS), tagged(ELITES));
         for (int trial = 0; trial < 8; trial++) {
             double angle = level.getRandom().nextDouble() * Math.PI * 2;
             var edge = center.offset((int) (Math.cos(angle) * distance), 0, (int) (Math.sin(angle) * distance));
@@ -315,8 +346,7 @@ public final class VillageDefense {
                     continue;
                 }
                 var pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
-                EntityType<?> type = i >= 2 && !types.isEmpty() ? types.get(level.getRandom().nextInt(types.size()))
-                        : EntityType.PILLAGER;
+                EntityType<?> type = lineup.get(i);
                 if (!(type.create(level, entity -> {}, pos, MobSpawnType.EVENT, false, false) instanceof Raider raider)) {
                     continue;
                 }
