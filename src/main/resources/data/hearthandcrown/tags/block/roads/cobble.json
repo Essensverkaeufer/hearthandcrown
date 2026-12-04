@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cobblestone",
+    "minecraft:cobblestone_slab",
+    "minecraft:mossy_cobblestone",
+    "minecraft:mossy_cobblestone_slab",
+    "minecraft:cobbled_deepslate",
+    "minecraft:cobbled_deepslate_slab"
+  ]
+}

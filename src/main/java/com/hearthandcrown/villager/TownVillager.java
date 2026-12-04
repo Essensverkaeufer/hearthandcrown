@@ -1,5 +1,7 @@
 package com.hearthandcrown.villager;
 
+import com.hearthandcrown.ai.road.RoadPathNavigation;
+import com.hearthandcrown.ai.road.VillagerSpeed;
 import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.IVillagerProfile;
 import com.hearthandcrown.api.model.CitizenTier;
@@ -32,7 +34,7 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
-import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.trading.MerchantOffer;
@@ -79,8 +81,12 @@ public class TownVillager extends AbstractVillager {
 
     public TownVillager(EntityType<? extends TownVillager> type, Level level) {
         super(type, level);
-        ((GroundPathNavigation) getNavigation()).setCanOpenDoors(true);
         setCanPickUpLoot(false);
+    }
+
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return new RoadPathNavigation(this, level);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -120,6 +126,9 @@ public class TownVillager extends AbstractVillager {
         } else if (tickCount % 20 == 0) {
             profile().ifPresent(this::syncFromProfile);
         }
+        if (tickCount % 5 == 0) {
+            VillagerSpeed.updateRoadBonus(this);
+        }
     }
 
     private void ensureProfile() {
@@ -150,6 +159,7 @@ public class TownVillager extends AbstractVillager {
         if (!Objects.equals(getCustomName(), name)) {
             setCustomName(name);
         }
+        VillagerSpeed.updateTraitBonus(this, p.getTraits());
         if (goalsBuiltFor != p.getProfession() || goalsBuiltForTier != p.getTier()) {
             refreshProviderGoals(p);
         }
