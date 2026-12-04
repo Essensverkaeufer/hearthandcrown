@@ -1,5 +1,6 @@
 package com.hearthandcrown.client;
 
+import com.hearthandcrown.client.ui.ClientVillageSnapshot;
 import com.hearthandcrown.client.ui.ParchmentUiKit;
 import com.hearthandcrown.core.net.LecternActionPayload;
 import com.hearthandcrown.core.net.LecternSnapshotPayload;
@@ -156,6 +157,9 @@ public class TownHallLecternScreen extends Screen {
         int top = (height - panelH) / 2;
 
         ParchmentUiKit.drawParchmentPanel(gfx, left, top, panelW, panelH);
+        if (!ClientVillageSnapshot.getBanner().isEmpty()) {
+            gfx.renderItem(ClientVillageSnapshot.getBanner(), left + 16, top + 6);
+        }
         gfx.drawCenteredString(font, title, width / 2, top + 10, ParchmentUiKit.GOLD_BORDER);
 
         gfx.drawString(font, "Treasury: " + snapshot.treasuryEmeralds() + " Em",

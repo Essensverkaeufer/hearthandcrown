@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "minecraft:gold_ingot" },
+    { "item": "minecraft:gold_ingot" },
+    { "item": "minecraft:emerald" },
+    { "item": "hearthandcrown:town_charter" }
+  ],
+  "result": {
+    "id": "hearthandcrown:mayors_signet",
+    "count": 1
+  }
+}

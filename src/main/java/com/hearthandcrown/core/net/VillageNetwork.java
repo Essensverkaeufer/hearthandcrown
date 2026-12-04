@@ -118,9 +118,12 @@ public final class VillageNetwork {
             ));
         }
         int avgMood = profiles.isEmpty() ? 75 : Math.round(totalMood / profiles.size());
-        int radius = VillageSavedData.get(level).getRadius(village.villageId());
+        VillageSavedData savedData = VillageSavedData.get(level);
+        int radius = savedData.getRadius(village.villageId());
         String alert = getActiveAlert(village.villageId(), level.getGameTime());
         List<VillageSnapshotPayload.RoomSummary> roomList = collectRoomSummaries(village.villageId());
+        var econ = VillageSnapshotPayload.EconomySummary.from(
+                HearthServices.economyOrStub().getVillageEconomy(level, village.villageId()));
         player.connection.send(new VillageSnapshotPayload(
                 true,
                 village.villageId(),
@@ -132,7 +135,10 @@ public final class VillageNetwork {
                 village.treasuryEmeralds(),
                 alert,
                 List.copyOf(roster),
-                roomList
+                roomList,
+                econ,
+                List.of(),
+                savedData.getBanner(village.villageId())
         ));
     }
 

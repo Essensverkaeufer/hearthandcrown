@@ -168,7 +168,94 @@ def gen_all():
     b[(2, 1, 1)] = blk("minecraft:composter")
     b[(4, 1, 1)] = blk("hearthandcrown:room_sign_farm", facing="south")
     write_structure_nbt(os.path.join(OUT_DIR, "farm_plot.nbt"), (9, 4, 9), b)
-    print(f"Generated 6 starter blueprint NBTs in {OUT_DIR}")
+
+    # 7. Burgher Residence (11x8x11, HOUSE_TIER_3: 2 beds + 1 chest + 2 bookshelves)
+    b = enclosed_shell(11, 8, 11, blk("minecraft:stone_bricks"), blk("minecraft:oak_planks"),
+                       blk("minecraft:dark_oak_log"), blk("minecraft:dark_oak_planks"), "house_tier_3")
+    b[(2, 1, 9)] = blk("minecraft:red_bed", facing="south", part="foot")
+    b[(4, 1, 9)] = blk("minecraft:blue_bed", facing="south", part="foot")
+    b[(8, 1, 9)] = blk("minecraft:chest", facing="north")
+    b[(9, 1, 2)] = blk("minecraft:bookshelf")
+    b[(9, 1, 3)] = blk("minecraft:bookshelf")
+    write_structure_nbt(os.path.join(OUT_DIR, "burgher_residence.nbt"), (11, 8, 11), b)
+
+    # 8. Noble Manor (17x9x15, MANOR: 3 beds + 4 bookshelves + 1 lectern, interior >= 48)
+    b = enclosed_shell(17, 9, 15, blk("minecraft:polished_andesite"), blk("minecraft:stone_bricks"),
+                       blk("minecraft:dark_oak_log"), blk("minecraft:dark_oak_planks"), "manor")
+    b[(2, 1, 13)] = blk("minecraft:red_bed", facing="south", part="foot")
+    b[(4, 1, 13)] = blk("minecraft:white_bed", facing="south", part="foot")
+    b[(6, 1, 13)] = blk("minecraft:blue_bed", facing="south", part="foot")
+    b[(14, 1, 2)] = blk("minecraft:bookshelf")
+    b[(14, 1, 3)] = blk("minecraft:bookshelf")
+    b[(14, 1, 4)] = blk("minecraft:bookshelf")
+    b[(14, 1, 5)] = blk("minecraft:bookshelf")
+    b[(14, 1, 13)] = blk("minecraft:lectern", facing="west")
+    write_structure_nbt(os.path.join(OUT_DIR, "noble_manor.nbt"), (17, 9, 15), b)
+
+    # 9. Market Stall (7x5x7, MARKET: 2 barrels + 4 wool canopy)
+    b = enclosed_shell(7, 5, 7, blk("minecraft:cobblestone"), blk("minecraft:oak_planks"),
+                       blk("minecraft:oak_log"), blk("minecraft:red_wool"), "market")
+    b[(2, 1, 5)] = blk("minecraft:barrel", facing="north")
+    b[(4, 1, 5)] = blk("minecraft:barrel", facing="north")
+    b[(2, 4, 2)] = blk("minecraft:white_wool")
+    b[(3, 4, 2)] = blk("minecraft:white_wool")
+    write_structure_nbt(os.path.join(OUT_DIR, "market_square.nbt"), (7, 5, 7), b)
+
+    # 10. Windmill (9x9x9, MILL: 1 grindstone + 2 hay bales)
+    b = enclosed_shell(9, 9, 9, blk("minecraft:cobblestone"), blk("minecraft:oak_planks"),
+                       blk("minecraft:spruce_log"), blk("minecraft:spruce_planks"), "mill")
+    b[(2, 1, 7)] = blk("minecraft:grindstone", face="floor", facing="north")
+    b[(6, 1, 7)] = blk("minecraft:hay_block", axis="y")
+    b[(7, 1, 7)] = blk("minecraft:hay_block", axis="y")
+    write_structure_nbt(os.path.join(OUT_DIR, "wind_mill.nbt"), (9, 9, 9), b)
+
+    # 11. Riverside Sawmill (9x6x9, SAWMILL: 1 stonecutter + 1 chest)
+    b = enclosed_shell(9, 6, 9, blk("minecraft:cobblestone"), blk("minecraft:spruce_planks"),
+                       blk("minecraft:oak_log"), blk("minecraft:oak_planks"), "sawmill")
+    b[(2, 1, 7)] = blk("minecraft:stonecutter", facing="north")
+    b[(6, 1, 7)] = blk("minecraft:chest", facing="north")
+    write_structure_nbt(os.path.join(OUT_DIR, "riverside_sawmill.nbt"), (9, 6, 9), b)
+
+    # 12. Oak & Flagon Tavern (13x8x11, TAVERN: 3 barrels + 1 campfire)
+    b = enclosed_shell(13, 8, 11, blk("minecraft:stone_bricks"), blk("minecraft:oak_planks"),
+                       blk("minecraft:spruce_log"), blk("minecraft:dark_oak_planks"), "tavern")
+    b[(2, 1, 9)] = blk("minecraft:barrel", facing="north")
+    b[(3, 1, 9)] = blk("minecraft:barrel", facing="north")
+    b[(4, 1, 9)] = blk("minecraft:barrel", facing="north")
+    b[(9, 1, 9)] = blk("minecraft:campfire", lit="true")
+    write_structure_nbt(os.path.join(OUT_DIR, "oak_tavern.nbt"), (13, 8, 11), b)
+
+    # 13. Herbalist Apothecary (9x7x9, APOTHECARY: 1 brewing_stand + 1 cauldron)
+    b = enclosed_shell(9, 7, 9, blk("minecraft:stone_bricks"), blk("minecraft:birch_planks"),
+                       blk("minecraft:spruce_log"), blk("minecraft:dark_oak_planks"), "apothecary")
+    b[(2, 1, 7)] = blk("minecraft:brewing_stand")
+    b[(6, 1, 7)] = blk("minecraft:cauldron")
+    write_structure_nbt(os.path.join(OUT_DIR, "herbalist_apothecary.nbt"), (9, 7, 9), b)
+
+    # 14. Guard Barracks (13x8x11, BARRACKS: 2 beds + 1 grindstone)
+    b = enclosed_shell(13, 8, 11, blk("minecraft:cobblestone"), blk("minecraft:stone_bricks"),
+                       blk("minecraft:spruce_log"), blk("minecraft:deepslate_bricks"), "barracks")
+    b[(2, 1, 9)] = blk("minecraft:red_bed", facing="south", part="foot")
+    b[(4, 1, 9)] = blk("minecraft:red_bed", facing="south", part="foot")
+    b[(10, 1, 9)] = blk("minecraft:grindstone", face="floor", facing="north")
+    write_structure_nbt(os.path.join(OUT_DIR, "guard_barracks.nbt"), (13, 8, 11), b)
+
+    # 15. Stone Chapel (11x9x15, CHAPEL: 1 lectern + 2 candles)
+    b = enclosed_shell(11, 9, 15, blk("minecraft:polished_andesite"), blk("minecraft:stone_bricks"),
+                       blk("minecraft:oak_log"), blk("minecraft:spruce_planks"), "chapel")
+    b[(5, 1, 12)] = blk("minecraft:lectern", facing="south")
+    b[(3, 1, 12)] = blk("minecraft:candle", candles="1", lit="true")
+    b[(7, 1, 12)] = blk("minecraft:candle", candles="1", lit="true")
+    write_structure_nbt(os.path.join(OUT_DIR, "stone_chapel.nbt"), (11, 9, 15), b)
+
+    # 16. Town Hall (15x9x15, TOWN_HALL: 1 lectern + 1 bell)
+    b = enclosed_shell(15, 9, 15, blk("minecraft:stone_bricks"), blk("minecraft:oak_planks"),
+                       blk("minecraft:dark_oak_log"), blk("minecraft:dark_oak_planks"), "town_hall")
+    b[(5, 1, 12)] = blk("minecraft:lectern", facing="south")
+    b[(9, 2, 12)] = blk("minecraft:bell", attachment="floor", facing="south")
+    write_structure_nbt(os.path.join(OUT_DIR, "town_hall.nbt"), (15, 9, 15), b)
+
+    print(f"Generated 16 blueprint NBTs in {OUT_DIR}")
 
 if __name__ == "__main__":
     gen_all()

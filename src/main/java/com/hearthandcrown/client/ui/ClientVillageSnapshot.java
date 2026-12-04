@@ -1,5 +1,7 @@
 package com.hearthandcrown.client.ui;
 
+import net.minecraft.world.item.ItemStack;
+
 import com.hearthandcrown.core.net.VillageSnapshotPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -23,11 +25,14 @@ public final class ClientVillageSnapshot {
     private static String activeAlert = "";
     private static List<VillageSnapshotPayload.VillagerSummary> roster = List.of();
     private static List<VillageSnapshotPayload.RoomSummary> rooms = List.of();
+    private static VillageSnapshotPayload.EconomySummary economy = VillageSnapshotPayload.EconomySummary.EMPTY;
+    private static List<String> tradeSummaries = List.of();
 
     private ClientVillageSnapshot() {
     }
 
     public static void apply(VillageSnapshotPayload payload) {
+        banner = payload.banner() == null ? ItemStack.EMPTY : payload.banner();
         boolean wasInVillage = inVillage;
         String prevName = villageName;
         UUID prevId = activeVillageId;
@@ -43,6 +48,8 @@ public final class ClientVillageSnapshot {
         activeAlert = payload.activeAlert() == null ? "" : payload.activeAlert();
         roster = payload.roster() == null ? List.of() : payload.roster();
         rooms = payload.rooms() == null ? List.of() : payload.rooms();
+        economy = payload.economy() == null ? VillageSnapshotPayload.EconomySummary.EMPTY : payload.economy();
+        tradeSummaries = payload.tradeSummaries() == null ? List.of() : payload.tradeSummaries();
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui != null) {
@@ -111,5 +118,20 @@ public final class ClientVillageSnapshot {
 
     public static List<VillageSnapshotPayload.RoomSummary> getRooms() {
         return rooms;
+    }
+
+    public static VillageSnapshotPayload.EconomySummary getEconomy() {
+        return economy;
+    }
+
+    public static List<String> getTradeSummaries() {
+        return tradeSummaries;
+    }
+
+    private static ItemStack banner = ItemStack.EMPTY;
+
+    /** The village banner (#157), or empty. */
+    public static ItemStack getBanner() {
+        return banner;
     }
 }

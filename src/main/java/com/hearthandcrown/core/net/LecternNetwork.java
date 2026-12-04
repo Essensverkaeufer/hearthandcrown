@@ -1,9 +1,12 @@
 package com.hearthandcrown.core.net;
 
+import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.model.VillageData;
+import com.hearthandcrown.compat.CuriosCompat;
 import com.hearthandcrown.core.HearthConfig;
 import com.hearthandcrown.core.village.VillageSavedData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +34,26 @@ public final class LecternNetwork {
                 (payload, ctx) -> ctx.enqueueWork(() ->
                         com.hearthandcrown.client.TownHallLecternScreen.openOrUpdate(payload)));
         registrar.playToServer(LecternActionPayload.TYPE, LecternActionPayload.CODEC, LecternNetwork::onAction);
+        registrar.playToServer(RequestRemoteLecternPayload.TYPE, RequestRemoteLecternPayload.CODEC,
+                LecternNetwork::onRequestRemote);
+    }
+
+    private static void onRequestRemote(RequestRemoteLecternPayload payload, IPayloadContext ctx) {
+        if (!(ctx.player() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        if (!CuriosCompat.hasMayorsSignet(player)) {
+            player.displayClientMessage(
+                    Component.literal("Equip Mayor's Signet (Curios or offhand) to open Lectern remotely."), true);
+            return;
+        }
+        Optional<VillageData> villageOpt = HearthServices.villagesOrStub()
+                .getNearestVillage(level, player.blockPosition(), VillageSavedData.DEFAULT_RADIUS);
+        if (villageOpt.isEmpty() || !villageOpt.get().memberPlayerIds().contains(player.getUUID())) {
+            player.displayClientMessage(Component.literal("Must be inside your own village."), true);
+            return;
+        }
+        open(player, villageOpt.get().centerPos(), villageOpt.get());
     }
 
     public static void open(ServerPlayer player, BlockPos lecternPos, VillageData village) {
@@ -44,7 +67,8 @@ public final class LecternNetwork {
         if (!(ctx.player() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) {
             return;
         }
-        if (player.blockPosition().distSqr(action.lecternPos()) > REACH_SQR) {
+        boolean remote = CuriosCompat.hasMayorsSignet(player);
+        if (!remote && player.blockPosition().distSqr(action.lecternPos()) > REACH_SQR) {
             return;
         }
 

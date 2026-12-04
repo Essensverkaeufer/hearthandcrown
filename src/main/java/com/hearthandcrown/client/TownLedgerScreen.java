@@ -124,6 +124,9 @@ public class TownLedgerScreen extends Screen {
         switch (activeTab) {
             case OVERVIEW -> {
                 ParchmentUiKit.drawSectionHeader(gfx, font, ClientVillageSnapshot.getVillageName(), contentX, contentY, panelWidth - 32);
+                if (!ClientVillageSnapshot.getBanner().isEmpty()) {
+                    gfx.renderItem(ClientVillageSnapshot.getBanner(), contentX + panelWidth - 52, contentY + 20);
+                }
                 gfx.drawString(font, "Population: " + ClientVillageSnapshot.getPopulation(), contentX, contentY + 18, ParchmentUiKit.TEXT_CREAM);
                 gfx.drawString(font, "Average Happiness: " + ClientVillageSnapshot.getHappinessPercent() + "%", contentX, contentY + 32, ParchmentUiKit.TEXT_CREAM);
                 gfx.drawString(font, "Treasury: " + ClientVillageSnapshot.getTreasuryEmeralds() + " Emeralds", contentX, contentY + 46, ParchmentUiKit.TEXT_CREAM);
@@ -177,9 +180,34 @@ public class TownLedgerScreen extends Screen {
                 }
             }
             case ECONOMY -> {
-                ParchmentUiKit.drawSectionHeader(gfx, font, "Taxes & Needs", contentX, contentY, panelWidth - 32);
-                gfx.drawString(font, "Treasury Balance: " + ClientVillageSnapshot.getTreasuryEmeralds() + " Emeralds", contentX, contentY + 18, ParchmentUiKit.TEXT_CREAM);
-                gfx.drawString(font, "Citizens auto-promote when tier needs stay >= 80%.", contentX, contentY + 34, ParchmentUiKit.TEXT_MUTED);
+                var econ = ClientVillageSnapshot.getEconomy();
+                ParchmentUiKit.drawSectionHeader(gfx, font, "Taxes, Stock & Needs", contentX, contentY, panelWidth - 32);
+                String lastDay = econ.lastTaxDay() >= 0 ? ("Day " + econ.lastTaxDay()) : "Never";
+                gfx.drawString(font,
+                        "Treasury: " + ClientVillageSnapshot.getTreasuryEmeralds() + " Em  |  Daily Tax: +"
+                                + econ.expectedDailyTax() + " Em",
+                        contentX, contentY + 18, ParchmentUiKit.TEXT_CREAM);
+                gfx.drawString(font, "Last Tax: " + econ.lastTaxIncome() + " Em (" + lastDay + ")",
+                        contentX, contentY + 32, ParchmentUiKit.TEXT_MUTED);
+
+                gfx.drawString(font, "Top Stock:", contentX, contentY + 50, ParchmentUiKit.GOLD_BORDER);
+                if (econ.topStock().isEmpty()) {
+                    gfx.drawString(font, "Empty", contentX + 64, contentY + 50, ParchmentUiKit.TEXT_MUTED);
+                } else {
+                    int sx = contentX + 62;
+                    int shown = Math.min(5, econ.topStock().size());
+                    for (int i = 0; i < shown; i++) {
+                        var st = econ.topStock().get(i);
+                        gfx.renderItem(st, sx + i * 44, contentY + 45);
+                        gfx.drawString(font, "x" + st.getCount(), sx + i * 44 + 17, contentY + 50, ParchmentUiKit.TEXT_CREAM);
+                    }
+                }
+
+                String unmetLine = formatCounts(econ.unmetNeedsByTier(), "All needs met");
+                gfx.drawString(font, "Unmet Needs: " + unmetLine, contentX, contentY + 72, ParchmentUiKit.TEXT_CREAM);
+
+                String workersLine = formatCounts(econ.workersByWorkshop(), "No assigned workers");
+                gfx.drawString(font, "Workshops: " + workersLine, contentX, contentY + 88, ParchmentUiKit.TEXT_CREAM);
             }
             case BLUEPRINTS -> {
                 List<BlueprintManager.BlueprintDefinition> list = blueprintManager.getCatalog();
@@ -193,9 +221,39 @@ public class TownLedgerScreen extends Screen {
             }
             case TRADE -> {
                 ParchmentUiKit.drawSectionHeader(gfx, font, "Trade Routes & Expeditions", contentX, contentY, panelWidth - 32);
-                gfx.drawString(font, "Build a Market & Town Hall to unlock simulated neighbor trade.", contentX, contentY + 18, ParchmentUiKit.TEXT_MUTED);
+                var trades = ClientVillageSnapshot.getTradeSummaries();
+                if (trades.isEmpty()) {
+                    gfx.drawString(font, "No active trade routes or expeditions.", contentX, contentY + 18, ParchmentUiKit.TEXT_CREAM);
+                    gfx.drawString(font, "Build a Market & Town Hall to unlock neighbor trade.", contentX, contentY + 34, ParchmentUiKit.TEXT_MUTED);
+                } else {
+                    int maxShow = Math.min(8, trades.size());
+                    for (int i = 0; i < maxShow; i++) {
+                        gfx.drawString(font, "• " + trades.get(i), contentX, contentY + 18 + i * 14, ParchmentUiKit.TEXT_CREAM);
+                    }
+                }
             }
         }
+    }
+
+    private static String formatCounts(java.util.Map<String, Integer> map, String emptyText) {
+        if (map.isEmpty()) {
+            return emptyText;
+        }
+        StringBuilder sb = new StringBuilder();
+        int shown = 0;
+        for (var entry : map.entrySet()) {
+            if (entry.getValue() <= 0) {
+                continue;
+            }
+            if (!sb.isEmpty()) {
+                sb.append(", ");
+            }
+            sb.append(entry.getKey()).append(": ").append(entry.getValue());
+            if (++shown >= 3) {
+                break;
+            }
+        }
+        return sb.isEmpty() ? emptyText : sb.toString();
     }
 
     @Override

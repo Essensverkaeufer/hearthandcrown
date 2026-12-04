@@ -60,6 +60,14 @@ public final class HearthConfig implements IHearthConfig {
         return SERVER_SPEC.isLoaded() ? SERVER.radiusUpgradeCost.get() : 32;
     }
 
+    public static int createScanRadius() {
+        return SERVER_SPEC.isLoaded() ? SERVER.createScanRadius.get() : 4;
+    }
+
+    public static float createMaxSpeedBonus() {
+        return SERVER_SPEC.isLoaded() ? SERVER.createMaxSpeedBonus.get().floatValue() : 1.0f;
+    }
+
     public static final class Server {
         public final ModConfigSpec.IntValue defaultVillageRadius;
         public final ModConfigSpec.IntValue maxVillagesPerPlayer;
@@ -69,6 +77,8 @@ public final class HearthConfig implements IHearthConfig {
         public final ModConfigSpec.IntValue radiusUpgradeCost;
         public final ModConfigSpec.BooleanValue disastersEnabled;
         public final ModConfigSpec.BooleanValue raidsEnabled;
+        public final ModConfigSpec.IntValue createScanRadius;
+        public final ModConfigSpec.DoubleValue createMaxSpeedBonus;
 
         Server(ModConfigSpec.Builder b) {
             b.push("village");
@@ -91,6 +101,13 @@ public final class HearthConfig implements IHearthConfig {
                     .define("disastersEnabled", true);
             raidsEnabled = b.comment("Enable scaling Pillager & Bandit raids.")
                     .define("raidsEnabled", true);
+            b.pop();
+
+            b.push("compat");
+            createScanRadius = b.comment("Radius in blocks around a Mill or Smithy to scan for running Create kinetics.")
+                    .defineInRange("createScanRadius", 4, 1, 16);
+            createMaxSpeedBonus = b.comment("Maximum production speed bonus (+1.0 = +100% speed) from Create kinetics.")
+                    .defineInRange("createMaxSpeedBonus", 1.0, 0.0, 4.0);
             b.pop();
         }
     }

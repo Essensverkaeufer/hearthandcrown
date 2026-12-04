@@ -52,7 +52,13 @@ public final class VillageHudOverlay {
         ParchmentUiKit.drawHudBanner(gfx, 0, 0, w, h);
 
         if (inVillage) {
-            gfx.drawString(mc.font, ClientVillageSnapshot.getVillageName(), 8, 6, ParchmentUiKit.GOLD_BORDER);
+            var banner = ClientVillageSnapshot.getBanner();
+            int nameX = 8;
+            if (!banner.isEmpty()) {
+                gfx.renderItem(banner, 6, 4);
+                nameX = 25;
+            }
+            gfx.drawString(mc.font, ClientVillageSnapshot.getVillageName(), nameX, 6, ParchmentUiKit.GOLD_BORDER);
             String stats = "Pop: " + ClientVillageSnapshot.getPopulation()
                     + "  |  Mood: " + ClientVillageSnapshot.getHappinessPercent() + "%"
                     + "  |  " + ClientVillageSnapshot.getTreasuryEmeralds() + " Em";
