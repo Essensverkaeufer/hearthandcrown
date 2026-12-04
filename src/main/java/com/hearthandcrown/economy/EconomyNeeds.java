@@ -1,5 +1,6 @@
 package com.hearthandcrown.economy;
 
+import com.hearthandcrown.production.Storage;
 import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.IVillagerProfile;
 import com.hearthandcrown.api.event.VillagerTierChangedEvent;
@@ -194,7 +195,9 @@ public final class EconomyNeeds extends StubEconomyService {
                     var chunk = level.getChunkSource().getChunkNow(x, z);
                     if (chunk != null) {
                         chunk.getBlockEntities().forEach((pos, entity) -> {
-                            if (contains(room, pos) && entity instanceof Container container) {
+                            Container container = !contains(room, pos) ? null
+                                    : entity instanceof Container vanilla ? vanilla : Storage.of(level, pos, entity);
+                            if (container != null) {
                                 for (int slot = 0; slot < container.getContainerSize(); slot++) {
                                     ItemStack stack = container.getItem(slot);
                                     if (!stack.isEmpty()) {

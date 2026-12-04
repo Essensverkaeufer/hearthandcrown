@@ -9,12 +9,12 @@ import com.hearthandcrown.api.task.TaskResult;
 import com.hearthandcrown.api.task.WorkTask;
 import com.hearthandcrown.production.WorkshopRecipe;
 import com.hearthandcrown.production.WorkshopRecipes;
+import com.hearthandcrown.production.Storage;
 import com.hearthandcrown.production.WorkshopStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -123,7 +123,7 @@ public final class HaulTaskManager implements IWorkTaskSource {
                     addMoves(level, moves, source.ports().output(), target.ports().input(), target.recipes(), 30);
                 }
             }
-            for (ChestBlockEntity warehouse : warehouses) {
+            for (Storage warehouse : warehouses) {
                 addMoves(level, moves, warehouse, target.ports().input(), target.recipes(), 20);
                 addMoves(level, moves, target.ports().output(), warehouse, List.of(), 10);
             }
@@ -131,7 +131,7 @@ public final class HaulTaskManager implements IWorkTaskSource {
         return moves;
     }
 
-    private static void addMoves(ServerLevel level, List<Move> moves, ChestBlockEntity from, ChestBlockEntity to,
+    private static void addMoves(ServerLevel level, List<Move> moves, Storage from, Storage to,
                                  Collection<WorkshopRecipe> demand, int priority) {
         if (from.getBlockPos().equals(to.getBlockPos())) {
             return;

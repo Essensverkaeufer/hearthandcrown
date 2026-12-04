@@ -8,7 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
 import java.util.ArrayDeque;
@@ -42,8 +41,8 @@ public final class WorkshopCrafting {
                 || !HearthServices.buildingsOrStub().getRooms(villageId, station.type()).stream()
                 .anyMatch(room -> room.valid() && room.equals(station))
                 || !level.hasChunkAt(inputPos) || !level.hasChunkAt(outputPos)
-                || !(level.getBlockEntity(inputPos) instanceof ChestBlockEntity input)
-                || !(level.getBlockEntity(outputPos) instanceof ChestBlockEntity output)) {
+                || !(Storage.at(level, inputPos) instanceof Storage input)
+                || !(Storage.at(level, outputPos) instanceof Storage output)) {
             return Result.UNAVAILABLE;
         }
         if (workedTicks < requiredWorkTicks(recipe, worker)) {
