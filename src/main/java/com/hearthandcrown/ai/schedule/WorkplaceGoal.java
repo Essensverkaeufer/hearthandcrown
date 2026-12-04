@@ -40,6 +40,8 @@ public class WorkplaceGoal extends ScheduledGoal {
     private int recheckIn;
     @Nullable
     private BlockPos crop;
+    private long commuteDay = -1;
+    private long commuteStart = -1;
 
     public WorkplaceGoal(TownVillager villager) {
         super(villager, Activity.WORK);
@@ -63,6 +65,24 @@ public class WorkplaceGoal extends ScheduledGoal {
         spot = randomSpotIn(room);
         workedTicks = 0;
         crop = null;
+        long day = level().getDayTime() / 24000L;
+        if (day != commuteDay && !isMobileJob()) {
+            commuteDay = day;
+            commuteStart = inside(room, villager.blockPosition()) ? -1 : level().getGameTime();
+        }
+    }
+
+    /** First arrival of the day ends the commute measurement (#20). */
+    private void arrived() {
+        if (commuteStart < 0) return;
+        Commute.record(villager, (int) ((level().getGameTime() - commuteStart) / 20L));
+        commuteStart = -1;
+    }
+
+    /** Haulers and builders walk all day by design; their commute is not counted. */
+    private boolean isMobileJob() {
+        return profile().map(p -> p.getProfession() == ProfessionType.HAULER || p.getProfession() == ProfessionType.BUILDER)
+                .orElse(true);
     }
 
     @Override
@@ -75,6 +95,7 @@ public class WorkplaceGoal extends ScheduledGoal {
     @Override
     public void tick() {
         if (room == null) return;
+        if (inside(room, villager.blockPosition())) arrived();
         if (room.type() == RoomType.FARM) {
             tickFarm();
             return;

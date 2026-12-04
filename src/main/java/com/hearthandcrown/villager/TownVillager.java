@@ -72,6 +72,8 @@ public class TownVillager extends AbstractVillager {
             SynchedEntityData.defineId(TownVillager.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_HAIR =
             SynchedEntityData.defineId(TownVillager.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_THOUGHT =
+            SynchedEntityData.defineId(TownVillager.class, EntityDataSerializers.INT);
 
     public static final ResourceLocation MOURNING =
             ResourceLocation.fromNamespaceAndPath(HearthAndCrownMod.MOD_ID, "mourning");
@@ -86,6 +88,9 @@ public class TownVillager extends AbstractVillager {
     private final List<Goal> providerGoals = new ArrayList<>();
     private final List<Goal> providerTargets = new ArrayList<>();
     private Activity activity = Activity.WAKE;
+    private Thought thoughtOverride = Thought.NONE;
+    private long thoughtOverrideUntil;
+    private int lastCommuteSeconds = -1;
 
     public TownVillager(EntityType<? extends TownVillager> type, Level level) {
         super(type, level);
@@ -112,6 +117,7 @@ public class TownVillager extends AbstractVillager {
         builder.define(DATA_TIER, CitizenTier.PEASANT.ordinal());
         builder.define(DATA_SKIN, 0);
         builder.define(DATA_HAIR, 0);
+        builder.define(DATA_THOUGHT, Thought.NONE.ordinal());
     }
 
     @Override
@@ -148,6 +154,43 @@ public class TownVillager extends AbstractVillager {
         if (tickCount % 5 == 0) {
             VillagerSpeed.updateRoadBonus(this);
         }
+        if (tickCount % 10 == 0) {
+            updateThought();
+        }
+    }
+
+    // --- thought bubbles (#21) -------------------------------------------------------------
+
+    /** Shows {@code thought} for {@code ticks}, on top of the automatic need/mood bubbles. */
+    public void showThought(Thought thought, int ticks) {
+        thoughtOverride = thought;
+        thoughtOverrideUntil = level().getGameTime() + ticks;
+        entityData.set(DATA_THOUGHT, thought.ordinal());
+    }
+
+    private void updateThought() {
+        Thought t;
+        if (thoughtOverride != Thought.NONE && level().getGameTime() < thoughtOverrideUntil) {
+            t = thoughtOverride;
+        } else {
+            thoughtOverride = Thought.NONE;
+            t = profile().map(p -> Thought.pick(this, p)).orElse(Thought.NONE);
+        }
+        if (entityData.get(DATA_THOUGHT) != t.ordinal()) entityData.set(DATA_THOUGHT, t.ordinal());
+    }
+
+    public Thought getThought() {
+        return Thought.byId(entityData.get(DATA_THOUGHT));
+    }
+
+    // --- commute (#20) ---------------------------------------------------------------------
+
+    public int getLastCommuteSeconds() {
+        return lastCommuteSeconds;
+    }
+
+    public void setLastCommuteSeconds(int seconds) {
+        lastCommuteSeconds = seconds;
     }
 
     private void ensureProfile() {
