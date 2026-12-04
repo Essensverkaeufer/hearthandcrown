@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:first_artisan",
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_ingot"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.first_noble.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.first_noble.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "first_noble": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "first_noble"
+      }
+    }
+  }
+}

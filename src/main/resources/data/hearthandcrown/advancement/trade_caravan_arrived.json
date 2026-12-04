@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:found_village",
+  "display": {
+    "icon": {
+      "id": "minecraft:chest"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.trade_caravan_arrived.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.trade_caravan_arrived.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "trade_caravan_arrived": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "trade_caravan_arrived"
+      }
+    }
+  }
+}

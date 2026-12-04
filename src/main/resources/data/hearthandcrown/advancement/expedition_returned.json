@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:found_village",
+  "display": {
+    "icon": {
+      "id": "minecraft:compass"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.expedition_returned.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.expedition_returned.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "expedition_returned": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "expedition_returned"
+      }
+    }
+  }
+}

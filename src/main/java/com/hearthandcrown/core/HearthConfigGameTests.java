@@ -11,7 +11,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class HearthConfigGameTests {
 
-    @GameTest(template = "empty", templateNamespace = "minecraft")
+    @GameTest(template = "test_floor")
     public static void configValuesWithinValidBounds(GameTestHelper helper) {
         IHearthConfig cfg = HearthServices.config();
         helper.assertTrue(cfg.defaultVillageRadius() >= 32, "radius too small");

@@ -86,6 +86,7 @@ Modules decide **what** work exists; Claude's `ai/` does the walking, carrying a
 - `RaidTriggeredEvent(UUID villageId, int raidStrength, BlockPos spawnOrigin)`
 - `DisasterEvent(UUID villageId, DisasterType type, BlockPos epicenter)`
 - `TradeCaravanArrivedEvent(UUID villageId, String partnerVillageName, List<ItemStack> goods)`
+- **Advancements (`HearthMilestones`):** Call `HearthMilestones.award(ServerPlayer player, String milestoneId)` to trigger `hearthandcrown:village_milestone` (ids: `found_village`, `population_10`, `first_artisan`, `first_noble`, `first_marriage`, `devoted_bond`, `favor_completed`, `fire_put_out`, `raid_repelled`, `expedition_returned`, `trade_caravan_arrived`).
 
 ---
 
