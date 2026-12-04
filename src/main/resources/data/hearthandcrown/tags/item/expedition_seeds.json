@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:pumpkin_seeds",
+    "minecraft:melon_seeds",
+    "minecraft:beetroot_seeds",
+    { "id": "farmersdelight:tomato_seeds", "required": false },
+    { "id": "farmersdelight:cabbage_seeds", "required": false },
+    { "id": "farmersdelight:rice", "required": false }
+  ]
+}
