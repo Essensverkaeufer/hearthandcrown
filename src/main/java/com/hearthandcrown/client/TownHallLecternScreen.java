@@ -31,14 +31,19 @@ public class TownHallLecternScreen extends Screen {
             existing.snapshot = payload;
             existing.rebuildWidgets();
         } else {
+            HearthClientSounds.playPageTurn();
             mc.setScreen(new TownHallLecternScreen(payload));
         }
+    }
+
+    private int panelHeight() {
+        return (snapshot.isOwner() && !snapshot.pendingRequests().isEmpty()) ? 256 : 220;
     }
 
     @Override
     protected void init() {
         int panelW = 320;
-        int panelH = 220;
+        int panelH = panelHeight();
         int left = (width - panelW) / 2;
         int top = (height - panelH) / 2;
 
@@ -73,11 +78,26 @@ public class TownHallLecternScreen extends Screen {
         inviteBtn.active = snapshot.isOwner() && !snapshot.nearestCandidateName().isEmpty();
         addRenderableWidget(inviteBtn);
 
+        boolean canExpand = snapshot.isOwner()
+                && snapshot.radius() < snapshot.maxRadius()
+                && snapshot.treasuryEmeralds() >= snapshot.upgradeCost();
+        String expandLabel = snapshot.radius() >= snapshot.maxRadius()
+                ? "Max Radius"
+                : "Expand (" + snapshot.upgradeCost() + " Em)";
+        Button expandBtn = Button.builder(Component.literal(expandLabel), btn ->
+                        sendAction(LecternActionPayload.ActionKind.EXPAND_RADIUS, "", null))
+                .bounds(left + 202, top + 102, 102, 20)
+                .build();
+        expandBtn.active = canExpand;
+        addRenderableWidget(expandBtn);
+
         // Member kick buttons (up to 4 shown)
+        // Member kick buttons (up to 3 shown if join requests present, else 4)
+        int maxMembers = (snapshot.isOwner() && !snapshot.pendingRequests().isEmpty()) ? 3 : 4;
         int my = top + 132;
         int shown = 0;
         for (LecternSnapshotPayload.MemberInfo m : snapshot.members()) {
-            if (shown >= 4) {
+            if (shown >= maxMembers) {
                 break;
             }
             if (snapshot.isOwner() && !m.owner()) {
@@ -87,6 +107,26 @@ public class TownHallLecternScreen extends Screen {
                         .build());
             }
             shown++;
+        }
+
+        if (snapshot.isOwner() && !snapshot.pendingRequests().isEmpty()) {
+            int ry = top + 190;
+            int reqShown = 0;
+            for (LecternSnapshotPayload.JoinRequestInfo r : snapshot.pendingRequests()) {
+                if (reqShown >= 2) {
+                    break;
+                }
+                int rowY = ry + reqShown * 16;
+                addRenderableWidget(Button.builder(Component.literal("Accept"), btn ->
+                                sendAction(LecternActionPayload.ActionKind.ACCEPT_JOIN, "", r.playerId()))
+                        .bounds(left + 190, rowY, 54, 14)
+                        .build());
+                addRenderableWidget(Button.builder(Component.literal("Deny"), btn ->
+                                sendAction(LecternActionPayload.ActionKind.DENY_JOIN, "", r.playerId()))
+                        .bounds(left + 248, rowY, 56, 14)
+                        .build());
+                reqShown++;
+            }
         }
 
         addRenderableWidget(Button.builder(Component.literal("Close"), btn -> onClose())
@@ -111,25 +151,41 @@ public class TownHallLecternScreen extends Screen {
     public void render(GuiGraphics gfx, int mouseX, int mouseY, float partialTick) {
         renderBackground(gfx, mouseX, mouseY, partialTick);
         int panelW = 320;
-        int panelH = 220;
+        int panelH = panelHeight();
         int left = (width - panelW) / 2;
         int top = (height - panelH) / 2;
 
         ParchmentUiKit.drawParchmentPanel(gfx, left, top, panelW, panelH);
         gfx.drawCenteredString(font, title, width / 2, top + 10, ParchmentUiKit.GOLD_BORDER);
 
-        gfx.drawString(font, "Treasury: " + snapshot.treasuryEmeralds() + " Emeralds",
+        gfx.drawString(font, "Treasury: " + snapshot.treasuryEmeralds() + " Em",
                 left + 16, top + 58, ParchmentUiKit.TEXT_CREAM);
+        gfx.drawString(font, "Radius: " + snapshot.radius() + " / " + snapshot.maxRadius() + "m",
+                left + 170, top + 58, ParchmentUiKit.TEXT_CREAM);
 
+        int maxMembers = (snapshot.isOwner() && !snapshot.pendingRequests().isEmpty()) ? 3 : 4;
         int my = top + 134;
         int shown = 0;
         for (LecternSnapshotPayload.MemberInfo m : snapshot.members()) {
-            if (shown >= 4) {
+            if (shown >= maxMembers) {
                 break;
             }
             String role = m.owner() ? " (Owner)" : " (Member)";
             gfx.drawString(font, "• " + m.name() + role, left + 16, my + shown * 16, ParchmentUiKit.TEXT_CREAM);
             shown++;
+        }
+
+        if (snapshot.isOwner() && !snapshot.pendingRequests().isEmpty()) {
+            gfx.drawString(font, "Join Requests:", left + 16, top + 178, ParchmentUiKit.GOLD_BORDER);
+            int ry = top + 192;
+            int reqShown = 0;
+            for (LecternSnapshotPayload.JoinRequestInfo r : snapshot.pendingRequests()) {
+                if (reqShown >= 2) {
+                    break;
+                }
+                gfx.drawString(font, "• " + r.name(), left + 16, ry + reqShown * 16, ParchmentUiKit.TEXT_CREAM);
+                reqShown++;
+            }
         }
 
         super.render(gfx, mouseX, mouseY, partialTick);

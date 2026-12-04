@@ -4,7 +4,8 @@
   "package": "com.hearthandcrown.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "CameraMixin"
+    "CameraMixin",
+    "MinecraftGlowingMixin"
   ],
   "injectors": {
     "defaultRequire": 1

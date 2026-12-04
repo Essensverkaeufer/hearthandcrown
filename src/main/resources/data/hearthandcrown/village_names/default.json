@@ -1,0 +1,12 @@
+{
+  "prefixes": [
+    "Oak", "Mill", "Ash", "Alder", "Briar", "Willow", "Stone", "Meadow",
+    "Silver", "Thorn", "Cedar", "Raven", "Copper", "Frost", "Bramble", "Hazel",
+    "River", "Iron", "Pine", "Gold", "Birch", "Elder", "Amber", "Linden"
+  ],
+  "suffixes": [
+    "haven", "brook", "ford", "stead", "wick", "dale", "hollow", "ridge",
+    "worth", "croft", "mead", "watch", "bridge", "field", "hurst", "ton",
+    "vale", "mere", "hearth", "gate"
+  ]
+}

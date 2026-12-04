@@ -27,7 +27,10 @@ public record LecternActionPayload(
         WITHDRAW_1,
         WITHDRAW_16,
         INVITE_NEAREST,
-        KICK
+        KICK,
+        EXPAND_RADIUS,
+        ACCEPT_JOIN,
+        DENY_JOIN
     }
 
     public static final Type<LecternActionPayload> TYPE =

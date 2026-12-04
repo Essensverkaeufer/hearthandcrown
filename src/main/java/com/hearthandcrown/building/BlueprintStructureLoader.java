@@ -8,12 +8,16 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -31,6 +35,26 @@ public final class BlueprintStructureLoader {
 
     public static List<BlockPlacement> resolvePlacements(ServerLevel level, BlueprintManager.BlueprintDefinition def, BlockPos origin) {
         return resolvePlacements(level, def, origin, 0);
+    }
+
+    /**
+     * Counts all non-air blocks in the resolved blueprint grouped by their item form, sorted descending by count.
+     */
+    public static Map<Item, Integer> countRequiredMaterials(ServerLevel level, BlueprintManager.BlueprintDefinition def) {
+        Map<Item, Integer> counts = new LinkedHashMap<>();
+        for (BlockPlacement bp : resolveUnrotated(level, def)) {
+            Item item = bp.state().getBlock().asItem();
+            if (item != Items.AIR) {
+                counts.merge(item, 1, Integer::sum);
+            }
+        }
+        List<Map.Entry<Item, Integer>> sorted = new ArrayList<>(counts.entrySet());
+        sorted.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
+        Map<Item, Integer> result = new LinkedHashMap<>();
+        for (var e : sorted) {
+            result.put(e.getKey(), e.getValue());
+        }
+        return result;
     }
 
     public static List<BlockPlacement> resolvePlacements(ServerLevel level, BlueprintManager.BlueprintDefinition def,

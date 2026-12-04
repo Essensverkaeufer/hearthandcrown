@@ -1,7 +1,10 @@
 package com.hearthandcrown.client;
 
 import com.hearthandcrown.building.BlueprintManager;
+import com.hearthandcrown.building.net.AssignVillagerHomePayload;
 import com.hearthandcrown.building.net.PlaceBlueprintPayload;
+import com.hearthandcrown.building.net.RequestBlueprintMaterialsPayload;
+import com.hearthandcrown.client.ui.ClientBlueprintMaterials;
 import com.hearthandcrown.core.HearthAndCrownMod;
 import com.hearthandcrown.core.net.RequestVillageSnapshotPayload;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -98,6 +101,7 @@ public final class RtsCommandMode {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
         mc.mouseHandler.releaseMouse();
+        HearthClientSounds.playRtsWhoosh(true);
         mc.player.displayClientMessage(Component.translatable("message.hearthandcrown.rts.enabled"), true);
     }
 
@@ -110,6 +114,7 @@ public final class RtsCommandMode {
         panZ = 0.0;
         toolbarIndex = -1;
         BlueprintGhostRenderer.setActiveBlueprint(null);
+        ClientBlueprintMaterials.clear();
         RtsSelectionState.clear();
 
         Minecraft mc = Minecraft.getInstance();
@@ -121,6 +126,7 @@ public final class RtsCommandMode {
             mc.mouseHandler.grabMouse();
         }
         if (mc.player != null) {
+            HearthClientSounds.playRtsWhoosh(false);
             mc.player.displayClientMessage(Component.translatable("message.hearthandcrown.rts.disabled"), true);
         }
     }
@@ -131,7 +137,9 @@ public final class RtsCommandMode {
             return;
         }
         toolbarIndex = Math.floorMod(toolbarIndex + step, catalog.size());
-        BlueprintGhostRenderer.setActiveBlueprint(catalog.get(toolbarIndex));
+        var selected = catalog.get(toolbarIndex);
+        BlueprintGhostRenderer.setActiveBlueprint(selected);
+        PacketDistributor.sendToServer(new RequestBlueprintMaterialsPayload(selected.id()));
     }
 
     public static void adjustZoom(float delta) {
@@ -251,11 +259,17 @@ public final class RtsCommandMode {
             if (hit.getType() == HitResult.Type.ENTITY && hit instanceof EntityHitResult ehr) {
                 RtsSelectionState.selectVillager(ehr.getEntity().getUUID());
             } else if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bhr) {
+                RtsSelectionState.selectVillager(null);
                 RtsSelectionState.selectPos(bhr.getBlockPos());
             }
         } else if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bhr) {
-                RtsSelectionState.setPatrolWaypoint(bhr.getBlockPos().above());
+                if (RtsSelectionState.getSelectedVillagerId() != null) {
+                    PacketDistributor.sendToServer(new AssignVillagerHomePayload(
+                            RtsSelectionState.getSelectedVillagerId(), bhr.getBlockPos()));
+                } else {
+                    RtsSelectionState.setPatrolWaypoint(bhr.getBlockPos().above());
+                }
             }
         }
     }

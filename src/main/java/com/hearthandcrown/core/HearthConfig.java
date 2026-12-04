@@ -48,10 +48,25 @@ public final class HearthConfig implements IHearthConfig {
         return !SERVER_SPEC.isLoaded() || SERVER.raidsEnabled.get();
     }
 
+    public static int radiusUpgradeStep() {
+        return SERVER_SPEC.isLoaded() ? SERVER.radiusUpgradeStep.get() : 32;
+    }
+
+    public static int maxVillageRadius() {
+        return SERVER_SPEC.isLoaded() ? SERVER.maxVillageRadius.get() : 192;
+    }
+
+    public static int radiusUpgradeCost() {
+        return SERVER_SPEC.isLoaded() ? SERVER.radiusUpgradeCost.get() : 32;
+    }
+
     public static final class Server {
         public final ModConfigSpec.IntValue defaultVillageRadius;
         public final ModConfigSpec.IntValue maxVillagesPerPlayer;
         public final ModConfigSpec.IntValue starterVillagerCount;
+        public final ModConfigSpec.IntValue radiusUpgradeStep;
+        public final ModConfigSpec.IntValue maxVillageRadius;
+        public final ModConfigSpec.IntValue radiusUpgradeCost;
         public final ModConfigSpec.BooleanValue disastersEnabled;
         public final ModConfigSpec.BooleanValue raidsEnabled;
 
@@ -63,6 +78,12 @@ public final class HearthConfig implements IHearthConfig {
                     .defineInRange("maxVillagesPerPlayer", 3, 1, 32);
             starterVillagerCount = b.comment("Number of starter villagers spawned when founding a settlement.")
                     .defineInRange("starterVillagerCount", 3, 0, 12);
+            radiusUpgradeStep = b.comment("Blocks added to village radius per charter upgrade.")
+                    .defineInRange("radiusUpgradeStep", 32, 16, 128);
+            maxVillageRadius = b.comment("Maximum village radius reachable via charter upgrades.")
+                    .defineInRange("maxVillageRadius", 192, 64, 512);
+            radiusUpgradeCost = b.comment("Treasury emerald cost per charter radius upgrade.")
+                    .defineInRange("radiusUpgradeCost", 32, 1, 512);
             b.pop();
 
             b.push("worldsim");
