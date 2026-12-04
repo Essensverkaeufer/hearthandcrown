@@ -72,11 +72,11 @@ public final class PlayerBond {
 
     /** What the villager says, and whether anything changed. */
     public record Reply(Component line, boolean changed) {
-        static Reply say(String key, Object... args) {
+        public static Reply say(String key, Object... args) {
             return new Reply(Component.translatable("dialogue.hearthandcrown." + key, args), true);
         }
 
-        static Reply refuse(String key, Object... args) {
+        public static Reply refuse(String key, Object... args) {
             return new Reply(Component.translatable("dialogue.hearthandcrown." + key, args), false);
         }
     }
