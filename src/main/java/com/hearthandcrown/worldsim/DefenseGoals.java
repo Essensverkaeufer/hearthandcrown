@@ -62,6 +62,10 @@ final class DefenseGoals implements IVillagerGoalProvider {
 
         UUID village() {
             var assignment = assignment();
+            if (assignment == null && mob instanceof com.hearthandcrown.villager.TownVillager tv) {
+                UUID own = tv.profile().map(p -> p.getVillageId()).orElse(null);
+                if (own != null) return own;
+            }
             return assignment == null ? HearthServices.buildingsOrStub().getHome(profile.getVillagerId())
                     .map(room -> room.villageId()).or(() -> HearthServices.villagesOrStub()
                             .getNearestVillage(level, mob.blockPosition(), 128).map(town -> town.villageId()))
