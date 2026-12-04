@@ -1,6 +1,7 @@
 package com.hearthandcrown.api;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 
@@ -50,5 +51,16 @@ public interface IVillagerRegistry {
      */
     default int getPlayerBond(UUID villagerId, UUID playerId) {
         return 0;
+    }
+
+    /**
+     * Creates a new villager bound to {@code villageId} and spawns it on free ground near
+     * {@code near}: recruits, immigrants, rescued travellers. {@code job} may be null (unemployed).
+     * Returns the new villager's UUID, or empty if it could not be spawned (or in stubs).
+     * Owned by villager/ (#109).
+     */
+    default Optional<UUID> spawnVillager(ServerLevel level, UUID villageId, BlockPos near,
+                                         @org.jetbrains.annotations.Nullable com.hearthandcrown.api.model.ProfessionType job) {
+        return Optional.empty();
     }
 }

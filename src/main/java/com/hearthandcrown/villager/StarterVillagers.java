@@ -1,11 +1,13 @@
 package com.hearthandcrown.villager;
 
 import com.hearthandcrown.api.event.VillageFoundedEvent;
+import com.hearthandcrown.api.model.ProfessionType;
 import com.hearthandcrown.villager.profile.VillagerProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.Heightmap;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,20 +28,29 @@ public final class StarterVillagers {
 
     /** Spawns the settlers on safe ground within 3 blocks of {@code center}. Public for tests. */
     public static List<TownVillager> spawn(ServerLevel level, UUID villageId, BlockPos center) {
-        RandomSource random = level.getRandom();
         List<TownVillager> settlers = new ArrayList<>();
         for (int i = 0; i < COUNT; i++) {
-            TownVillager villager = VillagerModule.TOWN_VILLAGER.get().create(level);
-            if (villager == null) break;
-            BlockPos at = groundNear(level, center, random);
-            villager.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360f, 0f);
-            VillagerProfile profile = VillagerModule.REGISTRY.createProfile(villager.getUUID(), random);
-            profile.setVillageId(villageId);
-            VillagerModule.REGISTRY.markDirty();
-            level.addFreshEntity(villager);
-            settlers.add(villager);
+            TownVillager v = spawnOne(level, villageId, center, null);
+            if (v == null) break;
+            settlers.add(v);
         }
         return settlers;
+    }
+
+    /** One new villager of {@code villageId} near {@code center}; backs {@code IVillagerRegistry.spawnVillager}. */
+    @Nullable
+    public static TownVillager spawnOne(ServerLevel level, UUID villageId, BlockPos center, @Nullable ProfessionType job) {
+        RandomSource random = level.getRandom();
+        TownVillager villager = VillagerModule.TOWN_VILLAGER.get().create(level);
+        if (villager == null) return null;
+        BlockPos at = groundNear(level, center, random);
+        villager.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360f, 0f);
+        VillagerProfile profile = VillagerModule.REGISTRY.createProfile(villager.getUUID(), random);
+        profile.setVillageId(villageId);
+        if (job != null) profile.setProfession(job);
+        VillagerModule.REGISTRY.markDirty();
+        if (!level.addFreshEntity(villager)) return null;
+        return villager;
     }
 
     /** A free two-block spot on the surface near {@code center}, or just above it. */

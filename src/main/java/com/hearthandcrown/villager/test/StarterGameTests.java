@@ -41,4 +41,19 @@ public final class StarterGameTests {
             helper.succeed();
         });
     }
+
+    @GameTest(template = "test_field")
+    public static void registrySpawnsRecruitWithJob(GameTestHelper helper) {
+        UUID village = UUID.randomUUID();
+        var registry = HearthServices.villagerRegistryOrStub();
+        var id = registry.spawnVillager(helper.getLevel(), village, helper.absolutePos(new BlockPos(7, 1, 3)),
+                com.hearthandcrown.api.model.ProfessionType.MINER);
+        helper.assertTrue(id.isPresent(), "spawnVillager returned empty");
+        var profile = registry.getProfile(id.get()).orElseThrow();
+        helper.assertTrue(profile.getProfession() == com.hearthandcrown.api.model.ProfessionType.MINER, "job not set");
+        helper.assertTrue(registry.getVillagers(village).size() == 1, "recruit not in the village");
+        helper.assertTrue(helper.getLevel().getEntity(id.get()) instanceof TownVillager, "no entity");
+        helper.getLevel().getEntity(id.get()).discard();
+        helper.succeed();
+    }
 }
