@@ -1,0 +1,8 @@
+{
+  "station": "sawmill",
+  "ingredients": [
+    {"tag": "minecraft:oak_logs", "count": 1}
+  ],
+  "result": { "id": "minecraft:oak_planks", "count": 4 },
+  "work_ticks": 100
+}

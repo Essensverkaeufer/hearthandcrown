@@ -1,0 +1,9 @@
+{
+  "station": "bakery",
+  "ingredients": [
+    {"item": "hearthandcrown:dough", "count": 1},
+    {"item": "minecraft:cocoa_beans", "count": 1}
+  ],
+  "result": { "id": "minecraft:cookie", "count": 4 },
+  "work_ticks": 120
+}

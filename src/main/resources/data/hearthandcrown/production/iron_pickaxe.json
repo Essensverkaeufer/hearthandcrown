@@ -1,0 +1,9 @@
+{
+  "station": "smithy",
+  "ingredients": [
+    {"item": "minecraft:iron_ingot", "count": 3},
+    {"item": "minecraft:stick", "count": 2}
+  ],
+  "result": { "id": "minecraft:iron_pickaxe", "count": 1 },
+  "work_ticks": 200
+}
