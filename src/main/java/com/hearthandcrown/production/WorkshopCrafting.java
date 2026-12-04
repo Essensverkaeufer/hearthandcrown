@@ -27,6 +27,13 @@ public final class WorkshopCrafting {
     }
 
     public static Result craftBatch(ServerLevel level, UUID villageId, RoomInstance station, IVillagerProfile worker,
+                                    ResourceLocation recipeId, int workedTicks) {
+        return WorkshopStorage.ports(level, station).map(ports -> craftBatch(level, villageId, station, worker,
+                recipeId, ports.input().getBlockPos(), ports.output().getBlockPos(), workedTicks))
+                .orElse(Result.UNAVAILABLE);
+    }
+
+    public static Result craftBatch(ServerLevel level, UUID villageId, RoomInstance station, IVillagerProfile worker,
                                     ResourceLocation recipeId, BlockPos inputPos, BlockPos outputPos,
                                     int workedTicks) {
         WorkshopRecipe recipe = WorkshopRecipes.atStation(level.getServer(), station.type()).get(recipeId);
