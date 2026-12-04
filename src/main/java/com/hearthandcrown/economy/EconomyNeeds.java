@@ -246,4 +246,9 @@ public final class EconomyNeeds extends StubEconomyService {
                               net.minecraft.world.item.trading.MerchantOffer offer) {
         MerchantTrading.traded(level, villageId, merchantVillager, offer);
     }
+
+    @Override
+    public com.hearthandcrown.api.model.VillageEconomy getVillageEconomy(ServerLevel level, UUID villageId) {
+        return VillageEconomyReport.build(level, villageId);
+    }
 }
