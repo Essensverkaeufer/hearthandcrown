@@ -172,5 +172,7 @@
   "dialogue.hearthandcrown.gift.remedy": "Oh, a remedy! I feel better already. Thank you!",
   "message.hearthandcrown.immigrant": "%s has arrived in %s and is looking for a home.",
   "item.hearthandcrown.mayors_signet": "Mayor's Signet",
-  "key.hearthandcrown.open_lectern": "Open Town Hall Lectern (Signet)"
+  "key.hearthandcrown.open_lectern": "Open Town Hall Lectern (Signet)",
+  "message.hearthandcrown.apprentice": "%s has grown up and became an apprentice %s!",
+  "message.hearthandcrown.grown_up": "%s has grown up!"
 }

@@ -313,6 +313,15 @@ public class TownVillager extends AbstractVillager {
                 .map(g -> g.getGoal().getClass().getSimpleName()).toList().toString();
     }
 
+    /** Children grow up into apprentices (#111). */
+    @Override
+    protected void ageBoundaryReached() {
+        super.ageBoundaryReached();
+        if (!isBaby() && level() instanceof ServerLevel serverLevel) {
+            profile().ifPresent(p -> com.hearthandcrown.villager.social.Apprenticeship.onGrownUp(serverLevel, p, getRandom()));
+        }
+    }
+
     /** Keeps the villager facing {@code player} for a few seconds (refreshed by every dialogue action). */
     public void startTalking(Player player) {
         talkPartner = player.getUUID();
