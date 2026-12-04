@@ -16,7 +16,8 @@ public final class CourageGoals {
     }
 
     static boolean fightsBack(TownVillager villager) {
-        return villager.profile().map(p -> TraitInfo.fightsBack(p.getTraits())).orElse(false);
+        return com.hearthandcrown.ai.orders.OrderGoals.isGuarding(villager)
+                || villager.profile().map(p -> TraitInfo.fightsBack(p.getTraits())).orElse(false);
     }
 
     /** Panic, unless the villager is brave. */

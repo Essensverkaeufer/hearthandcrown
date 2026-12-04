@@ -5,6 +5,9 @@ import com.hearthandcrown.api.model.CitizenTier;
 import com.hearthandcrown.api.model.NeedStatus;
 import com.hearthandcrown.api.model.ProfessionType;
 import com.hearthandcrown.api.model.Trait;
+import com.hearthandcrown.villager.bond.FavorQuest;
+import com.hearthandcrown.villager.bond.PlayerOrder;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -58,6 +61,21 @@ public final class VillagerProfile implements IVillagerProfile {
     private boolean married;
     private final List<UUID> parents = new ArrayList<>();
     private final List<UUID> children = new ArrayList<>();
+
+    // --- player bond (#23) ---
+    /** Per-player bond, plus the day number of the last chat and gift (once per day each). */
+    public record PlayerBondEntry(int bond, long lastChatDay, long lastGiftDay) {
+        public static final PlayerBondEntry NONE = new PlayerBondEntry(0, -1, -1);
+    }
+
+    private final Map<UUID, PlayerBondEntry> playerBonds = new LinkedHashMap<>();
+    @Nullable
+    private FavorQuest quest;
+    private PlayerOrder order = PlayerOrder.NONE;
+    @Nullable
+    private UUID orderPlayer;
+    @Nullable
+    private BlockPos guardPos;
 
     public VillagerProfile(UUID villagerId, String givenName, String surname) {
         this.villagerId = villagerId;
@@ -270,6 +288,57 @@ public final class VillagerProfile implements IVillagerProfile {
         return (married && other.equals(partner)) || parents.contains(other) || children.contains(other);
     }
 
+    // --- player bond (#23) -----------------------------------------------------------------
+
+    public static final int MIN_BOND = -50;
+    public static final int MAX_BOND = 100;
+
+    public PlayerBondEntry getBondEntry(UUID player) {
+        return playerBonds.getOrDefault(player, PlayerBondEntry.NONE);
+    }
+
+    public int getPlayerBond(UUID player) {
+        return getBondEntry(player).bond();
+    }
+
+    public void setBondEntry(UUID player, PlayerBondEntry entry) {
+        playerBonds.put(player, new PlayerBondEntry(Math.max(MIN_BOND, Math.min(MAX_BOND, entry.bond())),
+                entry.lastChatDay(), entry.lastGiftDay()));
+    }
+
+    public Map<UUID, PlayerBondEntry> getPlayerBonds() {
+        return Collections.unmodifiableMap(playerBonds);
+    }
+
+    @Nullable
+    public FavorQuest getQuest() {
+        return quest;
+    }
+
+    public void setQuest(@Nullable FavorQuest quest) {
+        this.quest = quest;
+    }
+
+    public PlayerOrder getOrder() {
+        return order;
+    }
+
+    @Nullable
+    public UUID getOrderPlayer() {
+        return orderPlayer;
+    }
+
+    @Nullable
+    public BlockPos getGuardPos() {
+        return guardPos;
+    }
+
+    public void setOrder(PlayerOrder order, @Nullable UUID player, @Nullable BlockPos guardPos) {
+        this.order = order;
+        this.orderPlayer = order == PlayerOrder.NONE ? null : player;
+        this.guardPos = order == PlayerOrder.GUARD && guardPos != null ? guardPos.immutable() : null;
+    }
+
     // --- NBT -------------------------------------------------------------------------------
 
     public CompoundTag save() {
@@ -314,6 +383,20 @@ public final class VillagerProfile implements IVillagerProfile {
         tag.putBoolean("Married", married);
         tag.put("Parents", uuidList(parents));
         tag.put("Children", uuidList(children));
+        ListTag bonds = new ListTag();
+        playerBonds.forEach((player, e) -> {
+            CompoundTag bt = new CompoundTag();
+            bt.putUUID("Player", player);
+            bt.putInt("Bond", e.bond());
+            bt.putLong("Chat", e.lastChatDay());
+            bt.putLong("Gift", e.lastGiftDay());
+            bonds.add(bt);
+        });
+        tag.put("PlayerBonds", bonds);
+        if (quest != null) tag.put("Quest", quest.save());
+        tag.putString("Order", order.name());
+        if (orderPlayer != null) tag.putUUID("OrderPlayer", orderPlayer);
+        if (guardPos != null) tag.putLong("GuardPos", guardPos.asLong());
         return tag;
     }
 
@@ -355,6 +438,18 @@ public final class VillagerProfile implements IVillagerProfile {
         p.married = tag.getBoolean("Married");
         readUuids(tag.getList("Parents", Tag.TAG_INT_ARRAY), p.parents);
         readUuids(tag.getList("Children", Tag.TAG_INT_ARRAY), p.children);
+        for (Tag t : tag.getList("PlayerBonds", Tag.TAG_COMPOUND)) {
+            CompoundTag bt = (CompoundTag) t;
+            if (bt.hasUUID("Player")) {
+                p.playerBonds.put(bt.getUUID("Player"),
+                        new PlayerBondEntry(bt.getInt("Bond"), bt.getLong("Chat"), bt.getLong("Gift")));
+            }
+        }
+        if (tag.contains("Quest", Tag.TAG_COMPOUND)) p.quest = FavorQuest.load(tag.getCompound("Quest"));
+        p.order = parseEnum(PlayerOrder.class, tag.getString("Order"), PlayerOrder.NONE);
+        if (tag.hasUUID("OrderPlayer")) p.orderPlayer = tag.getUUID("OrderPlayer");
+        if (tag.contains("GuardPos")) p.guardPos = BlockPos.of(tag.getLong("GuardPos"));
+        if (p.order != PlayerOrder.NONE && p.orderPlayer == null) p.order = PlayerOrder.NONE;
         return p;
     }
 
