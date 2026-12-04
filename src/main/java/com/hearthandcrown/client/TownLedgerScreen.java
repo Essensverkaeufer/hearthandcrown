@@ -1,6 +1,9 @@
 package com.hearthandcrown.client;
 
+import com.hearthandcrown.api.IVillagerProfile;
 import com.hearthandcrown.building.BlueprintManager;
+import com.hearthandcrown.client.ui.ClientVillageSnapshot;
+import com.hearthandcrown.client.ui.ParchmentUiKit;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -9,14 +12,15 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 
 /**
- * Minimal vanilla-styled Town Ledger screen for inspecting villagers, economy, and blueprints.
+ * Vanilla-styled Town Ledger screen with Roster, Economy, Blueprints, and Trade/Expeditions tabs.
  */
 public class TownLedgerScreen extends Screen {
     private enum Tab {
         OVERVIEW("Overview"),
         ROSTER("Villagers"),
+        ECONOMY("Economy"),
         BLUEPRINTS("Blueprints"),
-        TRADE("Trade & Expeditions");
+        TRADE("Trade");
 
         final String label;
 
@@ -34,9 +38,9 @@ public class TownLedgerScreen extends Screen {
 
     @Override
     protected void init() {
-        int panelWidth = 320;
+        int panelWidth = 340;
         int left = (width - panelWidth) / 2;
-        int top = (height - 210) / 2;
+        int top = (height - 220) / 2;
 
         int tabW = panelWidth / Tab.values().length;
         int idx = 0;
@@ -49,46 +53,64 @@ public class TownLedgerScreen extends Screen {
         }
 
         addRenderableWidget(Button.builder(Component.literal("Close"), btn -> onClose())
-                .bounds(left + panelWidth - 60, top + 184, 60, 20)
+                .bounds(left + panelWidth - 64, top + 194, 56, 20)
                 .build());
     }
 
     @Override
     public void render(GuiGraphics gfx, int mouseX, int mouseY, float partialTick) {
         renderBackground(gfx, mouseX, mouseY, partialTick);
-        int panelWidth = 320;
-        int panelHeight = 210;
+        int panelWidth = 340;
+        int panelHeight = 220;
         int left = (width - panelWidth) / 2;
         int top = (height - panelHeight) / 2;
 
-        gfx.fill(left, top, left + panelWidth, top + panelHeight, 0xE8241E18);
-        gfx.renderOutline(left, top, panelWidth, panelHeight, 0xFFD4AF37);
+        ParchmentUiKit.drawParchmentPanel(gfx, left, top, panelWidth, panelHeight);
+        gfx.drawCenteredString(font, title.getString() + " — " + activeTab.label, width / 2, top + 10, ParchmentUiKit.GOLD_BORDER);
 
-        gfx.drawCenteredString(font, title.getString() + " — " + activeTab.label, width / 2, top + 10, 0xFFD4AF37);
-
+        int contentX = left + 16;
         int contentY = top + 30;
         switch (activeTab) {
             case OVERVIEW -> {
-                gfx.drawString(font, "Town Charter: Active", left + 16, contentY, 0xFFE6DEC8);
-                gfx.drawString(font, "Use [V] to toggle RTS Planning Mode.", left + 16, contentY + 14, 0xFFB8B0A0);
-                gfx.drawString(font, "Place Room Signs inside enclosed buildings.", left + 16, contentY + 28, 0xFFB8B0A0);
+                ParchmentUiKit.drawSectionHeader(gfx, font, ClientVillageSnapshot.getVillageName(), contentX, contentY, panelWidth - 32);
+                gfx.drawString(font, "Population: " + ClientVillageSnapshot.getPopulation(), contentX, contentY + 18, ParchmentUiKit.TEXT_CREAM);
+                gfx.drawString(font, "Average Happiness: " + ClientVillageSnapshot.getHappinessPercent() + "%", contentX, contentY + 32, ParchmentUiKit.TEXT_CREAM);
+                gfx.drawString(font, "Treasury: " + ClientVillageSnapshot.getTreasuryEmeralds() + " Emeralds", contentX, contentY + 46, ParchmentUiKit.TEXT_CREAM);
+                gfx.drawString(font, "[V] RTS Mode  |  Shift+Scroll Blueprints", contentX, contentY + 68, ParchmentUiKit.TEXT_MUTED);
             }
             case ROSTER -> {
-                gfx.drawString(font, "Villager Roster syncs with TownVillager entities.", left + 16, contentY, 0xFFE6DEC8);
+                List<IVillagerProfile> roster = ClientVillageSnapshot.getRoster();
+                if (roster.isEmpty()) {
+                    gfx.drawString(font, "No villagers registered in active village.", contentX, contentY, ParchmentUiKit.TEXT_MUTED);
+                } else {
+                    int max = Math.min(10, roster.size());
+                    for (int i = 0; i < max; i++) {
+                        IVillagerProfile v = roster.get(i);
+                        gfx.drawString(font,
+                                v.getFullName() + " [" + v.getTier().name() + "] — " + v.getProfession().name()
+                                        + " (" + Math.round(v.getHappiness()) + "%)",
+                                contentX, contentY + i * 14, ParchmentUiKit.TEXT_CREAM);
+                    }
+                }
+            }
+            case ECONOMY -> {
+                ParchmentUiKit.drawSectionHeader(gfx, font, "Taxes & Needs", contentX, contentY, panelWidth - 32);
+                gfx.drawString(font, "Treasury Balance: " + ClientVillageSnapshot.getTreasuryEmeralds() + " Emeralds", contentX, contentY + 18, ParchmentUiKit.TEXT_CREAM);
+                gfx.drawString(font, "Citizens auto-promote when tier needs stay >= 80%.", contentX, contentY + 34, ParchmentUiKit.TEXT_MUTED);
             }
             case BLUEPRINTS -> {
                 List<BlueprintManager.BlueprintDefinition> list = blueprintManager.getCatalog();
-                int maxShow = Math.min(9, list.size());
+                int maxShow = Math.min(10, list.size());
                 for (int i = 0; i < maxShow; i++) {
                     BlueprintManager.BlueprintDefinition bp = list.get(i);
                     gfx.drawString(font,
                             "• " + bp.displayName() + " (T" + bp.tier() + " · " + bp.width() + "x" + bp.depth() + ")",
-                            left + 16, contentY + i * 14, 0xFFE6DEC8);
+                            contentX, contentY + i * 14, ParchmentUiKit.TEXT_CREAM);
                 }
             }
             case TRADE -> {
-                gfx.drawString(font, "Simulated Neighbor Trade & Expeditions", left + 16, contentY, 0xFFE6DEC8);
-                gfx.drawString(font, "Build a Market & Town Hall to unlock routes.", left + 16, contentY + 14, 0xFFB8B0A0);
+                ParchmentUiKit.drawSectionHeader(gfx, font, "Trade Routes & Expeditions", contentX, contentY, panelWidth - 32);
+                gfx.drawString(font, "Build a Market & Town Hall to unlock simulated neighbor trade.", contentX, contentY + 18, ParchmentUiKit.TEXT_MUTED);
             }
         }
 
