@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "hearthandcrown:block/room_sign"
+    },
+    "facing=east": {
+      "model": "hearthandcrown:block/room_sign",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "hearthandcrown:block/room_sign",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "hearthandcrown:block/room_sign",
+      "y": 270
+    }
+  }
+}

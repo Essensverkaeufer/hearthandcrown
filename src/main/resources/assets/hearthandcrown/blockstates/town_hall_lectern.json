@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "hearthandcrown:block/town_hall_lectern"
+    },
+    "facing=east": {
+      "model": "hearthandcrown:block/town_hall_lectern",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "hearthandcrown:block/town_hall_lectern",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "hearthandcrown:block/town_hall_lectern",
+      "y": 270
+    }
+  }
+}
