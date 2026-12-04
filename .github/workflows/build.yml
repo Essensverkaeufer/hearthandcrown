@@ -30,6 +30,9 @@ jobs:
             exit 1
           fi
 
+      - name: Guard against client imports in common code
+        run: python3 tools/check_client_imports.py
+
       - name: Build with Gradle
         run: ./gradlew build
 
