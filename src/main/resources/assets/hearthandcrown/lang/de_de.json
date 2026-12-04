@@ -176,5 +176,11 @@
   "message.hearthandcrown.apprentice": "%s ist erwachsen und wird Lehrling: %s!",
   "message.hearthandcrown.grown_up": "%s ist erwachsen geworden!",
   "message.hearthandcrown.alarm.start": "Die Glocke von %s läutet! Dorfbewohner laufen nach Hause, Wachen sammeln sich an der Glocke.",
-  "message.hearthandcrown.alarm.clear": "Entwarnung in %s. Der Alarm ist vorbei."
+  "message.hearthandcrown.alarm.clear": "Entwarnung in %s. Der Alarm ist vorbei.",
+  "message.hearthandcrown.expedition.returned": "Die Expedition zu: %s ist zurück! Beute: %s.",
+  "message.hearthandcrown.expedition.recruit": "%s ist mitgekommen und möchte hier wohnen.",
+  "message.hearthandcrown.expedition.claim": "[Beute abholen]",
+  "expedition.hearthandcrown.ruins": "Alte Ruinen",
+  "expedition.hearthandcrown.caverns": "Tiefe Höhlen",
+  "expedition.hearthandcrown.coast": "Küste"
 }
