@@ -13,6 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BannerItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -26,6 +27,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Town Hall Lectern block that anchors a settlement, lets co-op friends join,
@@ -56,6 +58,24 @@ public class TownHallLecternBlock extends Block {
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide || !(level instanceof ServerLevel serverLevel)) {
             return ItemInteractionResult.SUCCESS;
+        }
+        if (stack.getItem() instanceof BannerItem) {
+            VillageSavedData savedData = VillageSavedData.get(serverLevel);
+            Optional<VillageData> nearby = savedData.findNearest(pos, MIN_VILLAGE_SPACING);
+            if (nearby.isPresent()) {
+                UUID vid = nearby.get().villageId();
+                if (savedData.isOwner(vid, player.getUUID())) {
+                    savedData.setBanner(vid, stack);
+                    player.displayClientMessage(
+                            Component.literal("Village banner updated for " + nearby.get().name() + "!"), false);
+                    if (player instanceof ServerPlayer serverPlayer) {
+                        com.hearthandcrown.core.net.VillageNetwork.sendSnapshot(serverPlayer);
+                    }
+                    return ItemInteractionResult.SUCCESS;
+                }
+                player.displayClientMessage(Component.literal("Only the village owner can set the banner."), true);
+                return ItemInteractionResult.CONSUME;
+            }
         }
         if (stack.is(Items.EMERALD) && player.isShiftKeyDown()) {
             VillageSavedData savedData = VillageSavedData.get(serverLevel);

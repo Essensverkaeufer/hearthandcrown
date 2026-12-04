@@ -6,6 +6,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,22 +26,32 @@ public record VillageSnapshotPayload(
         int treasuryEmeralds,
         String activeAlert,
         List<VillagerSummary> roster,
-        List<RoomSummary> rooms
+        List<RoomSummary> rooms,
+        ItemStack banner
 ) implements CustomPacketPayload {
+
+    public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName,
+                                  BlockPos centerPos, int radius, int population,
+                                  int happinessPercent, int treasuryEmeralds,
+                                  String activeAlert, List<VillagerSummary> roster,
+                                  List<RoomSummary> rooms) {
+        this(inVillage, villageId, villageName, centerPos, radius, population,
+                happinessPercent, treasuryEmeralds, activeAlert, roster, rooms, ItemStack.EMPTY);
+    }
 
     public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName,
                                   BlockPos centerPos, int radius, int population,
                                   int happinessPercent, int treasuryEmeralds,
                                   String activeAlert, List<VillagerSummary> roster) {
         this(inVillage, villageId, villageName, centerPos, radius, population,
-                happinessPercent, treasuryEmeralds, activeAlert, roster, List.of());
+                happinessPercent, treasuryEmeralds, activeAlert, roster, List.of(), ItemStack.EMPTY);
     }
 
     public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName,
                                   int population, int happinessPercent, int treasuryEmeralds,
                                   String activeAlert, List<VillagerSummary> roster) {
         this(inVillage, villageId, villageName, BlockPos.ZERO, 128, population,
-                happinessPercent, treasuryEmeralds, activeAlert, roster, List.of());
+                happinessPercent, treasuryEmeralds, activeAlert, roster, List.of(), ItemStack.EMPTY);
     }
 
     public record VillagerSummary(
@@ -76,7 +87,7 @@ public record VillageSnapshotPayload(
 
     public static VillageSnapshotPayload empty() {
         return new VillageSnapshotPayload(false, new UUID(0L, 0L), "Unclaimed Wilds",
-                BlockPos.ZERO, 128, 0, 75, 0, "", List.of(), List.of());
+                BlockPos.ZERO, 128, 0, 75, 0, "", List.of(), List.of(), ItemStack.EMPTY);
     }
 
     private void write(RegistryFriendlyByteBuf buf) {
@@ -113,6 +124,7 @@ public record VillageSnapshotPayload(
             buf.writeBlockPos(r.max());
             buf.writeBoolean(r.valid());
         }
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, banner == null ? ItemStack.EMPTY : banner);
     }
 
     public static VillageSnapshotPayload read(RegistryFriendlyByteBuf buf) {
@@ -148,8 +160,9 @@ public record VillageSnapshotPayload(
         for (int i = 0; i < roomCount; i++) {
             rooms.add(new RoomSummary(buf.readUtf(32), buf.readBlockPos(), buf.readBlockPos(), buf.readBoolean()));
         }
+        ItemStack banner = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
         return new VillageSnapshotPayload(inVillage, villageId, name, center, radius,
-                population, happiness, treasury, alert, List.copyOf(roster), List.copyOf(rooms));
+                population, happiness, treasury, alert, List.copyOf(roster), List.copyOf(rooms), banner);
     }
 
     @Override

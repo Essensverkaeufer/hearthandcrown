@@ -124,6 +124,9 @@ public class TownLedgerScreen extends Screen {
         switch (activeTab) {
             case OVERVIEW -> {
                 ParchmentUiKit.drawSectionHeader(gfx, font, ClientVillageSnapshot.getVillageName(), contentX, contentY, panelWidth - 32);
+                if (!ClientVillageSnapshot.getBanner().isEmpty()) {
+                    gfx.renderItem(ClientVillageSnapshot.getBanner(), contentX + panelWidth - 52, contentY + 20);
+                }
                 gfx.drawString(font, "Population: " + ClientVillageSnapshot.getPopulation(), contentX, contentY + 18, ParchmentUiKit.TEXT_CREAM);
                 gfx.drawString(font, "Average Happiness: " + ClientVillageSnapshot.getHappinessPercent() + "%", contentX, contentY + 32, ParchmentUiKit.TEXT_CREAM);
                 gfx.drawString(font, "Treasury: " + ClientVillageSnapshot.getTreasuryEmeralds() + " Emeralds", contentX, contentY + 46, ParchmentUiKit.TEXT_CREAM);
