@@ -9,6 +9,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.ArrayList;
@@ -231,6 +232,20 @@ public class VillageSavedData extends SavedData {
         return v == null ? Optional.empty() : Optional.ofNullable(v.ownerId);
     }
 
+    public void setBanner(UUID villageId, ItemStack banner) {
+        MutableVillage v = villages.get(villageId);
+        if (v == null) {
+            return;
+        }
+        v.banner = (banner == null || banner.isEmpty()) ? ItemStack.EMPTY : banner.copyWithCount(1);
+        setDirty();
+    }
+
+    public ItemStack getBanner(UUID villageId) {
+        MutableVillage v = villages.get(villageId);
+        return (v == null || v.banner.isEmpty()) ? ItemStack.EMPTY : v.banner.copy();
+    }
+
     public Collection<VillageData> allVillages() {
         return villages.values().stream().map(MutableVillage::toSnapshot).toList();
     }
@@ -266,6 +281,10 @@ public class VillageSavedData extends SavedData {
             }
             vt.put("JoinRequests", reqsTag);
 
+            if (!v.banner.isEmpty()) {
+                vt.put("Banner", v.banner.save(registries));
+            }
+
             list.add(vt);
         }
         tag.put("Villages", list);
@@ -298,9 +317,16 @@ public class VillageSavedData extends SavedData {
                 UUID pid = rt.getUUID("PlayerId");
                 mv.pendingRequests.put(pid, new JoinRequest(pid, rt.getString("Name"), rt.getLong("ExpiresAt")));
             }
+            if (vt.contains("Banner", Tag.TAG_COMPOUND)) {
+                mv.banner = ItemStack.parse(registries, vt.getCompound("Banner")).orElse(ItemStack.EMPTY);
+            }
             data.villages.put(id, mv);
         }
         return data;
+    }
+
+    public static VillageSavedData fromNbt(CompoundTag tag, HolderLookup.Provider registries) {
+        return load(tag, registries);
     }
 
     private static final class MutableVillage {
@@ -311,6 +337,7 @@ public class VillageSavedData extends SavedData {
         int radius;
         final Set<UUID> memberPlayerIds;
         final Map<UUID, JoinRequest> pendingRequests = new LinkedHashMap<>();
+        ItemStack banner = ItemStack.EMPTY;
         int treasuryEmeralds;
         int prestige;
 

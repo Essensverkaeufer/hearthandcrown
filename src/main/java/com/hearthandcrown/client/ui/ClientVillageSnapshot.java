@@ -4,6 +4,7 @@ import com.hearthandcrown.core.net.VillageSnapshotPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 import java.util.UUID;
@@ -22,6 +23,7 @@ public final class ClientVillageSnapshot {
     private static int treasuryEmeralds = 0;
     private static String activeAlert = "";
     private static List<VillageSnapshotPayload.VillagerSummary> roster = List.of();
+    private static ItemStack banner = ItemStack.EMPTY;
 
     private ClientVillageSnapshot() {
     }
@@ -41,6 +43,7 @@ public final class ClientVillageSnapshot {
         treasuryEmeralds = payload.treasuryEmeralds();
         activeAlert = payload.activeAlert() == null ? "" : payload.activeAlert();
         roster = payload.roster() == null ? List.of() : payload.roster();
+        banner = payload.banner() == null ? ItemStack.EMPTY : payload.banner();
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui != null) {
@@ -105,5 +108,9 @@ public final class ClientVillageSnapshot {
 
     public static List<VillageSnapshotPayload.VillagerSummary> getRoster() {
         return roster;
+    }
+
+    public static ItemStack getBanner() {
+        return banner;
     }
 }
