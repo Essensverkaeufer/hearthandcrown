@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:small_flowers",
+    "minecraft:sweet_berries",
+    "minecraft:glow_berries",
+    "minecraft:nether_wart",
+    { "id": "meadow:alpine_poppy", "required": false },
+    { "id": "meadow:delphinium", "required": false },
+    { "id": "meadow:saxifrage", "required": false }
+  ]
+}

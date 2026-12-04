@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:golden_carrot",
+    "minecraft:golden_apple",
+    { "id": "farmersdelight:roast_chicken", "required": false },
+    { "id": "farmersdelight:stuffed_pumpkin", "required": false },
+    { "id": "farmersdelight:honey_glazed_ham", "required": false },
+    { "id": "bakery:bundt_cake", "required": false },
+    { "id": "meadow:alpine_salt_cheese_block", "required": false }
+  ]
+}
