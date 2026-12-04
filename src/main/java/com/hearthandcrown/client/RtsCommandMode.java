@@ -101,6 +101,7 @@ public final class RtsCommandMode {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
         mc.mouseHandler.releaseMouse();
+        HearthClientSounds.playRtsWhoosh(true);
         mc.player.displayClientMessage(Component.translatable("message.hearthandcrown.rts.enabled"), true);
     }
 
@@ -125,6 +126,7 @@ public final class RtsCommandMode {
             mc.mouseHandler.grabMouse();
         }
         if (mc.player != null) {
+            HearthClientSounds.playRtsWhoosh(false);
             mc.player.displayClientMessage(Component.translatable("message.hearthandcrown.rts.disabled"), true);
         }
     }

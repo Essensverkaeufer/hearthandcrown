@@ -31,6 +31,7 @@ public class TownHallLecternScreen extends Screen {
             existing.snapshot = payload;
             existing.rebuildWidgets();
         } else {
+            HearthClientSounds.playPageTurn();
             mc.setScreen(new TownHallLecternScreen(payload));
         }
     }

@@ -16,6 +16,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -126,6 +128,7 @@ public final class BlueprintNetwork {
         }
         HearthAndCrownMod.BLUEPRINT_TASKS.enqueueSite(
                 level, villageOpt.get().villageId(), def, payload.origin(), payload.rotationSteps());
+        level.playSound(null, payload.origin(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.1f);
         player.displayClientMessage(
                 Component.literal("Queued construction: " + def.displayName()), true);
     }
