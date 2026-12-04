@@ -51,7 +51,8 @@ public class VillageBannerGameTests {
 
         // Verify snapshot network round-trip
         VillageSnapshotPayload payload = new VillageSnapshotPayload(
-                true, vid, "Bannerburg", new BlockPos(0, 64, 0), 128, 0, 75, 0, "", List.of(), loadedBanner);
+                true, vid, "Bannerburg", new BlockPos(0, 64, 0), 128, 0, 75, 0, "",
+                List.of(), List.of(), loadedBanner);
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), registries);
         try {
             VillageSnapshotPayload.CODEC.encode(buf, payload);

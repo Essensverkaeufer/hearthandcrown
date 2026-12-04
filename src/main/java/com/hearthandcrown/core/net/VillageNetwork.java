@@ -121,6 +121,7 @@ public final class VillageNetwork {
         VillageSavedData savedData = VillageSavedData.get(level);
         int radius = savedData.getRadius(village.villageId());
         String alert = getActiveAlert(village.villageId(), level.getGameTime());
+        List<VillageSnapshotPayload.RoomSummary> roomList = collectRoomSummaries(village.villageId());
         player.connection.send(new VillageSnapshotPayload(
                 true,
                 village.villageId(),
@@ -132,8 +133,26 @@ public final class VillageNetwork {
                 village.treasuryEmeralds(),
                 alert,
                 List.copyOf(roster),
+                roomList,
                 savedData.getBanner(village.villageId())
         ));
+    }
+
+    private static List<VillageSnapshotPayload.RoomSummary> collectRoomSummaries(UUID villageId) {
+        var buildings = HearthServices.buildingsOrStub();
+        List<com.hearthandcrown.api.model.RoomInstance> instances;
+        if (buildings instanceof com.hearthandcrown.building.BuildingRegistryImpl impl) {
+            instances = impl.getAllRooms(villageId);
+        } else {
+            instances = new ArrayList<>();
+            for (com.hearthandcrown.api.model.RoomType type : com.hearthandcrown.api.model.RoomType.values()) {
+                instances.addAll(buildings.getRooms(villageId, type));
+            }
+        }
+        return instances.stream()
+                .map(r -> new VillageSnapshotPayload.RoomSummary(
+                        r.type().name(), r.minCorner(), r.maxCorner(), r.valid()))
+                .toList();
     }
 
     public static String getActiveAlert(UUID villageId, long gameTime) {
