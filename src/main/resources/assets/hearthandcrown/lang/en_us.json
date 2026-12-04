@@ -5,10 +5,10 @@
   "item.hearthandcrown.town_charter": "Town Charter",
   "block.hearthandcrown.town_hall_lectern": "Town Hall Lectern",
   "message.hearthandcrown.lectern.deposited": "Deposited %s Emeralds into %s treasury.",
-  "message.hearthandcrown.lectern.status": "%s (Radius: %sm) \u2014 Members: %s | Treasury: %s Emeralds",
+  "message.hearthandcrown.lectern.status": "%s (Radius: %sm) — Members: %s | Treasury: %s Emeralds",
   "message.hearthandcrown.charter.founded": "Founded new settlement: %s!",
   "message.hearthandcrown.charter.joined": "Joined co-op settlement: %s!",
-  "message.hearthandcrown.charter.status": "%s \u2014 Members: %s | Treasury: %s Emeralds",
+  "message.hearthandcrown.charter.status": "%s — Members: %s | Treasury: %s Emeralds",
   "key.categories.hearthandcrown": "Hearth & Crown",
   "key.hearthandcrown.toggle_rts": "Toggle RTS Command Mode",
   "key.hearthandcrown.open_ledger": "Open Town Ledger",
@@ -86,7 +86,7 @@
   "screen.hearthandcrown.dialogue.button.guard": "Guard here",
   "screen.hearthandcrown.dialogue.button.release.guard": "Stand down",
   "screen.hearthandcrown.dialogue.button.command.locked": "Needs Friend bond or village membership",
-  "screen.hearthandcrown.dialogue.button.assign": "Assign job\u2026",
+  "screen.hearthandcrown.dialogue.button.assign": "Assign job…",
   "screen.hearthandcrown.dialogue.button.assign.locked": "Only village members can assign jobs",
   "screen.hearthandcrown.dialogue.button.quest.turn_in": "Hand over",
   "screen.hearthandcrown.dialogue.button.quest.apology": "Pass on apology",
@@ -164,5 +164,7 @@
   "advancement.hearthandcrown.expedition_returned.title": "Tales from Afar",
   "advancement.hearthandcrown.expedition_returned.desc": "Welcome back an expedition party safely.",
   "advancement.hearthandcrown.trade_caravan_arrived.title": "Open Roads",
-  "advancement.hearthandcrown.trade_caravan_arrived.desc": "Receive a trade caravan from a neighboring village."
+  "advancement.hearthandcrown.trade_caravan_arrived.desc": "Receive a trade caravan from a neighboring village.",
+  "message.hearthandcrown.border.entering": "Entering %s",
+  "message.hearthandcrown.border.leaving": "Leaving %s"
 }

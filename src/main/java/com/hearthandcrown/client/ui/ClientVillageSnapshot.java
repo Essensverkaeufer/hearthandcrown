@@ -1,17 +1,22 @@
 package com.hearthandcrown.client.ui;
 
 import com.hearthandcrown.core.net.VillageSnapshotPayload;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Client-side view model holding the active village summary and roster for HUD & Ledger rendering.
+ * Client-side view model holding the active village summary, border geometry, and roster.
  */
 public final class ClientVillageSnapshot {
     private static boolean inVillage = false;
     private static UUID activeVillageId;
     private static String villageName = "Unclaimed Wilds";
+    private static BlockPos centerPos = BlockPos.ZERO;
+    private static int radius = 128;
     private static int population = 0;
     private static int happinessPercent = 75;
     private static int treasuryEmeralds = 0;
@@ -22,14 +27,34 @@ public final class ClientVillageSnapshot {
     }
 
     public static void apply(VillageSnapshotPayload payload) {
+        boolean wasInVillage = inVillage;
+        String prevName = villageName;
+        UUID prevId = activeVillageId;
+
         inVillage = payload.inVillage();
         activeVillageId = payload.inVillage() ? payload.villageId() : null;
         villageName = payload.villageName();
+        centerPos = payload.centerPos();
+        radius = payload.radius();
         population = payload.population();
         happinessPercent = payload.happinessPercent();
         treasuryEmeralds = payload.treasuryEmeralds();
         activeAlert = payload.activeAlert() == null ? "" : payload.activeAlert();
         roster = payload.roster() == null ? List.of() : payload.roster();
+
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gui != null) {
+            if (!wasInVillage && inVillage) {
+                mc.gui.setOverlayMessage(
+                        Component.translatable("message.hearthandcrown.border.entering", villageName), false);
+            } else if (wasInVillage && !inVillage) {
+                mc.gui.setOverlayMessage(
+                        Component.translatable("message.hearthandcrown.border.leaving", prevName), false);
+            } else if (wasInVillage && inVillage && prevId != null && !prevId.equals(activeVillageId)) {
+                mc.gui.setOverlayMessage(
+                        Component.translatable("message.hearthandcrown.border.entering", villageName), false);
+            }
+        }
     }
 
     public static void update(UUID villageId, String name, int pop, int happiness, int treasury, String alert) {
@@ -52,6 +77,14 @@ public final class ClientVillageSnapshot {
 
     public static String getVillageName() {
         return villageName;
+    }
+
+    public static BlockPos getCenterPos() {
+        return centerPos;
+    }
+
+    public static int getRadius() {
+        return radius;
     }
 
     public static int getPopulation() {

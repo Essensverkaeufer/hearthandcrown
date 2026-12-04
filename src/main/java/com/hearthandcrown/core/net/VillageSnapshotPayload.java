@@ -1,6 +1,7 @@
 package com.hearthandcrown.core.net;
 
 import com.hearthandcrown.core.HearthAndCrownMod;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -11,18 +12,27 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Server-to-client snapshot of the player's current village for HUD and Town Ledger display.
+ * Server-to-client snapshot of the player's current village for HUD, Border, and Town Ledger display.
  */
 public record VillageSnapshotPayload(
         boolean inVillage,
         UUID villageId,
         String villageName,
+        BlockPos centerPos,
+        int radius,
         int population,
         int happinessPercent,
         int treasuryEmeralds,
         String activeAlert,
         List<VillagerSummary> roster
 ) implements CustomPacketPayload {
+
+    public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName,
+                                  int population, int happinessPercent, int treasuryEmeralds,
+                                  String activeAlert, List<VillagerSummary> roster) {
+        this(inVillage, villageId, villageName, BlockPos.ZERO, 128, population,
+                happinessPercent, treasuryEmeralds, activeAlert, roster);
+    }
 
     public record VillagerSummary(String name, String profession, String tier, int happiness) {
     }
@@ -34,13 +44,16 @@ public record VillageSnapshotPayload(
             StreamCodec.of((buf, p) -> p.write(buf), VillageSnapshotPayload::read);
 
     public static VillageSnapshotPayload empty() {
-        return new VillageSnapshotPayload(false, new UUID(0L, 0L), "Unclaimed Wilds", 0, 75, 0, "", List.of());
+        return new VillageSnapshotPayload(false, new UUID(0L, 0L), "Unclaimed Wilds",
+                BlockPos.ZERO, 128, 0, 75, 0, "", List.of());
     }
 
     private void write(RegistryFriendlyByteBuf buf) {
         buf.writeBoolean(inVillage);
         buf.writeUUID(villageId);
         buf.writeUtf(villageName, 128);
+        buf.writeBlockPos(centerPos);
+        buf.writeVarInt(radius);
         buf.writeVarInt(population);
         buf.writeVarInt(happinessPercent);
         buf.writeVarInt(treasuryEmeralds);
@@ -58,6 +71,8 @@ public record VillageSnapshotPayload(
         boolean inVillage = buf.readBoolean();
         UUID villageId = buf.readUUID();
         String name = buf.readUtf(128);
+        BlockPos center = buf.readBlockPos();
+        int radius = buf.readVarInt();
         int population = buf.readVarInt();
         int happiness = buf.readVarInt();
         int treasury = buf.readVarInt();
@@ -67,7 +82,8 @@ public record VillageSnapshotPayload(
         for (int i = 0; i < count; i++) {
             roster.add(new VillagerSummary(buf.readUtf(64), buf.readUtf(32), buf.readUtf(32), buf.readVarInt()));
         }
-        return new VillageSnapshotPayload(inVillage, villageId, name, population, happiness, treasury, alert, List.copyOf(roster));
+        return new VillageSnapshotPayload(inVillage, villageId, name, center, radius,
+                population, happiness, treasury, alert, List.copyOf(roster));
     }
 
     @Override
