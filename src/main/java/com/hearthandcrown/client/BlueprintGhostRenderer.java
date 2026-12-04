@@ -41,11 +41,12 @@ public final class BlueprintGhostRenderer {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.hitResult == null || mc.hitResult.getType() != HitResult.Type.BLOCK) {
+        HitResult hit = RtsCommandMode.isActive() ? RtsRaycast.raycastCursor(128.0) : mc.hitResult;
+        if (mc.player == null || hit == null || hit.getType() != HitResult.Type.BLOCK) {
             return;
         }
 
-        BlockPos origin = ((BlockHitResult) mc.hitResult).getBlockPos().above();
+        BlockPos origin = ((BlockHitResult) hit).getBlockPos().above();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
