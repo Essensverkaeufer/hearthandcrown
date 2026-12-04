@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:found_village",
+  "display": {
+    "icon": {
+      "id": "hearthandcrown:room_sign_house_tier_1"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.population_10.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.population_10.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "population_10": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "population_10"
+      }
+    }
+  }
+}

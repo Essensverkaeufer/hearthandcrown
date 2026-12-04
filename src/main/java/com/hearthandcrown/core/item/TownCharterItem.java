@@ -1,5 +1,6 @@
 package com.hearthandcrown.core.item;
 
+import com.hearthandcrown.api.HearthMilestones;
 import com.hearthandcrown.api.event.VillageFoundedEvent;
 import com.hearthandcrown.api.model.VillageData;
 import com.hearthandcrown.core.village.VillageSavedData;
@@ -61,6 +62,9 @@ public class TownCharterItem extends Item {
         NeoForge.EVENT_BUS.post(new VillageFoundedEvent(created.villageId(), serverLevel, centerPos, founder));
         founder.displayClientMessage(
                 Component.translatable("message.hearthandcrown.charter.founded", created.name()), false);
+        if (founder instanceof net.minecraft.server.level.ServerPlayer sp) {
+            HearthMilestones.award(sp, "found_village");
+        }
         return created;
     }
 }

@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:found_village",
+  "display": {
+    "icon": {
+      "id": "minecraft:water_bucket"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.fire_put_out.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.fire_put_out.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "fire_put_out": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "fire_put_out"
+      }
+    }
+  }
+}
