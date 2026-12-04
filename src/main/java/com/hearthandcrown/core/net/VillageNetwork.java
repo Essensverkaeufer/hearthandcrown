@@ -92,10 +92,13 @@ public final class VillageNetwork {
             ));
         }
         int avgMood = profiles.isEmpty() ? 75 : Math.round(totalMood / profiles.size());
-        if (player.connection.hasChannel(VillageSnapshotPayload.TYPE)) player.connection.send(new VillageSnapshotPayload(
+        int radius = VillageSavedData.get(level).getRadius(village.villageId());
+        player.connection.send(new VillageSnapshotPayload(
                 true,
                 village.villageId(),
                 village.name(),
+                village.centerPos(),
+                radius,
                 profiles.size(),
                 avgMood,
                 village.treasuryEmeralds(),
