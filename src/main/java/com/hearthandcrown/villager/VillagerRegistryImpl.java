@@ -10,6 +10,7 @@ import com.hearthandcrown.villager.profile.NameGenerator;
 import com.hearthandcrown.villager.profile.TraitInfo;
 import com.hearthandcrown.villager.profile.VillagerProfile;
 import com.hearthandcrown.villager.profile.VillagerRoster;
+import com.hearthandcrown.villager.social.SocialGraph;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -35,6 +36,7 @@ public final class VillagerRegistryImpl implements IVillagerRegistry {
 
     @Nullable
     private MinecraftServer server;
+    private long lastFamilyNight = -1;
 
     // --- lifecycle (wired in VillagerModule) ------------------------------------------------
 
@@ -44,6 +46,7 @@ public final class VillagerRegistryImpl implements IVillagerRegistry {
 
     void onServerStopped(ServerStoppedEvent event) {
         server = null;
+        lastFamilyNight = -1;
     }
 
     void onServerTick(ServerTickEvent.Post event) {
@@ -63,6 +66,29 @@ public final class VillagerRegistryImpl implements IVillagerRegistry {
             }
         }
         if (dirty) roster.setDirty();
+        long night = (server.overworld().getDayTime() + 6000L) / 24000L; // changes at midnight
+        if (night != lastFamilyNight) {
+            if (lastFamilyNight >= 0) nightlyFamilies();
+            lastFamilyNight = night;
+        }
+    }
+
+    /** Married couples that are both loaded and grown up may have a child tonight (#22). */
+    private void nightlyFamilies() {
+        List<VillagerProfile> all = List.copyOf(roster().all());
+        for (VillagerProfile a : all) {
+            if (!a.isAlive() || !a.isMarried() || a.getPartner() == null) continue;
+            if (a.getVillagerId().compareTo(a.getPartner()) > 0) continue; // each couple once
+            VillagerProfile b = roster().find(a.getPartner()).orElse(null);
+            if (b == null || !b.isAlive() || a.isAway() || b.isAway()) continue;
+            for (ServerLevel level : server.getAllLevels()) {
+                if (level.getEntity(a.getVillagerId()) instanceof TownVillager ea && !ea.isBaby()
+                        && level.getEntity(b.getVillagerId()) instanceof TownVillager eb && !eb.isBaby()) {
+                    SocialGraph.tryHaveChild(level, a, b, ea.blockPosition(), level.getRandom());
+                    break;
+                }
+            }
+        }
     }
 
     void onTierChanged(VillagerTierChangedEvent event) {
