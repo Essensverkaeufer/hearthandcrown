@@ -1,0 +1,9 @@
+{
+  "display_name": "Artisan Townhouse",
+  "room_type": "HOUSE_TIER_2",
+  "tier": 2,
+  "structure": "hearthandcrown:blueprints/artisan_townhouse",
+  "width": 9,
+  "height": 8,
+  "depth": 9
+}

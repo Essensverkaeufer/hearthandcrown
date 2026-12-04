@@ -1,0 +1,4 @@
+# Files outside client/ or */client/ that are proven Dist.CLIENT / lazy-loaded
+# and are permitted to reference net.minecraft.client.* or com.mojang.blaze3d.*.
+com/hearthandcrown/worldsim/DefenseRtsBridge.java
+com/hearthandcrown/compat/jei/HearthJeiPlugin.java

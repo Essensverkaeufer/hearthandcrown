@@ -34,7 +34,26 @@ public record VillageSnapshotPayload(
                 happinessPercent, treasuryEmeralds, activeAlert, roster);
     }
 
-    public record VillagerSummary(UUID villagerId, String name, String profession, String tier, int happiness) {
+    public record VillagerSummary(
+            UUID villagerId,
+            String name,
+            String profession,
+            int skillLevel,
+            String tier,
+            int happiness,
+            List<String> traits,
+            String homeRoom,
+            String workplaceRoom
+    ) {
+        /** Short form used by the RTS panel (#139). */
+        public VillagerSummary(UUID villagerId, String name, String profession, String tier, int happiness) {
+            this(villagerId, name, profession, 1, tier, happiness, List.of(), "", "");
+        }
+
+        public VillagerSummary(String name, String profession, String tier, int happiness) {
+            this(UUID.nameUUIDFromBytes(name.getBytes()), name, profession, 1, tier, happiness,
+                    List.of(), "None", "None");
+        }
     }
 
     public static final Type<VillageSnapshotPayload> TYPE =
@@ -63,8 +82,16 @@ public record VillageSnapshotPayload(
             buf.writeUUID(v.villagerId());
             buf.writeUtf(v.name(), 64);
             buf.writeUtf(v.profession(), 32);
+            buf.writeVarInt(v.skillLevel());
             buf.writeUtf(v.tier(), 32);
             buf.writeVarInt(v.happiness());
+            List<String> traits = v.traits() == null ? List.of() : v.traits();
+            buf.writeVarInt(traits.size());
+            for (String trait : traits) {
+                buf.writeUtf(trait, 32);
+            }
+            buf.writeUtf(v.homeRoom() == null ? "None" : v.homeRoom(), 32);
+            buf.writeUtf(v.workplaceRoom() == null ? "None" : v.workplaceRoom(), 32);
         }
     }
 
@@ -81,8 +108,20 @@ public record VillageSnapshotPayload(
         int count = buf.readVarInt();
         List<VillagerSummary> roster = new ArrayList<>(Math.min(count, 256));
         for (int i = 0; i < count; i++) {
-            roster.add(new VillagerSummary(
-                    buf.readUUID(), buf.readUtf(64), buf.readUtf(32), buf.readUtf(32), buf.readVarInt()));
+            UUID vid = buf.readUUID();
+            String vName = buf.readUtf(64);
+            String prof = buf.readUtf(32);
+            int skill = buf.readVarInt();
+            String tier = buf.readUtf(32);
+            int happy = buf.readVarInt();
+            int traitCount = buf.readVarInt();
+            List<String> traits = new ArrayList<>(Math.min(traitCount, 16));
+            for (int t = 0; t < traitCount; t++) {
+                traits.add(buf.readUtf(32));
+            }
+            String home = buf.readUtf(32);
+            String work = buf.readUtf(32);
+            roster.add(new VillagerSummary(vid, vName, prof, skill, tier, happy, List.copyOf(traits), home, work));
         }
         return new VillageSnapshotPayload(inVillage, villageId, name, center, radius,
                 population, happiness, treasury, alert, List.copyOf(roster));

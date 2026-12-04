@@ -1,0 +1,9 @@
+{
+  "display_name": "Blacksmith Smithy",
+  "room_type": "SMITHY",
+  "tier": 2,
+  "structure": "hearthandcrown:blueprints/blacksmith_smithy",
+  "width": 10,
+  "height": 7,
+  "depth": 9
+}

@@ -1,0 +1,9 @@
+{
+  "display_name": "Apothecary",
+  "room_type": "APOTHECARY",
+  "tier": 3,
+  "structure": "hearthandcrown:blueprints/herbalist_apothecary",
+  "width": 9,
+  "height": 7,
+  "depth": 9
+}

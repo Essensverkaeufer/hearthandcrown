@@ -356,6 +356,7 @@ public final class RtsCommandMode {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         exit();
         transitionProgress = 0.0f;
+        BlueprintManager.clearClientCatalog();
     }
 
     @EventBusSubscriber(modid = HearthAndCrownMod.MOD_ID, value = Dist.CLIENT)

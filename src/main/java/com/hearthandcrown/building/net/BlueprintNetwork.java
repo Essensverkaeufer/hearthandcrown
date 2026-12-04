@@ -18,6 +18,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -30,9 +33,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Handles {@link PlaceBlueprintPayload} and {@link RequestBlueprintMaterialsPayload} on the server.
- * Handles {@link PlaceBlueprintPayload} and {@link AssignVillagerHomePayload} on the server.
+ * Blueprint networking: placement, material lists, RTS home assignment (server) and the
+ * data-driven catalog sync to clients.
  */
+@EventBusSubscriber(modid = HearthAndCrownMod.MOD_ID)
 public final class BlueprintNetwork {
     private static final BlueprintManager CATALOG = new BlueprintManager();
     private static final List<RoomType> HOUSE_TYPES = List.of(
@@ -50,6 +54,8 @@ public final class BlueprintNetwork {
                         com.hearthandcrown.client.ui.ClientBlueprintMaterials.apply(payload)));
         registrar.playToServer(AssignVillagerHomePayload.TYPE, AssignVillagerHomePayload.CODEC,
                 BlueprintNetwork::onAssignVillagerHome);
+        registrar.playToClient(BlueprintCatalogPayload.TYPE, BlueprintCatalogPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> BlueprintManager.setClientCatalog(payload.catalog())));
     }
 
     private static void onAssignVillagerHome(AssignVillagerHomePayload payload, IPayloadContext ctx) {
@@ -107,6 +113,22 @@ public final class BlueprintNetwork {
         return p.getX() >= min.getX() && p.getX() <= max.getX()
                 && p.getY() >= min.getY() && p.getY() <= max.getY()
                 && p.getZ() >= min.getZ() && p.getZ() <= max.getZ();
+    }
+
+    @SubscribeEvent
+    public static void onDatapackSync(OnDatapackSyncEvent event) {
+        BlueprintCatalogPayload payload = new BlueprintCatalogPayload(BlueprintManager.getServerCatalog());
+        if (event.getPlayer() != null) {
+            sendCatalog(event.getPlayer(), payload);
+        } else {
+            event.getRelevantPlayers().forEach(p -> sendCatalog(p, payload));
+        }
+    }
+
+    private static void sendCatalog(ServerPlayer player, BlueprintCatalogPayload payload) {
+        if (player.connection.hasChannel(BlueprintCatalogPayload.TYPE)) {
+            player.connection.send(payload);
+        }
     }
 
     private static void onPlace(PlaceBlueprintPayload payload, IPayloadContext ctx) {

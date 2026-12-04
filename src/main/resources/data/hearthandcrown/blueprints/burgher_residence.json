@@ -1,0 +1,9 @@
+{
+  "display_name": "Burgher Residence",
+  "room_type": "HOUSE_TIER_3",
+  "tier": 3,
+  "structure": "hearthandcrown:blueprints/burgher_residence",
+  "width": 11,
+  "height": 10,
+  "depth": 11
+}
