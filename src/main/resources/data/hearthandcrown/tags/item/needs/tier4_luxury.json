@@ -1,4 +1,12 @@
 {
   "replace": false,
-  "values": ["minecraft:diamond", "minecraft:emerald", "minecraft:cake"]
+  "values": [
+    "minecraft:diamond",
+    "minecraft:emerald",
+    "minecraft:cake",
+    "#hearthandcrown:needs/tier4_luxury_food",
+    { "id": "brewery:dark_brew", "required": false },
+    { "id": "vinery:noir_wine", "required": false },
+    { "id": "vinery:cristel_wine", "required": false }
+  ]
 }

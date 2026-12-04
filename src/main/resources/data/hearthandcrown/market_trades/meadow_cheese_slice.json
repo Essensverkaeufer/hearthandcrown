@@ -1,0 +1,6 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:item_exists", "item": "meadow:cheese_slice" }],
+  "payment": { "id": "minecraft:emerald", "count": 2 },
+  "result": { "id": "meadow:cheese_slice", "count": 3 },
+  "daily_stock": 6
+}

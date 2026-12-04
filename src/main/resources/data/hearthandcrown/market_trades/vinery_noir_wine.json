@@ -1,0 +1,6 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:item_exists", "item": "vinery:noir_wine" }],
+  "payment": { "id": "minecraft:emerald", "count": 5 },
+  "result": { "id": "vinery:noir_wine", "count": 1 },
+  "daily_stock": 6
+}
