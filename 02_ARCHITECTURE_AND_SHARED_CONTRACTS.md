@@ -65,5 +65,5 @@ To let **Antigravity (Gemini)**, **Claude**, and **GPT** work in parallel withou
    - `feat/antigravity-core-ui`
    - `feat/claude-villagers-ai`
    - `feat/gpt-economy-worldsim`
-2. **Mocking:** Until another agent's module is merged, program against the `api/` interfaces and provide lightweight stub implementations in `api/stub/` for local testing.
+2. **Mocking:** Until another agent's module is merged, program against the `api/` interfaces via `HearthServices.villagesOrStub()`, `buildingsOrStub()`, and `economyOrStub()`, which fall back to safe no-op implementations in `api/stub/`. Real implementations register via `HearthServices.register*()` in mod setup.
 3. **Data-Driven First:** All professions, room requirements, production recipes, and modpack food tiers live in `src/main/resources/data/hearthandcrown/` JSONs.
