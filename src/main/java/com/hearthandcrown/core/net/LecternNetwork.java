@@ -85,6 +85,8 @@ public final class LecternNetwork {
                         HearthConfig.maxVillageRadius(),
                         HearthConfig.radiusUpgradeCost())) {
                     VillageNetwork.sendSnapshot(player);
+                }
+            }
             case ACCEPT_JOIN -> {
                 if (isOwner) {
                     data.acceptJoinRequest(village.villageId(), action.targetPlayerId(), level.getGameTime());

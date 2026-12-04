@@ -28,7 +28,7 @@ public record LecternActionPayload(
         WITHDRAW_16,
         INVITE_NEAREST,
         KICK,
-        EXPAND_RADIUS
+        EXPAND_RADIUS,
         ACCEPT_JOIN,
         DENY_JOIN
     }

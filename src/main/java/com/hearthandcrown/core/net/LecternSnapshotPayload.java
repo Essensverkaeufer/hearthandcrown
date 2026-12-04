@@ -33,9 +33,7 @@ public record LecternSnapshotPayload(
                                   int treasuryEmeralds, boolean isOwner, boolean isMember,
                                   String nearestCandidateName, List<MemberInfo> members) {
         this(villageId, lecternPos, villageName, treasuryEmeralds, 128, 192, 32,
-                isOwner, isMember, nearestCandidateName, members);
-        this(villageId, lecternPos, villageName, treasuryEmeralds, isOwner, isMember,
-                nearestCandidateName, members, List.of());
+                isOwner, isMember, nearestCandidateName, members, List.of());
     }
 
     public record MemberInfo(UUID playerId, String name, boolean owner) {
@@ -90,15 +88,13 @@ public record LecternSnapshotPayload(
         for (int i = 0; i < count; i++) {
             list.add(new MemberInfo(buf.readUUID(), buf.readUtf(64), buf.readBoolean()));
         }
-        return new LecternSnapshotPayload(vid, pos, name, treasury, radius, maxRadius, upgradeCost,
-                isOwner, isMember, candidate, List.copyOf(list));
         int reqCount = buf.readVarInt();
         List<JoinRequestInfo> reqs = new ArrayList<>(Math.min(reqCount, 64));
         for (int i = 0; i < reqCount; i++) {
             reqs.add(new JoinRequestInfo(buf.readUUID(), buf.readUtf(64)));
         }
-        return new LecternSnapshotPayload(vid, pos, name, treasury, isOwner, isMember, candidate,
-                List.copyOf(list), List.copyOf(reqs));
+        return new LecternSnapshotPayload(vid, pos, name, treasury, radius, maxRadius, upgradeCost,
+                isOwner, isMember, candidate, List.copyOf(list), List.copyOf(reqs));
     }
 
     @Override
