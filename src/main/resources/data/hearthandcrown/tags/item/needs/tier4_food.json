@@ -6,6 +6,9 @@
     "minecraft:golden_carrot",
     "minecraft:honey_bottle",
     "minecraft:pumpkin_pie",
-    "minecraft:rabbit_stew"
+    "minecraft:rabbit_stew",
+    { "id": "farmersdelight:stuffed_pumpkin", "required": false },
+    { "id": "bakery:bundt_cake_slice", "required": false },
+    { "id": "meadow:cheesecake_slice", "required": false }
   ]
 }

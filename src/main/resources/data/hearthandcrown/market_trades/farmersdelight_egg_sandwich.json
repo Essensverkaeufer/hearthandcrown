@@ -1,0 +1,6 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:item_exists", "item": "farmersdelight:egg_sandwich" }],
+  "payment": { "id": "minecraft:emerald", "count": 2 },
+  "result": { "id": "farmersdelight:egg_sandwich", "count": 3 },
+  "daily_stock": 6
+}

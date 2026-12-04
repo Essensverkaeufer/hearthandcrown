@@ -3,37 +3,18 @@
   "values": [
     "minecraft:milk_bucket",
     "minecraft:honey_bottle",
-    {
-      "id": "farmersdelight:apple_cider",
-      "required": false
-    },
-    {
-      "id": "farmersdelight:hot_cocoa",
-      "required": false
-    },
-    {
-      "id": "brewery:beer_wheat",
-      "required": false
-    },
-    {
-      "id": "brewery:beer_barley",
-      "required": false
-    },
-    {
-      "id": "brewery:beer_hops",
-      "required": false
-    },
-    {
-      "id": "vinery:red_grapejuice",
-      "required": false
-    },
-    {
-      "id": "vinery:noir_wine",
-      "required": false
-    },
-    {
-      "id": "vinery:cristel_wine",
-      "required": false
-    }
+    { "id": "farmersdelight:apple_cider", "required": false },
+    { "id": "farmersdelight:hot_cocoa", "required": false },
+    { "id": "brewery:beer_wheat", "required": false },
+    { "id": "brewery:beer_barley", "required": false },
+    { "id": "brewery:beer_hops", "required": false },
+    { "id": "vinery:red_grapejuice", "required": false },
+    { "id": "vinery:noir_wine", "required": false },
+    { "id": "vinery:cristel_wine", "required": false },
+    { "id": "brewery:beer_oat", "required": false },
+    { "id": "brewery:dark_brew", "required": false },
+    { "id": "vinery:apple_juice", "required": false },
+    { "id": "vinery:white_grapejuice", "required": false },
+    { "id": "meadow:wooden_goat_milk_bucket", "required": false }
   ]
 }

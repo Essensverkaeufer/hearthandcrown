@@ -34,6 +34,7 @@ import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.conditions.ConditionalOps;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -57,6 +58,8 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
     private static final Map<RecipeManager, MarketStalls> CATALOGS =
             Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<BarrelBlockEntity, Stall> OPEN = new IdentityHashMap<>();
+    private static final Codec<java.util.Optional<Trade>> CONDITIONAL_TRADE =
+            ConditionalOps.createConditionalCodec(Trade.CODEC);
     private final DynamicOps<JsonElement> ops;
     private volatile Map<ResourceLocation, Trade> trades = Map.of();
 
@@ -67,7 +70,8 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
 
     @SubscribeEvent
     public static void register(AddReloadListenerEvent event) {
-        var catalog = new MarketStalls(event.getRegistryAccess().createSerializationContext(JsonOps.INSTANCE));
+        var catalog = new MarketStalls(new ConditionalOps<>(
+                event.getRegistryAccess().createSerializationContext(JsonOps.INSTANCE), event.getConditionContext()));
         CATALOGS.put(event.getServerResources().getRecipeManager(), catalog);
         event.addListener(catalog);
     }
@@ -76,11 +80,16 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
     protected void apply(Map<ResourceLocation, JsonElement> resources, ResourceManager manager,
                          ProfilerFiller profiler) {
         Map<ResourceLocation, Trade> loaded = new TreeMap<>();
-        resources.forEach((id, json) -> Trade.CODEC.parse(ops, json)
+        resources.forEach((id, json) -> CONDITIONAL_TRADE.parse(ops, json)
                 .ifError(error -> LOGGER.error("Invalid market trade {}: {}", id, error.message()))
-                .result().ifPresent(trade -> loaded.put(id, trade)));
+                .result().flatMap(java.util.function.Function.identity()).ifPresent(trade -> loaded.put(id, trade)));
         trades = Collections.unmodifiableMap(loaded);
         LOGGER.info("Loaded {} market trades", trades.size());
+    }
+
+    static boolean hasTrade(ServerLevel level, ResourceLocation id) {
+        var catalog = CATALOGS.get(level.getServer().getRecipeManager());
+        return catalog != null && catalog.trades.containsKey(id);
     }
 
     @SubscribeEvent

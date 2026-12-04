@@ -8,21 +8,18 @@
     "minecraft:bread",
     "minecraft:melon_slice",
     "minecraft:sweet_berries",
-    {
-      "id": "farmersdelight:cabbage",
-      "required": false
-    },
-    {
-      "id": "farmersdelight:tomato",
-      "required": false
-    },
-    {
-      "id": "farmersdelight:onion",
-      "required": false
-    },
-    {
-      "id": "farmersdelight:rice",
-      "required": false
-    }
+    { "id": "farmersdelight:cabbage", "required": false },
+    { "id": "farmersdelight:tomato", "required": false },
+    { "id": "farmersdelight:onion", "required": false },
+    { "id": "farmersdelight:rice", "required": false },
+    { "id": "farmersdelight:fruit_salad", "required": false },
+    { "id": "farmersdelight:mixed_salad", "required": false },
+    { "id": "farmersdelight:egg_sandwich", "required": false },
+    { "id": "bakery:toast", "required": false },
+    { "id": "bakery:vegetable_sandwich", "required": false },
+    { "id": "brewery:pretzel", "required": false },
+    { "id": "meadow:cheese_sandwich", "required": false },
+    { "id": "vinery:red_grape", "required": false },
+    { "id": "vinery:white_grape", "required": false }
   ]
 }

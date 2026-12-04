@@ -1,0 +1,6 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:item_exists", "item": "bakery:strawberry_cake_slice" }],
+  "payment": { "id": "minecraft:emerald", "count": 3 },
+  "result": { "id": "bakery:strawberry_cake_slice", "count": 2 },
+  "daily_stock": 6
+}

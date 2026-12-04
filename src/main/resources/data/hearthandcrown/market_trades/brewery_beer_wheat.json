@@ -1,0 +1,6 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:item_exists", "item": "brewery:beer_wheat" }],
+  "payment": { "id": "minecraft:emerald", "count": 3 },
+  "result": { "id": "brewery:beer_wheat", "count": 1 },
+  "daily_stock": 6
+}
