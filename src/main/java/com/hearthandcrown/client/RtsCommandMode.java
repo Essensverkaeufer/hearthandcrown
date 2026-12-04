@@ -84,7 +84,7 @@ public final class RtsCommandMode {
         event.setPitch(62.0f);
     }
 
-    @EventBusSubscriber(modid = HearthAndCrownMod.MOD_ID, value = Dist.CLIENT)
+    @EventBusSubscriber(modid = HearthAndCrownMod.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     public static final class ModEvents {
         @SubscribeEvent
         public static void registerKeys(RegisterKeyMappingsEvent event) {
