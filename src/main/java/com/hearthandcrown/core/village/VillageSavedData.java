@@ -104,6 +104,23 @@ public class VillageSavedData extends SavedData {
         }
     }
 
+    /**
+     * Spends {@code cost} treasury emeralds to expand the village radius by {@code step} up to {@code maxRadius}.
+     */
+    public boolean tryExpandRadius(UUID villageId, int step, int maxRadius, int cost) {
+        if (step <= 0 || cost < 0) {
+            return false;
+        }
+        MutableVillage v = villages.get(villageId);
+        if (v == null || v.radius >= maxRadius || v.treasuryEmeralds < cost) {
+            return false;
+        }
+        v.treasuryEmeralds -= cost;
+        v.radius = Math.min(maxRadius, v.radius + step);
+        setDirty();
+        return true;
+    }
+
     public boolean depositEmeralds(UUID villageId, int amount) {
         if (amount <= 0) {
             return false;

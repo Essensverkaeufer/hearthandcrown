@@ -19,11 +19,21 @@ public record LecternSnapshotPayload(
         BlockPos lecternPos,
         String villageName,
         int treasuryEmeralds,
+        int radius,
+        int maxRadius,
+        int upgradeCost,
         boolean isOwner,
         boolean isMember,
         String nearestCandidateName,
         List<MemberInfo> members
 ) implements CustomPacketPayload {
+
+    public LecternSnapshotPayload(UUID villageId, BlockPos lecternPos, String villageName,
+                                  int treasuryEmeralds, boolean isOwner, boolean isMember,
+                                  String nearestCandidateName, List<MemberInfo> members) {
+        this(villageId, lecternPos, villageName, treasuryEmeralds, 128, 192, 32,
+                isOwner, isMember, nearestCandidateName, members);
+    }
 
     public record MemberInfo(UUID playerId, String name, boolean owner) {
     }
@@ -39,6 +49,9 @@ public record LecternSnapshotPayload(
         buf.writeBlockPos(lecternPos);
         buf.writeUtf(villageName, 64);
         buf.writeVarInt(treasuryEmeralds);
+        buf.writeVarInt(radius);
+        buf.writeVarInt(maxRadius);
+        buf.writeVarInt(upgradeCost);
         buf.writeBoolean(isOwner);
         buf.writeBoolean(isMember);
         buf.writeUtf(nearestCandidateName, 64);
@@ -55,6 +68,9 @@ public record LecternSnapshotPayload(
         BlockPos pos = buf.readBlockPos();
         String name = buf.readUtf(64);
         int treasury = buf.readVarInt();
+        int radius = buf.readVarInt();
+        int maxRadius = buf.readVarInt();
+        int upgradeCost = buf.readVarInt();
         boolean isOwner = buf.readBoolean();
         boolean isMember = buf.readBoolean();
         String candidate = buf.readUtf(64);
@@ -63,7 +79,8 @@ public record LecternSnapshotPayload(
         for (int i = 0; i < count; i++) {
             list.add(new MemberInfo(buf.readUUID(), buf.readUtf(64), buf.readBoolean()));
         }
-        return new LecternSnapshotPayload(vid, pos, name, treasury, isOwner, isMember, candidate, List.copyOf(list));
+        return new LecternSnapshotPayload(vid, pos, name, treasury, radius, maxRadius, upgradeCost,
+                isOwner, isMember, candidate, List.copyOf(list));
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.hearthandcrown.core.net;
 
 import com.hearthandcrown.api.model.VillageData;
+import com.hearthandcrown.core.HearthConfig;
 import com.hearthandcrown.core.village.VillageSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -77,6 +78,15 @@ public final class LecternNetwork {
                     data.removeMember(village.villageId(), action.targetPlayerId());
                 }
             }
+            case EXPAND_RADIUS -> {
+                if (isOwner && data.tryExpandRadius(
+                        village.villageId(),
+                        HearthConfig.radiusUpgradeStep(),
+                        HearthConfig.maxVillageRadius(),
+                        HearthConfig.radiusUpgradeCost())) {
+                    VillageNetwork.sendSnapshot(player);
+                }
+            }
         }
 
         data.getVillage(village.villageId())
@@ -148,6 +158,9 @@ public final class LecternNetwork {
                 lecternPos,
                 village.name(),
                 village.treasuryEmeralds(),
+                data.getRadius(village.villageId()),
+                HearthConfig.maxVillageRadius(),
+                HearthConfig.radiusUpgradeCost(),
                 data.isOwner(village.villageId(), viewer.getUUID()),
                 village.memberPlayerIds().contains(viewer.getUUID()),
                 candidate,
