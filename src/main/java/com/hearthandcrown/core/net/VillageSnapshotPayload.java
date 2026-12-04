@@ -1,5 +1,6 @@
 package com.hearthandcrown.core.net;
 
+import com.hearthandcrown.api.model.VillageEconomy;
 import com.hearthandcrown.core.HearthAndCrownMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -9,7 +10,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -28,6 +31,8 @@ public record VillageSnapshotPayload(
         List<VillagerSummary> roster,
         List<RoomSummary> rooms,
         ItemStack banner
+        EconomySummary economy,
+        List<String> tradeSummaries
 ) implements CustomPacketPayload {
 
     public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName,
@@ -37,6 +42,7 @@ public record VillageSnapshotPayload(
                                   List<RoomSummary> rooms) {
         this(inVillage, villageId, villageName, centerPos, radius, population,
                 happinessPercent, treasuryEmeralds, activeAlert, roster, rooms, ItemStack.EMPTY);
+                happinessPercent, treasuryEmeralds, activeAlert, roster, rooms, EconomySummary.EMPTY, List.of());
     }
 
     public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName,
@@ -45,6 +51,7 @@ public record VillageSnapshotPayload(
                                   String activeAlert, List<VillagerSummary> roster) {
         this(inVillage, villageId, villageName, centerPos, radius, population,
                 happinessPercent, treasuryEmeralds, activeAlert, roster, List.of(), ItemStack.EMPTY);
+                happinessPercent, treasuryEmeralds, activeAlert, roster, List.of(), EconomySummary.EMPTY, List.of());
     }
 
     public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName,
@@ -52,6 +59,36 @@ public record VillageSnapshotPayload(
                                   String activeAlert, List<VillagerSummary> roster) {
         this(inVillage, villageId, villageName, BlockPos.ZERO, 128, population,
                 happinessPercent, treasuryEmeralds, activeAlert, roster, List.of(), ItemStack.EMPTY);
+                happinessPercent, treasuryEmeralds, activeAlert, roster, List.of(), EconomySummary.EMPTY, List.of());
+    }
+
+    public record EconomySummary(
+            int expectedDailyTax,
+            int lastTaxIncome,
+            long lastTaxDay,
+            List<ItemStack> topStock,
+            Map<String, Integer> unmetNeedsByTier,
+            Map<String, Integer> workersByWorkshop
+    ) {
+        public static final EconomySummary EMPTY = new EconomySummary(0, 0, -1L, List.of(), Map.of(), Map.of());
+
+        public static EconomySummary from(VillageEconomy econ) {
+            if (econ == null) {
+                return EMPTY;
+            }
+            Map<String, Integer> unmet = new LinkedHashMap<>();
+            econ.unmetNeedsByTier().forEach((tier, count) -> unmet.put(tier.name(), count));
+            Map<String, Integer> workers = new LinkedHashMap<>();
+            econ.workersByWorkshop().forEach((room, count) -> workers.put(room.name(), count));
+            return new EconomySummary(
+                    econ.expectedDailyTax(),
+                    econ.lastTaxIncome(),
+                    econ.lastTaxDay(),
+                    List.copyOf(econ.topStock()),
+                    Map.copyOf(unmet),
+                    Map.copyOf(workers)
+            );
+        }
     }
 
     public record VillagerSummary(
@@ -88,6 +125,7 @@ public record VillageSnapshotPayload(
     public static VillageSnapshotPayload empty() {
         return new VillageSnapshotPayload(false, new UUID(0L, 0L), "Unclaimed Wilds",
                 BlockPos.ZERO, 128, 0, 75, 0, "", List.of(), List.of(), ItemStack.EMPTY);
+                BlockPos.ZERO, 128, 0, 75, 0, "", List.of(), List.of(), EconomySummary.EMPTY, List.of());
     }
 
     private void write(RegistryFriendlyByteBuf buf) {
@@ -125,6 +163,38 @@ public record VillageSnapshotPayload(
             buf.writeBoolean(r.valid());
         }
         ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, banner == null ? ItemStack.EMPTY : banner);
+        EconomySummary econ = economy == null ? EconomySummary.EMPTY : economy;
+        buf.writeVarInt(econ.expectedDailyTax());
+        buf.writeVarInt(econ.lastTaxIncome());
+        buf.writeVarLong(econ.lastTaxDay());
+        buf.writeVarInt(econ.topStock().size());
+        for (ItemStack st : econ.topStock()) {
+            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, st);
+        }
+        writeCountMap(buf, econ.unmetNeedsByTier());
+        writeCountMap(buf, econ.workersByWorkshop());
+        List<String> trades = tradeSummaries == null ? List.of() : tradeSummaries;
+        buf.writeVarInt(trades.size());
+        for (String line : trades) {
+            buf.writeUtf(line, 128);
+        }
+    }
+
+    private static void writeCountMap(RegistryFriendlyByteBuf buf, Map<String, Integer> map) {
+        buf.writeVarInt(map.size());
+        map.forEach((k, v) -> {
+            buf.writeUtf(k, 32);
+            buf.writeVarInt(v);
+        });
+    }
+
+    private static Map<String, Integer> readCountMap(RegistryFriendlyByteBuf buf) {
+        int n = buf.readVarInt();
+        Map<String, Integer> map = new LinkedHashMap<>(Math.min(n, 64));
+        for (int i = 0; i < n; i++) {
+            map.put(buf.readUtf(32), buf.readVarInt());
+        }
+        return Map.copyOf(map);
     }
 
     public static VillageSnapshotPayload read(RegistryFriendlyByteBuf buf) {
@@ -163,6 +233,25 @@ public record VillageSnapshotPayload(
         ItemStack banner = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
         return new VillageSnapshotPayload(inVillage, villageId, name, center, radius,
                 population, happiness, treasury, alert, List.copyOf(roster), List.copyOf(rooms), banner);
+        int expectedTax = buf.readVarInt();
+        int lastTax = buf.readVarInt();
+        long lastDay = buf.readVarLong();
+        int stockCount = buf.readVarInt();
+        List<ItemStack> stock = new ArrayList<>(Math.min(stockCount, 16));
+        for (int i = 0; i < stockCount; i++) {
+            stock.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
+        }
+        Map<String, Integer> unmet = readCountMap(buf);
+        Map<String, Integer> workers = readCountMap(buf);
+        EconomySummary econ = new EconomySummary(expectedTax, lastTax, lastDay, List.copyOf(stock), unmet, workers);
+        int tradeCount = buf.readVarInt();
+        List<String> trades = new ArrayList<>(Math.min(tradeCount, 64));
+        for (int i = 0; i < tradeCount; i++) {
+            trades.add(buf.readUtf(128));
+        }
+        return new VillageSnapshotPayload(inVillage, villageId, name, center, radius,
+                population, happiness, treasury, alert, List.copyOf(roster), List.copyOf(rooms),
+                econ, List.copyOf(trades));
     }
 
     @Override

@@ -122,6 +122,8 @@ public final class VillageNetwork {
         int radius = savedData.getRadius(village.villageId());
         String alert = getActiveAlert(village.villageId(), level.getGameTime());
         List<VillageSnapshotPayload.RoomSummary> roomList = collectRoomSummaries(village.villageId());
+        var econ = VillageSnapshotPayload.EconomySummary.from(
+                HearthServices.economyOrStub().getVillageEconomy(level, village.villageId()));
         player.connection.send(new VillageSnapshotPayload(
                 true,
                 village.villageId(),
@@ -135,6 +137,8 @@ public final class VillageNetwork {
                 List.copyOf(roster),
                 roomList,
                 savedData.getBanner(village.villageId())
+                econ,
+                List.of()
         ));
     }
 
