@@ -27,21 +27,18 @@ public class StarterBlueprintsGameTests {
     @GameTest(template = "test_field")
     public static void starterBlueprintNbtsBuildAndValidate(GameTestHelper helper) {
         BlueprintManager manager = new BlueprintManager();
+        List<BlueprintManager.BlueprintDefinition> catalog = manager.getCatalog();
+        helper.assertTrue(catalog.size() >= 16, "Expected at least 16 blueprints in catalog");
         UUID vid = VillageSavedData.get(helper.getLevel())
                 .createVillage("BlueprintBurg", helper.absolutePos(new BlockPos(2, 2, 2)), UUID.randomUUID())
                 .villageId();
 
-        for (String path : STARTER_PATHS) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HearthAndCrownMod.MOD_ID, path);
-            BlueprintManager.BlueprintDefinition def = manager.getCatalog().stream()
-                    .filter(b -> b.id().equals(id))
-                    .findFirst()
-                    .orElseThrow(() -> new AssertionError("Missing blueprint in catalog: " + id));
-
+        for (BlueprintManager.BlueprintDefinition def : catalog) {
+            ResourceLocation id = def.id();
             BlockPos origin = helper.absolutePos(new BlockPos(1, 2, 1));
             List<BlueprintStructureLoader.BlockPlacement> placements =
                     BlueprintStructureLoader.resolvePlacements(helper.getLevel(), def, origin);
-            helper.assertTrue(!placements.isEmpty(), "Empty placements for " + path);
+            helper.assertTrue(!placements.isEmpty(), "Missing or empty structure NBT for catalog blueprint: " + id);
 
             BlockPos signPos = null;
             for (BlueprintStructureLoader.BlockPlacement p : placements) {
@@ -50,14 +47,14 @@ public class StarterBlueprintsGameTests {
                     signPos = p.worldPos();
                 }
             }
-            helper.assertTrue(signPos != null, "Blueprint missing RoomSignBlock: " + path);
+            helper.assertTrue(signPos != null, "Blueprint missing RoomSignBlock: " + id);
 
             if (helper.getLevel().getBlockEntity(signPos) instanceof RoomSignBlockEntity signBe) {
                 RoomScanner.ScanResult result = signBe.validateRoom(helper.getLevel(), vid);
                 helper.assertTrue(result.isValid(),
-                        "Blueprint " + path + " failed validation: " + result.missingRequirements());
+                        "Blueprint " + id + " failed validation: " + result.missingRequirements());
             } else {
-                helper.fail("Missing RoomSignBlockEntity at " + signPos + " for " + path);
+                helper.fail("Missing RoomSignBlockEntity at " + signPos + " for " + id);
             }
 
             // Clear placed blocks before next blueprint
