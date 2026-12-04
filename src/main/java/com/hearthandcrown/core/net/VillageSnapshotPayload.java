@@ -32,15 +32,28 @@ public record VillageSnapshotPayload(
         List<RoomSummary> rooms,
         EconomySummary economy,
         List<String> tradeSummaries,
-        ItemStack banner
+        ItemStack banner,
+        List<ConstructionSiteSummary> constructionSites
 ) implements CustomPacketPayload {
+
+    public record ConstructionSiteSummary(UUID siteId, String name, BlockPos origin, int percent, String missingSummary) {
+    }
+
+    /** 14-arg compat constructor without constructionSites. */
+    public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName, BlockPos centerPos, int radius,
+                                  int population, int happinessPercent, int treasuryEmeralds, String activeAlert,
+                                  List<VillagerSummary> roster, List<RoomSummary> rooms, EconomySummary economy,
+                                  List<String> tradeSummaries, ItemStack banner) {
+        this(inVillage, villageId, villageName, centerPos, radius, population, happinessPercent, treasuryEmeralds,
+                activeAlert, roster, rooms, economy, tradeSummaries, banner, List.of());
+    }
 
     /** Banner without economy data (#157 form). */
     public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName, BlockPos centerPos, int radius,
                                   int population, int happinessPercent, int treasuryEmeralds, String activeAlert,
                                   List<VillagerSummary> roster, List<RoomSummary> rooms, ItemStack banner) {
         this(inVillage, villageId, villageName, centerPos, radius, population, happinessPercent, treasuryEmeralds,
-                activeAlert, roster, rooms, EconomySummary.EMPTY, List.of(), banner);
+                activeAlert, roster, rooms, EconomySummary.EMPTY, List.of(), banner, List.of());
     }
 
     /** Without banner (#157): empty banner. */
@@ -49,7 +62,7 @@ public record VillageSnapshotPayload(
                                   List<VillagerSummary> roster, List<RoomSummary> rooms, EconomySummary economy,
                                   List<String> tradeSummaries) {
         this(inVillage, villageId, villageName, centerPos, radius, population, happinessPercent, treasuryEmeralds,
-                activeAlert, roster, rooms, economy, tradeSummaries, ItemStack.EMPTY);
+                activeAlert, roster, rooms, economy, tradeSummaries, ItemStack.EMPTY, List.of());
     }
 
     public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName,
@@ -191,6 +204,15 @@ public record VillageSnapshotPayload(
             buf.writeUtf(line, 128);
         }
         ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, banner == null ? ItemStack.EMPTY : banner);
+        List<ConstructionSiteSummary> sites = constructionSites == null ? List.of() : constructionSites;
+        buf.writeVarInt(sites.size());
+        for (ConstructionSiteSummary s : sites) {
+            buf.writeUUID(s.siteId());
+            buf.writeUtf(s.name(), 64);
+            buf.writeBlockPos(s.origin());
+            buf.writeVarInt(s.percent());
+            buf.writeUtf(s.missingSummary() == null ? "" : s.missingSummary(), 128);
+        }
     }
 
     private static void writeCountMap(RegistryFriendlyByteBuf buf, Map<String, Integer> map) {
@@ -260,9 +282,15 @@ public record VillageSnapshotPayload(
             trades.add(buf.readUtf(128));
         }
         ItemStack banner = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+        int siteCount = buf.readVarInt();
+        List<ConstructionSiteSummary> sites = new ArrayList<>(Math.min(siteCount, 64));
+        for (int i = 0; i < siteCount; i++) {
+            sites.add(new ConstructionSiteSummary(
+                    buf.readUUID(), buf.readUtf(64), buf.readBlockPos(), buf.readVarInt(), buf.readUtf(128)));
+        }
         return new VillageSnapshotPayload(inVillage, villageId, name, center, radius,
                 population, happiness, treasury, alert, List.copyOf(roster), List.copyOf(rooms),
-                econ, List.copyOf(trades), banner);
+                econ, List.copyOf(trades), banner, List.copyOf(sites));
     }
 
     @Override

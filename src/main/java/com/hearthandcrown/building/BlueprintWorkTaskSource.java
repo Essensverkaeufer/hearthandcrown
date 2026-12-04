@@ -8,14 +8,19 @@ import com.hearthandcrown.api.task.TaskResult;
 import com.hearthandcrown.api.task.WorkTask;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * Publishes {@link TaskKind#BUILD_FETCH} and {@link TaskKind#BUILD_PLACE} tasks for Builder villagers
@@ -24,7 +29,26 @@ import java.util.concurrent.ConcurrentHashMap;
 public class BlueprintWorkTaskSource implements IWorkTaskSource {
     private static final long CLAIM_TIMEOUT_TICKS = 2000L;
 
+    public record SiteProgress(
+            UUID siteId,
+            String displayName,
+            BlockPos origin,
+            int percent,
+            String missingSummary
+    ) {
+    }
+
+    private record ActiveSite(
+            UUID siteId,
+            UUID villageId,
+            String displayName,
+            BlockPos origin,
+            List<BlueprintStructureLoader.BlockPlacement> placements
+    ) {
+    }
+
     private record PendingBuildStep(
+            UUID siteId,
             UUID villageId,
             BlueprintStructureLoader.BlockPlacement placement,
             boolean fetched
@@ -33,26 +57,83 @@ public class BlueprintWorkTaskSource implements IWorkTaskSource {
 
     private record ClaimedTask(
             PendingBuildStep step,
+            boolean isPlaceTask,
             long expiresAtTick
     ) {
     }
 
     private final Map<UUID, Queue<PendingBuildStep>> queuesByVillage = new ConcurrentHashMap<>();
+    private final Map<UUID, List<ActiveSite>> sitesByVillage = new ConcurrentHashMap<>();
     private final Map<UUID, ClaimedTask> claimedTasks = new ConcurrentHashMap<>();
 
     public void enqueueSite(ServerLevel level, UUID villageId, BlueprintManager.BlueprintDefinition def, BlockPos origin) {
         enqueueSite(level, villageId, def, origin, 0);
     }
 
-    public void enqueueSite(ServerLevel level, UUID villageId, BlueprintManager.BlueprintDefinition def,
+    public UUID enqueueSite(ServerLevel level, UUID villageId, BlueprintManager.BlueprintDefinition def,
                             BlockPos origin, int rotationSteps) {
+        UUID siteId = UUID.randomUUID();
         Queue<PendingBuildStep> queue = queuesByVillage.computeIfAbsent(villageId, k -> new ArrayDeque<>());
-        for (BlueprintStructureLoader.BlockPlacement placement :
-                BlueprintStructureLoader.resolvePlacements(level, def, origin, rotationSteps)) {
+        List<BlueprintStructureLoader.BlockPlacement> allPlacements =
+                BlueprintStructureLoader.resolvePlacements(level, def, origin, rotationSteps);
+        for (BlueprintStructureLoader.BlockPlacement placement : allPlacements) {
             if (!level.getBlockState(placement.worldPos()).equals(placement.state())) {
-                queue.add(new PendingBuildStep(villageId, placement, false));
+                queue.add(new PendingBuildStep(siteId, villageId, placement, false));
             }
         }
+        if (!allPlacements.isEmpty()) {
+            sitesByVillage.computeIfAbsent(villageId, k -> new ArrayList<>())
+                    .add(new ActiveSite(siteId, villageId, def.displayName(), origin.immutable(), List.copyOf(allPlacements)));
+        }
+        return siteId;
+    }
+
+    public List<SiteProgress> getActiveSites(ServerLevel level, UUID villageId) {
+        List<ActiveSite> sites = sitesByVillage.get(villageId);
+        if (sites == null || sites.isEmpty()) {
+            return List.of();
+        }
+        List<SiteProgress> result = new ArrayList<>();
+        sites.removeIf(site -> {
+            int total = site.placements().size();
+            int placed = 0;
+            Map<Item, Integer> missing = new LinkedHashMap<>();
+            for (var p : site.placements()) {
+                if (level.getBlockState(p.worldPos()).equals(p.state())) {
+                    placed++;
+                } else {
+                    Item item = p.state().getBlock().asItem();
+                    if (item != net.minecraft.world.item.Items.AIR) {
+                        missing.merge(item, 1, Integer::sum);
+                    }
+                }
+            }
+            if (placed >= total) {
+                return true;
+            }
+            int pct = total <= 0 ? 100 : Math.round((100.0f * placed) / total);
+            String missingStr = missing.entrySet().stream()
+                    .sorted(Map.Entry.<Item, Integer>comparingByValue().reversed())
+                    .limit(3)
+                    .map(e -> e.getValue() + "x " + e.getKey().getDescription().getString())
+                    .collect(Collectors.joining(", "));
+            result.add(new SiteProgress(site.siteId(), site.displayName(), site.origin(), pct, missingStr));
+            return false;
+        });
+        return result;
+    }
+
+    public boolean cancelSite(UUID villageId, UUID siteId) {
+        List<ActiveSite> sites = sitesByVillage.get(villageId);
+        if (sites == null || !sites.removeIf(s -> s.siteId().equals(siteId))) {
+            return false;
+        }
+        Queue<PendingBuildStep> queue = queuesByVillage.get(villageId);
+        if (queue != null) {
+            queue.removeIf(step -> step.siteId().equals(siteId));
+        }
+        claimedTasks.entrySet().removeIf(e -> e.getValue().step().siteId().equals(siteId));
+        return true;
     }
 
     @Override
@@ -68,12 +149,12 @@ public class BlueprintWorkTaskSource implements IWorkTaskSource {
         }
         PendingBuildStep step = queue.poll();
         UUID taskId = UUID.randomUUID();
-        claimedTasks.put(taskId, new ClaimedTask(step, level.getGameTime() + CLAIM_TIMEOUT_TICKS));
-
         ItemStack neededItem = new ItemStack(step.placement().state().getBlock().asItem());
         Optional<BlockPos> warehouse = HearthServices.buildingsOrStub().findNearestWarehouse(villageId, step.placement().worldPos());
+        boolean isFetch = !step.fetched() && warehouse.isPresent() && !neededItem.isEmpty();
+        claimedTasks.put(taskId, new ClaimedTask(step, !isFetch, level.getGameTime() + CLAIM_TIMEOUT_TICKS));
 
-        if (!step.fetched() && warehouse.isPresent() && !neededItem.isEmpty()) {
+        if (isFetch) {
             return Optional.of(new WorkTask(
                     taskId,
                     villageId,
@@ -108,10 +189,10 @@ public class BlueprintWorkTaskSource implements IWorkTaskSource {
         }
         PendingBuildStep step = claimed.step();
         if (result == TaskResult.SUCCESS) {
-            if (!step.fetched()) {
+            if (!claimed.isPlaceTask()) {
                 queuesByVillage
                         .computeIfAbsent(step.villageId(), k -> new ArrayDeque<>())
-                        .add(new PendingBuildStep(step.villageId(), step.placement(), true));
+                        .add(new PendingBuildStep(step.siteId(), step.villageId(), step.placement(), true));
             }
         } else {
             queuesByVillage

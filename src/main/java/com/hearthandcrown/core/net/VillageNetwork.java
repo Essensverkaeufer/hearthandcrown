@@ -124,6 +124,11 @@ public final class VillageNetwork {
         List<VillageSnapshotPayload.RoomSummary> roomList = collectRoomSummaries(village.villageId());
         var econ = VillageSnapshotPayload.EconomySummary.from(
                 HearthServices.economyOrStub().getVillageEconomy(level, village.villageId()));
+        List<VillageSnapshotPayload.ConstructionSiteSummary> siteList =
+                HearthAndCrownMod.BLUEPRINT_TASKS.getActiveSites(level, village.villageId()).stream()
+                        .map(s -> new VillageSnapshotPayload.ConstructionSiteSummary(
+                                s.siteId(), s.displayName(), s.origin(), s.percent(), s.missingSummary()))
+                        .toList();
         player.connection.send(new VillageSnapshotPayload(
                 true,
                 village.villageId(),
@@ -138,7 +143,8 @@ public final class VillageNetwork {
                 roomList,
                 econ,
                 List.of(),
-                savedData.getBanner(village.villageId())
+                savedData.getBanner(village.villageId()),
+                siteList
         ));
     }
 
