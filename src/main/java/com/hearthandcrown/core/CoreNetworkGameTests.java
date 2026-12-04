@@ -52,4 +52,16 @@ public class CoreNetworkGameTests {
         }
         helper.succeed();
     }
+
+    /** A player whose client lacks our channel (vanilla client, mock player) must not crash the server. */
+    @GameTest(template = "test_floor", batch = "network_guard")
+    public static void snapshotSkipsPlayersWithoutChannel(GameTestHelper helper) {
+        net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        try {
+            com.hearthandcrown.core.net.VillageNetwork.sendSnapshot(player);
+        } finally {
+            helper.getLevel().getServer().getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
 }

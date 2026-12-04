@@ -41,7 +41,7 @@ public final class DialogueNetwork {
         villager.profile().ifPresent(p -> {
             villager.startTalking(player);
             villager.playSound(SoundEvents.VILLAGER_AMBIENT, 1f, villager.getVoicePitch());
-            player.connection.send(snapshot(villager, p, player, PlayerBond.greeting(p, player.getUUID(), villager.getRandom())));
+            if (player.connection.hasChannel(DialogueSnapshot.TYPE)) player.connection.send(snapshot(villager, p, player, PlayerBond.greeting(p, player.getUUID(), villager.getRandom())));
         });
     }
 
@@ -57,7 +57,7 @@ public final class DialogueNetwork {
         PlayerBond.Reply reply = apply(level, villager, p, player, action);
         if (reply.changed()) villager.playSound(SoundEvents.VILLAGER_YES, 1f, villager.getVoicePitch());
         else villager.playSound(SoundEvents.VILLAGER_NO, 1f, villager.getVoicePitch());
-        player.connection.send(snapshot(villager, p, player, reply.line()));
+        if (player.connection.hasChannel(DialogueSnapshot.TYPE)) player.connection.send(snapshot(villager, p, player, reply.line()));
     }
 
     static PlayerBond.Reply apply(ServerLevel level, TownVillager villager, VillagerProfile p, ServerPlayer player,
