@@ -126,6 +126,7 @@ public final class RoomScanner {
                 new BlockPos(minX, minY, minZ),
                 new BlockPos(maxX, maxY + 2, maxZ),
                 reqs.baseTierScore(),
+                reqs.defaultCapacity(),
                 valid
         );
 
