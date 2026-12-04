@@ -5,9 +5,16 @@ import com.hearthandcrown.api.model.ProfessionType;
 import com.hearthandcrown.api.model.RoomInstance;
 import com.hearthandcrown.api.model.RoomType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -16,55 +23,69 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * In-memory runtime registry of validated rooms, warehouses, and villager home/workplace claims.
+ * Real {@link IBuildingRegistry} implementation backed by {@link BuildingSavedData} for persistence.
  */
 public class BuildingRegistryImpl implements IBuildingRegistry {
+    private static final Set<RoomType> HOUSE_TYPES = Set.of(
+            RoomType.HOUSE_TIER_1, RoomType.HOUSE_TIER_2, RoomType.HOUSE_TIER_3, RoomType.MANOR);
 
-    private final Map<UUID, Map<UUID, RoomInstance>> roomsByVillage = new ConcurrentHashMap<>();
-    private final Map<UUID, RoomInstance> roomsById = new ConcurrentHashMap<>();
-    private final Map<UUID, UUID> homeClaims = new ConcurrentHashMap<>();
-    private final Map<UUID, BlockPos> bedPositions = new ConcurrentHashMap<>();
-    private final Map<UUID, UUID> workplaceClaims = new ConcurrentHashMap<>();
+    private final Map<UUID, RoomInstance> fallbackRooms = new ConcurrentHashMap<>();
+    private final Map<UUID, UUID> fallbackHomes = new ConcurrentHashMap<>();
+    private final Map<UUID, BlockPos> fallbackBeds = new ConcurrentHashMap<>();
+    private final Map<UUID, UUID> fallbackWorkplaces = new ConcurrentHashMap<>();
+
+    private Map<UUID, RoomInstance> rooms() {
+        return BuildingSavedData.getCurrent().map(d -> d.roomsById).orElse(fallbackRooms);
+    }
+
+    private Map<UUID, UUID> homeClaims() {
+        return BuildingSavedData.getCurrent().map(d -> d.homeClaims).orElse(fallbackHomes);
+    }
+
+    private Map<UUID, BlockPos> bedPositions() {
+        return BuildingSavedData.getCurrent().map(d -> d.bedPositions).orElse(fallbackBeds);
+    }
+
+    private Map<UUID, UUID> workplaceClaims() {
+        return BuildingSavedData.getCurrent().map(d -> d.workplaceClaims).orElse(fallbackWorkplaces);
+    }
+
+    private void markDirty() {
+        BuildingSavedData.getCurrent().ifPresent(BuildingSavedData::markUpdated);
+    }
 
     public void registerOrUpdate(RoomInstance room) {
-        roomsByVillage
-                .computeIfAbsent(room.villageId(), k -> new ConcurrentHashMap<>())
-                .put(room.roomId(), room);
-        roomsById.put(room.roomId(), room);
+        rooms().put(room.roomId(), room);
         if (!room.valid()) {
             dropClaimsForRoom(room.roomId());
         }
+        markDirty();
     }
 
     public void remove(UUID villageId, UUID roomId) {
-        Map<UUID, RoomInstance> map = roomsByVillage.get(villageId);
-        if (map != null) {
-            map.remove(roomId);
-        }
-        roomsById.remove(roomId);
+        rooms().remove(roomId);
         dropClaimsForRoom(roomId);
+        markDirty();
     }
 
     private void dropClaimsForRoom(UUID roomId) {
-        homeClaims.entrySet().removeIf(e -> {
+        Map<UUID, UUID> homes = homeClaims();
+        Map<UUID, BlockPos> beds = bedPositions();
+        homes.entrySet().removeIf(e -> {
             if (e.getValue().equals(roomId)) {
-                bedPositions.remove(e.getKey());
+                beds.remove(e.getKey());
                 return true;
             }
             return false;
         });
-        workplaceClaims.entrySet().removeIf(e -> e.getValue().equals(roomId));
+        workplaceClaims().entrySet().removeIf(e -> e.getValue().equals(roomId));
     }
 
     @Override
     public List<RoomInstance> getRooms(UUID villageId, RoomType type) {
-        Map<UUID, RoomInstance> map = roomsByVillage.get(villageId);
-        if (map == null || map.isEmpty()) {
-            return Collections.emptyList();
-        }
         List<RoomInstance> result = new ArrayList<>();
-        for (RoomInstance room : map.values()) {
-            if (room.valid() && room.type() == type) {
+        for (RoomInstance room : rooms().values()) {
+            if (room.valid() && room.villageId().equals(villageId) && room.type() == type) {
                 result.add(room);
             }
         }
@@ -77,8 +98,9 @@ public class BuildingRegistryImpl implements IBuildingRegistry {
         if (targetType.isEmpty()) {
             return Optional.empty();
         }
+        Map<UUID, UUID> works = workplaceClaims();
         for (RoomInstance room : getRooms(villageId, targetType.get())) {
-            if (countOccupants(workplaceClaims, room.roomId()) < room.capacity()) {
+            if (countOccupants(works, room.roomId()) < room.capacity()) {
                 return Optional.of(room);
             }
         }
@@ -102,18 +124,13 @@ public class BuildingRegistryImpl implements IBuildingRegistry {
 
     @Override
     public Optional<BlockPos> claimBed(UUID villageId, UUID villagerId) {
-        if (homeClaims.containsKey(villagerId)) {
-            return Optional.ofNullable(bedPositions.get(villagerId));
+        Map<UUID, UUID> homes = homeClaims();
+        if (homes.containsKey(villagerId)) {
+            return Optional.ofNullable(bedPositions().get(villagerId));
         }
-        Set<RoomType> houseTypes = Set.of(
-                RoomType.HOUSE_TIER_1, RoomType.HOUSE_TIER_2, RoomType.HOUSE_TIER_3, RoomType.MANOR);
-        Map<UUID, RoomInstance> map = roomsByVillage.get(villageId);
-        if (map == null) {
-            return Optional.empty();
-        }
-        for (RoomInstance room : map.values()) {
-            if (room.valid() && houseTypes.contains(room.type())
-                    && countOccupants(homeClaims, room.roomId()) < room.capacity()) {
+        for (RoomInstance room : rooms().values()) {
+            if (room.valid() && room.villageId().equals(villageId) && HOUSE_TYPES.contains(room.type())
+                    && countOccupants(homes, room.roomId()) < room.capacity()) {
                 return claimBedInRoom(villageId, villagerId, room.roomId());
             }
         }
@@ -122,17 +139,41 @@ public class BuildingRegistryImpl implements IBuildingRegistry {
 
     @Override
     public Optional<BlockPos> claimBedInRoom(UUID villageId, UUID villagerId, UUID roomId) {
-        RoomInstance room = roomsById.get(roomId);
+        RoomInstance room = rooms().get(roomId);
         if (room == null || !room.valid() || !room.villageId().equals(villageId)) {
             return Optional.empty();
         }
-        if (countOccupants(homeClaims, roomId) >= room.capacity() && !roomId.equals(homeClaims.get(villagerId))) {
+        Map<UUID, UUID> homes = homeClaims();
+        if (countOccupants(homes, roomId) >= room.capacity() && !roomId.equals(homes.get(villagerId))) {
             return Optional.empty();
         }
-        homeClaims.put(villagerId, roomId);
-        BlockPos pos = room.signPos();
-        bedPositions.put(villagerId, pos);
-        return Optional.of(pos);
+        BlockPos bedPos = findUnclaimedBedInRoom(room, villagerId).orElse(room.signPos());
+        homes.put(villagerId, roomId);
+        bedPositions().put(villagerId, bedPos);
+        markDirty();
+        return Optional.of(bedPos);
+    }
+
+    private Optional<BlockPos> findUnclaimedBedInRoom(RoomInstance room, UUID villagerId) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) {
+            return Optional.empty();
+        }
+        ServerLevel level = server.overworld();
+        Set<BlockPos> claimed = new HashSet<>(bedPositions().values());
+        claimed.remove(bedPositions().get(villagerId));
+
+        BlockPos min = room.minCorner();
+        BlockPos max = room.maxCorner();
+        for (BlockPos p : BlockPos.betweenClosed(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ())) {
+            BlockState state = level.getBlockState(p);
+            if (state.is(BlockTags.BEDS)
+                    && (!state.hasProperty(BedBlock.PART) || state.getValue(BedBlock.PART) == BedPart.HEAD)
+                    && !claimed.contains(p)) {
+                return Optional.of(p.immutable());
+            }
+        }
+        return Optional.empty();
     }
 
     @Override
@@ -142,27 +183,29 @@ public class BuildingRegistryImpl implements IBuildingRegistry {
             return Optional.empty();
         }
         RoomInstance room = available.get();
-        workplaceClaims.put(villagerId, room.roomId());
+        workplaceClaims().put(villagerId, room.roomId());
+        markDirty();
         return Optional.of(room);
     }
 
     @Override
     public void releaseClaims(UUID villagerId) {
-        homeClaims.remove(villagerId);
-        bedPositions.remove(villagerId);
-        workplaceClaims.remove(villagerId);
+        homeClaims().remove(villagerId);
+        bedPositions().remove(villagerId);
+        workplaceClaims().remove(villagerId);
+        markDirty();
     }
 
     @Override
     public Optional<RoomInstance> getHome(UUID villagerId) {
-        UUID roomId = homeClaims.get(villagerId);
-        return roomId == null ? Optional.empty() : Optional.ofNullable(roomsById.get(roomId));
+        UUID roomId = homeClaims().get(villagerId);
+        return roomId == null ? Optional.empty() : Optional.ofNullable(rooms().get(roomId));
     }
 
     @Override
     public Optional<RoomInstance> getWorkplace(UUID villagerId) {
-        UUID roomId = workplaceClaims.get(villagerId);
-        return roomId == null ? Optional.empty() : Optional.ofNullable(roomsById.get(roomId));
+        UUID roomId = workplaceClaims().get(villagerId);
+        return roomId == null ? Optional.empty() : Optional.ofNullable(rooms().get(roomId));
     }
 
     private static long countOccupants(Map<UUID, UUID> claims, UUID roomId) {
