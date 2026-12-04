@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "minimum_days": 6,
+  "maximum_days": 12,
+  "incident_chance": 0.35,
+  "fire_chance": 0.5,
+  "illness_ticks": 24000,
+  "illness_mood": 18,
+  "illness_slow": 0.18
+}
