@@ -3,25 +3,28 @@ package com.hearthandcrown.client;
 import com.hearthandcrown.building.BlueprintManager;
 import com.hearthandcrown.core.HearthAndCrownMod;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * RTS Command Mode: smooth transition to a top-down planning camera for selecting villagers/buildings,
- * assigning jobs/homes/patrols, and stamping blueprints.
+ * RTS Command Mode: detached overhead camera with free cursor, cursor raycasting,
+ * WASD panning, scroll zoom, and clean first-person restoration on exit.
  */
 @EventBusSubscriber(modid = HearthAndCrownMod.MOD_ID, value = Dist.CLIENT)
 public final class RtsCommandMode {
@@ -44,7 +47,10 @@ public final class RtsCommandMode {
     private static boolean active = false;
     private static float transitionProgress = 0.0f;
     private static float zoomHeight = 26.0f;
+    private static double panX = 0.0;
+    private static double panZ = 0.0;
     private static int toolbarIndex = -1;
+    private static CameraType savedCameraType = null;
 
     private RtsCommandMode() {
     }
@@ -53,24 +59,66 @@ public final class RtsCommandMode {
         return active;
     }
 
+    public static float getTransitionProgress() {
+        return transitionProgress;
+    }
+
     public static float getZoomHeight() {
         return zoomHeight;
     }
 
+    public static Vec3 computeCameraPosition(Entity entity, float partialTick) {
+        double ex = Mth.lerp(partialTick, entity.xo, entity.getX());
+        double ey = Mth.lerp(partialTick, entity.yo, entity.getY());
+        double ez = Mth.lerp(partialTick, entity.zo, entity.getZ());
+        return new Vec3(ex + panX, ey + zoomHeight, ez + panZ - zoomHeight * 0.45);
+    }
+
     public static void toggle() {
-        active = !active;
-        if (!active) {
-            BlueprintGhostRenderer.setActiveBlueprint(null);
-            RtsSelectionState.clear();
-            toolbarIndex = -1;
+        if (active) {
+            exit();
+        } else {
+            enter();
         }
+    }
+
+    public static void enter() {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || active) {
+            return;
+        }
+        active = true;
+        panX = 0.0;
+        panZ = 0.0;
+        savedCameraType = mc.options.getCameraType();
+        if (savedCameraType == CameraType.FIRST_PERSON) {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+        mc.mouseHandler.releaseMouse();
+        mc.player.displayClientMessage(Component.translatable("message.hearthandcrown.rts.enabled"), true);
+    }
+
+    public static void exit() {
+        if (!active) {
+            return;
+        }
+        active = false;
+        panX = 0.0;
+        panZ = 0.0;
+        toolbarIndex = -1;
+        BlueprintGhostRenderer.setActiveBlueprint(null);
+        RtsSelectionState.clear();
+
+        Minecraft mc = Minecraft.getInstance();
+        if (savedCameraType != null) {
+            mc.options.setCameraType(savedCameraType);
+            savedCameraType = null;
+        }
+        if (mc.screen == null) {
+            mc.mouseHandler.grabMouse();
+        }
         if (mc.player != null) {
-            mc.player.displayClientMessage(
-                    Component.translatable(active
-                            ? "message.hearthandcrown.rts.enabled"
-                            : "message.hearthandcrown.rts.disabled"),
-                    true);
+            mc.player.displayClientMessage(Component.translatable("message.hearthandcrown.rts.disabled"), true);
         }
     }
 
@@ -90,8 +138,10 @@ public final class RtsCommandMode {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) {
-            active = false;
+        if (mc.player == null || mc.player.isDeadOrDying()) {
+            if (active) {
+                exit();
+            }
             transitionProgress = 0.0f;
             return;
         }
@@ -100,11 +150,50 @@ public final class RtsCommandMode {
         }
         while (OPEN_LEDGER_KEY.consumeClick()) {
             if (mc.screen == null) {
+                if (active) {
+                    exit();
+                }
                 mc.setScreen(new TownLedgerScreen());
             }
         }
+        if (active && mc.screen == null) {
+            if (mc.mouseHandler.isMouseGrabbed()) {
+                mc.mouseHandler.releaseMouse();
+            }
+            double panSpeed = 0.65 * (zoomHeight / 26.0);
+            if (mc.options.keyUp.isDown()) {
+                panZ += panSpeed;
+            }
+            if (mc.options.keyDown.isDown()) {
+                panZ -= panSpeed;
+            }
+            if (mc.options.keyLeft.isDown()) {
+                panX += panSpeed;
+            }
+            if (mc.options.keyRight.isDown()) {
+                panX -= panSpeed;
+            }
+        }
         float target = active ? 1.0f : 0.0f;
-        transitionProgress = Mth.lerp(0.18f, transitionProgress, target);
+        transitionProgress = Mth.lerp(0.22f, transitionProgress, target);
+    }
+
+    @SubscribeEvent
+    public static void onKeyInput(InputEvent.Key event) {
+        if (!active || event.getAction() != GLFW.GLFW_PRESS || Minecraft.getInstance().screen != null) {
+            return;
+        }
+        if (event.getKey() == GLFW.GLFW_KEY_ESCAPE) {
+            exit();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
+        if (active) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+        }
     }
 
     @SubscribeEvent
@@ -125,8 +214,7 @@ public final class RtsCommandMode {
         if (!active || event.getAction() != GLFW.GLFW_PRESS || Minecraft.getInstance().screen != null) {
             return;
         }
-        Minecraft mc = Minecraft.getInstance();
-        HitResult hit = mc.hitResult;
+        HitResult hit = RtsRaycast.raycastCursor(128.0);
         if (hit == null) {
             return;
         }
@@ -144,12 +232,9 @@ public final class RtsCommandMode {
     }
 
     @SubscribeEvent
-    public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
-        if (transitionProgress <= 0.01f) {
-            return;
-        }
-        float blendedPitch = Mth.lerp(transitionProgress, event.getPitch(), 62.0f);
-        event.setPitch(blendedPitch);
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        exit();
+        transitionProgress = 0.0f;
     }
 
     @EventBusSubscriber(modid = HearthAndCrownMod.MOD_ID, value = Dist.CLIENT)
