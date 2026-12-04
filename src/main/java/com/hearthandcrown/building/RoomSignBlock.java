@@ -127,6 +127,16 @@ public class RoomSignBlock extends Block implements EntityBlock {
                             Component.translatable("message.hearthandcrown.sign.missing_item", req),
                             false);
                 }
+                RoomScanner.suggestRoomType(serverLevel, pos).ifPresent(suggestion -> {
+                    if (suggestion.suggestedType() != roomType) {
+                        String hint = suggestion.missingBlocks().isEmpty()
+                                ? "all required blocks present (Shift+RMB sign to cycle)."
+                                : "add " + String.join(", ", suggestion.missingBlocks()) + " to finish it.";
+                        player.displayClientMessage(
+                                Component.literal("This looks like a " + suggestion.suggestedType().name() + ": " + hint),
+                                false);
+                    }
+                });
             }
         }
         return InteractionResult.CONSUME;
