@@ -92,6 +92,17 @@ public class BuildingRegistryImpl implements IBuildingRegistry {
         return result;
     }
 
+    /** Returns all registered rooms for a village, including invalid ones, for RTS outline display. */
+    public List<RoomInstance> getAllRooms(UUID villageId) {
+        List<RoomInstance> result = new ArrayList<>();
+        for (RoomInstance room : rooms().values()) {
+            if (room.villageId().equals(villageId)) {
+                result.add(room);
+            }
+        }
+        return result;
+    }
+
     @Override
     public Optional<RoomInstance> findAvailableWorkplace(UUID villageId, ProfessionType job) {
         Optional<RoomType> targetType = job.workplace();

@@ -22,6 +22,7 @@ public final class ClientVillageSnapshot {
     private static int treasuryEmeralds = 0;
     private static String activeAlert = "";
     private static List<VillageSnapshotPayload.VillagerSummary> roster = List.of();
+    private static List<VillageSnapshotPayload.RoomSummary> rooms = List.of();
 
     private ClientVillageSnapshot() {
     }
@@ -41,6 +42,7 @@ public final class ClientVillageSnapshot {
         treasuryEmeralds = payload.treasuryEmeralds();
         activeAlert = payload.activeAlert() == null ? "" : payload.activeAlert();
         roster = payload.roster() == null ? List.of() : payload.roster();
+        rooms = payload.rooms() == null ? List.of() : payload.rooms();
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui != null) {
@@ -105,5 +107,9 @@ public final class ClientVillageSnapshot {
 
     public static List<VillageSnapshotPayload.VillagerSummary> getRoster() {
         return roster;
+    }
+
+    public static List<VillageSnapshotPayload.RoomSummary> getRooms() {
+        return rooms;
     }
 }
