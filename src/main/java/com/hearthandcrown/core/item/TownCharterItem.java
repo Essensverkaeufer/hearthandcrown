@@ -4,6 +4,7 @@ import com.hearthandcrown.api.HearthMilestones;
 import com.hearthandcrown.api.event.VillageFoundedEvent;
 import com.hearthandcrown.api.model.VillageData;
 import com.hearthandcrown.core.net.VillageNetwork;
+import com.hearthandcrown.core.village.VillageNameGenerator;
 import com.hearthandcrown.core.village.VillageSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -80,7 +81,7 @@ public class TownCharterItem extends Item {
 
     public static VillageData foundVillage(VillageSavedData savedData, ServerLevel serverLevel,
                                            BlockPos centerPos, Player founder) {
-        String defaultName = founder.getName().getString() + "'s Settlement";
+        String defaultName = VillageNameGenerator.generate(serverLevel.getRandom());
         VillageData created = savedData.createVillage(defaultName, centerPos, founder.getUUID());
         NeoForge.EVENT_BUS.post(new VillageFoundedEvent(created.villageId(), serverLevel, centerPos, founder));
         serverLevel.playSound(null, centerPos, SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 0.9f, 1.0f);
