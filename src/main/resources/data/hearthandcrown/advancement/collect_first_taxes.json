@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:open_ledger",
+  "display": {
+    "icon": {
+      "id": "minecraft:emerald"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.collect_first_taxes.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.collect_first_taxes.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "collect_first_taxes": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "collect_first_taxes"
+      }
+    }
+  }
+}

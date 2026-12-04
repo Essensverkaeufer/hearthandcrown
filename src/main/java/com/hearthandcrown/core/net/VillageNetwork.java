@@ -59,6 +59,7 @@ public final class VillageNetwork {
 
     private static void onRequest(RequestVillageSnapshotPayload payload, IPayloadContext ctx) {
         if (ctx.player() instanceof ServerPlayer player) {
+            com.hearthandcrown.api.HearthMilestones.award(player, "open_ledger");
             sendSnapshot(player);
         }
     }
@@ -124,6 +125,9 @@ public final class VillageNetwork {
         List<VillageSnapshotPayload.RoomSummary> roomList = collectRoomSummaries(village.villageId());
         var econ = VillageSnapshotPayload.EconomySummary.from(
                 HearthServices.economyOrStub().getVillageEconomy(level, village.villageId()));
+        if (econ.lastTaxIncome() > 0) {
+            com.hearthandcrown.api.HearthMilestones.award(player, "collect_first_taxes");
+        }
         player.connection.send(new VillageSnapshotPayload(
                 true,
                 village.villageId(),
