@@ -1,6 +1,7 @@
 package com.hearthandcrown.core.village;
 
 import com.hearthandcrown.api.model.VillageData;
+import com.hearthandcrown.core.SavedDataMigration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -30,6 +31,7 @@ public class VillageSavedData extends SavedData {
     private static final String DATA_NAME = "hearthandcrown_villages";
 
     public static final int DEFAULT_RADIUS = 128;
+    public static final int DATA_VERSION = 1;
     public static final long JOIN_REQUEST_TTL_TICKS = 24000L;
 
     public record JoinRequest(UUID playerId, String playerName, long expiresAtTick) {
@@ -252,6 +254,7 @@ public class VillageSavedData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        SavedDataMigration.writeVersion(tag, DATA_VERSION);
         ListTag list = new ListTag();
         for (MutableVillage v : villages.values()) {
             CompoundTag vt = new CompoundTag();
@@ -291,7 +294,18 @@ public class VillageSavedData extends SavedData {
         return tag;
     }
 
+    private static void migrateV0ToV1(CompoundTag tag) {
+        ListTag list = tag.getList("Villages", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag vt = list.getCompound(i);
+            if (!vt.contains("Radius")) {
+                vt.putInt("Radius", DEFAULT_RADIUS);
+            }
+        }
+    }
+
     private static VillageSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+        SavedDataMigration.migrate(tag, DATA_VERSION, Map.of(0, VillageSavedData::migrateV0ToV1));
         VillageSavedData data = new VillageSavedData();
         ListTag list = tag.getList("Villages", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {

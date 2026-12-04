@@ -2,6 +2,7 @@ package com.hearthandcrown.building;
 
 import com.hearthandcrown.api.model.RoomInstance;
 import com.hearthandcrown.api.model.RoomType;
+import com.hearthandcrown.core.SavedDataMigration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -61,6 +62,7 @@ public class BuildingSavedData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        SavedDataMigration.writeVersion(tag, 1);
         ListTag roomsTag = new ListTag();
         for (RoomInstance r : roomsById.values()) {
             CompoundTag rt = new CompoundTag();
@@ -102,6 +104,7 @@ public class BuildingSavedData extends SavedData {
     }
 
     private static BuildingSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+        SavedDataMigration.migrate(tag, 1, Map.of());
         BuildingSavedData data = new BuildingSavedData();
         ListTag roomsTag = tag.getList("Rooms", Tag.TAG_COMPOUND);
         for (int i = 0; i < roomsTag.size(); i++) {
@@ -135,5 +138,9 @@ public class BuildingSavedData extends SavedData {
             data.workplaceClaims.put(wt.getUUID("VillagerId"), wt.getUUID("RoomId"));
         }
         return data;
+    }
+
+    public static BuildingSavedData fromNbt(CompoundTag tag, HolderLookup.Provider registries) {
+        return load(tag, registries);
     }
 }
