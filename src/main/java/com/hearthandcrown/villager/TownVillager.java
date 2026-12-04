@@ -91,6 +91,8 @@ public class TownVillager extends AbstractVillager {
     private long thoughtOverrideUntil;
     private int lastCommuteSeconds = -1;
     @Nullable
+    private net.minecraft.world.item.trading.MerchantOffers marketOffers;
+    @Nullable
     private UUID talkPartner;
     private long talkUntil;
     private static final int TALK_TICKS = 200;
@@ -149,6 +151,7 @@ public class TownVillager extends AbstractVillager {
 
     @Override
     protected void customServerAiStep() {
+        checkTradingPlayer();
         super.customServerAiStep();
         if (!profileReady) {
             ensureProfile();
@@ -317,6 +320,7 @@ public class TownVillager extends AbstractVillager {
 
     @Nullable
     public Player getTalkPartner() {
+        if (getTradingPlayer() != null) return getTradingPlayer();
         if (talkPartner == null) return null;
         Player p = level().getPlayerByUUID(talkPartner);
         if (p == null || level().getGameTime() > talkUntil || distanceToSqr(p) > 8 * 8) {
@@ -358,6 +362,56 @@ public class TownVillager extends AbstractVillager {
 
     @Override
     protected void updateTrades() {
+    }
+
+    // --- market trading (#108) -------------------------------------------------------------
+
+    /**
+     * Opens the vanilla trading screen with the village market's offers for this merchant
+     * ({@code IEconomyService.getMarketOffers}). Returns false if there is nothing to sell.
+     */
+    public boolean openMarket(net.minecraft.server.level.ServerPlayer player) {
+        if (!(level() instanceof ServerLevel serverLevel) || isTrading() || isBaby()) return false;
+        if (profile().map(p -> p.getProfession() != ProfessionType.MERCHANT).orElse(true)) return false;
+        UUID village = profile().map(VillagerProfile::getVillageId).orElse(null);
+        if (village == null) return false;
+        var offers = HearthServices.economyOrStub().getMarketOffers(serverLevel, village, getUUID(), player);
+        if (offers.isEmpty()) return false;
+        marketOffers = offers;
+        setTradingPlayer(player);
+        openTradingScreen(player, getDisplayName(), 1);
+        return true;
+    }
+
+    @Override
+    public net.minecraft.world.item.trading.MerchantOffers getOffers() {
+        return marketOffers != null ? marketOffers : super.getOffers();
+    }
+
+    @Override
+    public void setTradingPlayer(@Nullable Player player) {
+        super.setTradingPlayer(player);
+        if (player == null) marketOffers = null;
+    }
+
+    @Override
+    public void notifyTrade(MerchantOffer offer) {
+        super.notifyTrade(offer);
+        if (level() instanceof ServerLevel serverLevel && getTradingPlayer() != null && marketOffers != null) {
+            UUID village = profile().map(VillagerProfile::getVillageId).orElse(null);
+            if (village != null) {
+                HearthServices.economyOrStub().onMarketTrade(serverLevel, village, getUUID(), getTradingPlayer(), offer);
+            }
+        }
+    }
+
+    /** Ends trading when the customer walks off, dies or the villager is hurt (vanilla villagers do the same). */
+    public void checkTradingPlayer() {
+        Player customer = getTradingPlayer();
+        if (customer != null && (!customer.isAlive() || distanceToSqr(customer) > 8 * 8)) {
+            if (customer instanceof net.minecraft.server.level.ServerPlayer sp) sp.closeContainer();
+            setTradingPlayer(null);
+        }
     }
 
     @Nullable

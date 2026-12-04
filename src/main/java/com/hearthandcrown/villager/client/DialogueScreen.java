@@ -97,8 +97,15 @@ public final class DialogueScreen extends Screen {
         }
 
         y += BTN_H + 6;
-        addRenderableWidget(Button.builder(tr("button.goodbye"), b -> onClose())
-                .bounds(left + (W - 100) / 2, y, 100, BTN_H).build());
+        if (data.canTrade()) {
+            addRenderableWidget(Button.builder(tr("button.trade"), b -> send(DialogueAction.Kind.TRADE, 0))
+                    .bounds(c1, y, BTN_W, BTN_H).build());
+            addRenderableWidget(Button.builder(tr("button.goodbye"), b -> onClose())
+                    .bounds(c2, y, BTN_W, BTN_H).build());
+        } else {
+            addRenderableWidget(Button.builder(tr("button.goodbye"), b -> onClose())
+                    .bounds(left + (W - 100) / 2, y, 100, BTN_H).build());
+        }
     }
 
     private void initJobs() {

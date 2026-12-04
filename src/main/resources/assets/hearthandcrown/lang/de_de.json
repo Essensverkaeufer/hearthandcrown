@@ -166,5 +166,7 @@
   "advancement.hearthandcrown.trade_caravan_arrived.title": "Offene Straßen",
   "advancement.hearthandcrown.trade_caravan_arrived.desc": "Empfange eine Handelskarawane aus einem Nachbardorf.",
   "message.hearthandcrown.border.entering": "Du betrittst %s",
-  "message.hearthandcrown.border.leaving": "Du verlässt %s"
+  "message.hearthandcrown.border.leaving": "Du verlässt %s",
+  "screen.hearthandcrown.dialogue.button.trade": "Handeln",
+  "dialogue.hearthandcrown.trade.closed": "Mein Stand ist heute leer. Komm morgen wieder!"
 }

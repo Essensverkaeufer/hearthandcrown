@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public record DialogueSnapshot(int entityId, String name, int profession, int tier, int mood, int bond,
                                String bondTier, Component line, int order, boolean canCommand,
-                               boolean canAssign, boolean chattedToday, boolean giftedToday,
+                               boolean canAssign, boolean canTrade, boolean chattedToday, boolean giftedToday,
                                QuestState questState, Component questText) implements CustomPacketPayload {
 
     /** What the quest row of the screen offers. */
@@ -46,6 +46,7 @@ public record DialogueSnapshot(int entityId, String name, int profession, int ti
         buf.writeVarInt(order);
         buf.writeBoolean(canCommand);
         buf.writeBoolean(canAssign);
+        buf.writeBoolean(canTrade);
         buf.writeBoolean(chattedToday);
         buf.writeBoolean(giftedToday);
         buf.writeEnum(questState);
@@ -56,7 +57,7 @@ public record DialogueSnapshot(int entityId, String name, int profession, int ti
         return new DialogueSnapshot(buf.readVarInt(), buf.readUtf(128), buf.readVarInt(), buf.readVarInt(),
                 buf.readVarInt(), buf.readVarInt(), buf.readUtf(32),
                 ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readBoolean(),
-                buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readEnum(QuestState.class),
+                buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readEnum(QuestState.class),
                 ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf));
     }
 
