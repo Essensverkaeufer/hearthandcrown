@@ -1,0 +1,8 @@
+{
+  "station": "sawmill",
+  "ingredients": [
+    {"tag": "minecraft:oak_logs", "count": 1}
+  ],
+  "result": { "id": "hearthandcrown:oak_beam", "count": 2 },
+  "work_ticks": 120
+}

@@ -1,0 +1,9 @@
+{
+  "station": "apothecary",
+  "ingredients": [
+    {"item": "minecraft:dandelion", "count": 1},
+    {"item": "minecraft:glass_bottle", "count": 1}
+  ],
+  "result": { "id": "hearthandcrown:herbal_remedy", "count": 1 },
+  "work_ticks": 160
+}

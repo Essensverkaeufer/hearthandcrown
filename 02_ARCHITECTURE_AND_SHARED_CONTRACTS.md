@@ -32,6 +32,12 @@ To let **Antigravity (Gemini)**, **Claude**, and **GPT** work in parallel withou
 - `List<RoomInstance> getRooms(UUID villageId, RoomType type)`
 - `Optional<RoomInstance> findAvailableWorkplace(UUID villageId, ProfessionType job)`
 - `Optional<BlockPos> findNearestWarehouse(UUID villageId, BlockPos from)`
+- `Optional<BlockPos> claimBed(UUID villageId, UUID villagerId)` / `claimBedInRoom(UUID villageId, UUID villagerId, UUID roomId)`
+- `Optional<RoomInstance> claimWorkplace(UUID villageId, UUID villagerId, ProfessionType job)`
+- `void releaseClaims(UUID villagerId)`
+- `Optional<RoomInstance> getHome(UUID villagerId)` / `getWorkplace(UUID villagerId)`
+- `RoomInstance` includes `int capacity`; `ProfessionType.workplace()` maps professions to `RoomType`; `RoomType.isOutdoor()` marks outdoor zones (`FARM`, `LUMBER_CAMP`, `MINE`, `GUARD_POST`).
+- `Trait` enum contains 18 traits (`EARLY_BIRD`, `NIGHT_OWL`, `WORKAHOLIC`, `LAZY`, `BRAVE`, `SHY`, `ROMANTIC`, `THRIFTY`, `GLUTTON`, `PERFECTIONIST`, `CHEERFUL`, `GRUMPY`, `CHARMING`, `HOTHEADED`, `LOYAL`, `CURIOUS`, `NATURE_LOVER`, `HOMEBODY`).
 
 ### C. `IVillagerProfile` (Provided by `villager/`, consumed by `economy/` & `client/`)
 - `UUID getVillagerId()`

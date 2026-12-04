@@ -1,0 +1,11 @@
+{
+  "min_floor_area": 12,
+  "max_floor_area": 96,
+  "tier_score": 2,
+  "capacity": 2,
+  "required_blocks": [
+    { "block": "minecraft:blast_furnace", "count": 1, "label": "Blast Furnace" },
+    { "tag": "minecraft:anvil", "count": 1, "label": "Anvil" },
+    { "block": "minecraft:grindstone", "count": 1, "label": "Grindstone" }
+  ]
+}

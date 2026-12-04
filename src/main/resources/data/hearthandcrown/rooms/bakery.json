@@ -1,0 +1,11 @@
+{
+  "min_floor_area": 12,
+  "max_floor_area": 96,
+  "tier_score": 2,
+  "capacity": 2,
+  "required_blocks": [
+    { "block": "minecraft:furnace", "count": 1, "label": "Furnace" },
+    { "block": "minecraft:crafting_table", "count": 1, "label": "Crafting Table" },
+    { "block": "minecraft:barrel", "count": 1, "label": "Barrel" }
+  ]
+}

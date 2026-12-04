@@ -25,6 +25,8 @@ import java.util.UUID;
 public class VillageSavedData extends SavedData {
     private static final String DATA_NAME = "hearthandcrown_villages";
 
+    public static final int DEFAULT_RADIUS = 128;
+
     private final Map<UUID, MutableVillage> villages = new HashMap<>();
 
     public static VillageSavedData get(ServerLevel level) {
@@ -39,10 +41,36 @@ public class VillageSavedData extends SavedData {
         UUID id = UUID.randomUUID();
         Set<UUID> members = new HashSet<>();
         members.add(founderId);
-        MutableVillage village = new MutableVillage(id, name, centerPos.immutable(), members, 0, 0);
+        MutableVillage village = new MutableVillage(id, name, centerPos.immutable(), DEFAULT_RADIUS, members, 0, 0);
         villages.put(id, village);
         setDirty();
         return village.toSnapshot();
+    }
+
+    public int getRadius(UUID villageId) {
+        MutableVillage v = villages.get(villageId);
+        return v == null ? DEFAULT_RADIUS : v.radius;
+    }
+
+    public void setRadius(UUID villageId, int radius) {
+        MutableVillage v = villages.get(villageId);
+        if (v != null && v.radius != radius) {
+            v.radius = Math.max(32, radius);
+            setDirty();
+        }
+    }
+
+    public boolean depositEmeralds(UUID villageId, int amount) {
+        if (amount <= 0) {
+            return false;
+        }
+        MutableVillage v = villages.get(villageId);
+        if (v == null) {
+            return false;
+        }
+        v.treasuryEmeralds += amount;
+        setDirty();
+        return true;
     }
 
     public Optional<VillageData> getVillage(UUID villageId) {
@@ -88,6 +116,7 @@ public class VillageSavedData extends SavedData {
             vt.putUUID("Id", v.villageId);
             vt.putString("Name", v.name);
             vt.put("Center", NbtUtils.writeBlockPos(v.centerPos));
+            vt.putInt("Radius", v.radius);
             vt.putInt("Treasury", v.treasuryEmeralds);
             vt.putInt("Prestige", v.prestige);
 
@@ -110,6 +139,7 @@ public class VillageSavedData extends SavedData {
             UUID id = vt.getUUID("Id");
             String name = vt.getString("Name");
             BlockPos center = NbtUtils.readBlockPos(vt, "Center").orElse(BlockPos.ZERO);
+            int radius = vt.contains("Radius") ? vt.getInt("Radius") : DEFAULT_RADIUS;
             int treasury = vt.getInt("Treasury");
             int prestige = vt.getInt("Prestige");
 
@@ -118,7 +148,7 @@ public class VillageSavedData extends SavedData {
             for (int j = 0; j < membersTag.size(); j++) {
                 members.add(UUID.fromString(membersTag.getString(j)));
             }
-            data.villages.put(id, new MutableVillage(id, name, center, members, treasury, prestige));
+            data.villages.put(id, new MutableVillage(id, name, center, radius, members, treasury, prestige));
         }
         return data;
     }
@@ -127,15 +157,17 @@ public class VillageSavedData extends SavedData {
         final UUID villageId;
         String name;
         BlockPos centerPos;
+        int radius;
         final Set<UUID> memberPlayerIds;
         int treasuryEmeralds;
         int prestige;
 
-        MutableVillage(UUID villageId, String name, BlockPos centerPos, Set<UUID> memberPlayerIds,
+        MutableVillage(UUID villageId, String name, BlockPos centerPos, int radius, Set<UUID> memberPlayerIds,
                        int treasuryEmeralds, int prestige) {
             this.villageId = villageId;
             this.name = name;
             this.centerPos = centerPos;
+            this.radius = radius;
             this.memberPlayerIds = memberPlayerIds;
             this.treasuryEmeralds = treasuryEmeralds;
             this.prestige = prestige;
