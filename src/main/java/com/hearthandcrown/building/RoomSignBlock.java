@@ -3,6 +3,7 @@ package com.hearthandcrown.building;
 import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.model.RoomType;
 import com.hearthandcrown.api.model.VillageData;
+import com.hearthandcrown.core.HearthAndCrownMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -89,24 +90,43 @@ public class RoomSignBlock extends Block implements EntityBlock {
             return InteractionResult.SUCCESS;
         }
 
+        if (player.isShiftKeyDown()) {
+            RoomType[] types = RoomType.values();
+            RoomType nextType = types[(roomType.ordinal() + 1) % types.length];
+            BlockState nextState = HearthAndCrownMod.ROOM_SIGNS.get(nextType).get().defaultBlockState()
+                    .setValue(FACING, state.getValue(FACING));
+            level.setBlock(pos, nextState, 3);
+            player.displayClientMessage(
+                    Component.translatable("message.hearthandcrown.sign.cycled", nextType.name()), true);
+            return InteractionResult.CONSUME;
+        }
+
         Optional<VillageData> villageOpt = HearthServices.villages()
                 .flatMap(vs -> vs.getNearestVillage(serverLevel, pos, 256));
         if (villageOpt.isEmpty()) {
-            player.displayClientMessage(Component.literal("No founded village within 256 blocks. Use a Town Charter first!"), false);
+            player.displayClientMessage(
+                    Component.translatable("message.hearthandcrown.sign.no_village"), false);
             return InteractionResult.CONSUME;
         }
 
         if (level.getBlockEntity(pos) instanceof RoomSignBlockEntity signBe) {
             RoomScanner.ScanResult result = signBe.validateRoom(serverLevel, villageOpt.get().villageId());
+            signBe.triggerOutline();
             RoomScanner.spawnOutlineParticles(serverLevel, result.instance(), result.isValid());
             if (result.isValid()) {
                 player.displayClientMessage(
-                        Component.literal("[" + roomType.name() + "] Room Valid! (Tier " + result.instance().tierScore() + ")"),
+                        Component.translatable("message.hearthandcrown.sign.valid",
+                                roomType.name(), result.instance().tierScore()),
                         false);
             } else {
                 player.displayClientMessage(
-                        Component.literal("[" + roomType.name() + "] Incomplete: " + String.join(", ", result.missingRequirements())),
+                        Component.translatable("message.hearthandcrown.sign.invalid_header", roomType.name()),
                         false);
+                for (String req : result.missingRequirements()) {
+                    player.displayClientMessage(
+                            Component.translatable("message.hearthandcrown.sign.missing_item", req),
+                            false);
+                }
             }
         }
         return InteractionResult.CONSUME;
