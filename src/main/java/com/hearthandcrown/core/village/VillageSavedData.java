@@ -41,10 +41,54 @@ public class VillageSavedData extends SavedData {
         UUID id = UUID.randomUUID();
         Set<UUID> members = new HashSet<>();
         members.add(founderId);
-        MutableVillage village = new MutableVillage(id, name, centerPos.immutable(), DEFAULT_RADIUS, members, 0, 0);
+        MutableVillage village = new MutableVillage(id, founderId, name, centerPos.immutable(), DEFAULT_RADIUS, members, 0, 0);
         villages.put(id, village);
         setDirty();
         return village.toSnapshot();
+    }
+
+    public boolean isOwner(UUID villageId, UUID playerId) {
+        MutableVillage v = villages.get(villageId);
+        return v != null && playerId.equals(v.ownerId);
+    }
+
+    public boolean renameVillage(UUID villageId, String newName) {
+        if (newName == null || newName.isBlank()) {
+            return false;
+        }
+        MutableVillage v = villages.get(villageId);
+        if (v == null) {
+            return false;
+        }
+        v.name = newName.trim().substring(0, Math.min(48, newName.trim().length()));
+        setDirty();
+        return true;
+    }
+
+    public int withdrawEmeralds(UUID villageId, int requested) {
+        if (requested <= 0) {
+            return 0;
+        }
+        MutableVillage v = villages.get(villageId);
+        if (v == null || v.treasuryEmeralds <= 0) {
+            return 0;
+        }
+        int taken = Math.min(requested, v.treasuryEmeralds);
+        v.treasuryEmeralds -= taken;
+        setDirty();
+        return taken;
+    }
+
+    public boolean removeMember(UUID villageId, UUID playerId) {
+        MutableVillage v = villages.get(villageId);
+        if (v == null || playerId.equals(v.ownerId)) {
+            return false;
+        }
+        if (v.memberPlayerIds.remove(playerId)) {
+            setDirty();
+            return true;
+        }
+        return false;
     }
 
     public int getRadius(UUID villageId) {
@@ -114,6 +158,9 @@ public class VillageSavedData extends SavedData {
         for (MutableVillage v : villages.values()) {
             CompoundTag vt = new CompoundTag();
             vt.putUUID("Id", v.villageId);
+            if (v.ownerId != null) {
+                vt.putUUID("OwnerId", v.ownerId);
+            }
             vt.putString("Name", v.name);
             vt.put("Center", NbtUtils.writeBlockPos(v.centerPos));
             vt.putInt("Radius", v.radius);
@@ -148,13 +195,16 @@ public class VillageSavedData extends SavedData {
             for (int j = 0; j < membersTag.size(); j++) {
                 members.add(UUID.fromString(membersTag.getString(j)));
             }
-            data.villages.put(id, new MutableVillage(id, name, center, radius, members, treasury, prestige));
+            UUID ownerId = vt.hasUUID("OwnerId") ? vt.getUUID("OwnerId")
+                    : members.stream().findFirst().orElse(null);
+            data.villages.put(id, new MutableVillage(id, ownerId, name, center, radius, members, treasury, prestige));
         }
         return data;
     }
 
     private static final class MutableVillage {
         final UUID villageId;
+        UUID ownerId;
         String name;
         BlockPos centerPos;
         int radius;
@@ -162,9 +212,10 @@ public class VillageSavedData extends SavedData {
         int treasuryEmeralds;
         int prestige;
 
-        MutableVillage(UUID villageId, String name, BlockPos centerPos, int radius, Set<UUID> memberPlayerIds,
-                       int treasuryEmeralds, int prestige) {
+        MutableVillage(UUID villageId, UUID ownerId, String name, BlockPos centerPos, int radius,
+                       Set<UUID> memberPlayerIds, int treasuryEmeralds, int prestige) {
             this.villageId = villageId;
+            this.ownerId = ownerId;
             this.name = name;
             this.centerPos = centerPos;
             this.radius = radius;

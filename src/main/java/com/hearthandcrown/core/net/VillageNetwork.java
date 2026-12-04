@@ -38,6 +38,7 @@ public final class VillageNetwork {
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientVillageSnapshot.apply(payload)));
         registrar.playToServer(RequestVillageSnapshotPayload.TYPE, RequestVillageSnapshotPayload.CODEC,
                 VillageNetwork::onRequest);
+        LecternNetwork.register(registrar);
     }
 
     private static void onRequest(RequestVillageSnapshotPayload payload, IPayloadContext ctx) {
