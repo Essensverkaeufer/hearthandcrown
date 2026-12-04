@@ -34,6 +34,7 @@ public class TownLedgerScreen extends Screen {
 
     public TownLedgerScreen() {
         super(Component.translatable("screen.hearthandcrown.town_ledger"));
+        HearthClientSounds.playPageTurn();
     }
 
     @Override
@@ -46,7 +47,12 @@ public class TownLedgerScreen extends Screen {
         int idx = 0;
         for (Tab tab : Tab.values()) {
             final Tab t = tab;
-            addRenderableWidget(Button.builder(Component.literal(tab.label), btn -> activeTab = t)
+            addRenderableWidget(Button.builder(Component.literal(tab.label), btn -> {
+                        if (activeTab != t) {
+                            activeTab = t;
+                            HearthClientSounds.playPageTurn();
+                        }
+                    })
                     .bounds(left + idx * tabW, top - 24, tabW - 2, 20)
                     .build());
             idx++;

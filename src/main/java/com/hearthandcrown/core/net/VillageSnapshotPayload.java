@@ -34,7 +34,7 @@ public record VillageSnapshotPayload(
                 happinessPercent, treasuryEmeralds, activeAlert, roster);
     }
 
-    public record VillagerSummary(String name, String profession, String tier, int happiness) {
+    public record VillagerSummary(UUID villagerId, String name, String profession, String tier, int happiness) {
     }
 
     public static final Type<VillageSnapshotPayload> TYPE =
@@ -60,6 +60,7 @@ public record VillageSnapshotPayload(
         buf.writeUtf(activeAlert, 256);
         buf.writeVarInt(roster.size());
         for (VillagerSummary v : roster) {
+            buf.writeUUID(v.villagerId());
             buf.writeUtf(v.name(), 64);
             buf.writeUtf(v.profession(), 32);
             buf.writeUtf(v.tier(), 32);
@@ -80,7 +81,8 @@ public record VillageSnapshotPayload(
         int count = buf.readVarInt();
         List<VillagerSummary> roster = new ArrayList<>(Math.min(count, 256));
         for (int i = 0; i < count; i++) {
-            roster.add(new VillagerSummary(buf.readUtf(64), buf.readUtf(32), buf.readUtf(32), buf.readVarInt()));
+            roster.add(new VillagerSummary(
+                    buf.readUUID(), buf.readUtf(64), buf.readUtf(32), buf.readUtf(32), buf.readVarInt()));
         }
         return new VillageSnapshotPayload(inVillage, villageId, name, center, radius,
                 population, happiness, treasury, alert, List.copyOf(roster));
