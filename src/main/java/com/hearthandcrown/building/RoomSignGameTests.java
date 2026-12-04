@@ -16,7 +16,7 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public class RoomSignGameTests {
 
-    @GameTest(template = "empty", templateNamespace = "minecraft")
+    @GameTest(template = "test_field")
     public static void roomSignOutlineAndValiditySync(GameTestHelper helper) {
         BlockPos abs = helper.absolutePos(new BlockPos(2, 2, 2));
         UUID vid = VillageSavedData.get(helper.getLevel()).createVillage("Signville", abs, UUID.randomUUID()).villageId();
