@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:bread",
+    "minecraft:cooked_beef",
+    "minecraft:cooked_salmon",
+    "minecraft:cookie",
+    "minecraft:pumpkin_pie"
+  ]
+}
