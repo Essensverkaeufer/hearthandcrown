@@ -18,7 +18,7 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public class LecternGameTests {
 
-    @GameTest(template = "empty", templateNamespace = "minecraft")
+    @GameTest(template = "test_floor")
     public static void lecternPayloadsSurviveNetwork(GameTestHelper helper) {
         UUID vid = UUID.randomUUID();
         UUID owner = UUID.randomUUID();
@@ -53,7 +53,7 @@ public class LecternGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = "minecraft")
+    @GameTest(template = "test_floor")
     public static void villageOwnerRenameWithdrawAndKick(GameTestHelper helper) {
         UUID owner = UUID.randomUUID();
         UUID guest = UUID.randomUUID();
