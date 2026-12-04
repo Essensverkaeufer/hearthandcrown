@@ -29,6 +29,17 @@ GLYPHS = {
         "....ryyyyr....",
         ".....rrrr.....",
     ]),
+    # Storm cloud with a red bolt: the villager is angry at someone.
+    "angry": ({"k": (70, 70, 84), "K": (110, 110, 124), "r": (220, 36, 28)}, [
+        "....KKKK......",
+        "..KKkkkkKK....",
+        ".KkkkkkkkkKK..",
+        ".KkkkkkkkkkkK.",
+        "..KKKrrKKKKK..",
+        ".....rr.......",
+        "....rr........",
+        "....r.........",
+    ]),
 }
 
 
