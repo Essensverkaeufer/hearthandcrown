@@ -98,6 +98,7 @@ public class HearthAndCrownMod {
         HearthServices.registerVillageService(new VillageServiceImpl());
         HearthServices.registerBuildingRegistry(new BuildingRegistryImpl());
         HearthServices.registerWorkTaskSource(new BlueprintWorkTaskSource());
+        com.hearthandcrown.villager.VillagerModule.init(modEventBus);
         LOGGER.info("Hearth & Crown initialized (MC 1.21.1 / NeoForge)");
     }
 }

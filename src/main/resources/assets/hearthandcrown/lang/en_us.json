@@ -1,4 +1,6 @@
 {
+  "entity.hearthandcrown.town_villager": "Town Villager",
+  "item.hearthandcrown.town_villager_spawn_egg": "Town Villager Spawn Egg",
   "itemGroup.hearthandcrown.main": "Hearth & Crown",
   "item.hearthandcrown.town_charter": "Town Charter",
   "block.hearthandcrown.town_hall_lectern": "Town Hall Lectern",
