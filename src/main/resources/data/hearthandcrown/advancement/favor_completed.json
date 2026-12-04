@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:found_village",
+  "display": {
+    "icon": {
+      "id": "minecraft:honey_bottle"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.favor_completed.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.favor_completed.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "favor_completed": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "favor_completed"
+      }
+    }
+  }
+}

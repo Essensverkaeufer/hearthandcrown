@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:first_marriage",
+  "display": {
+    "icon": {
+      "id": "minecraft:emerald"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.devoted_bond.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.devoted_bond.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "devoted_bond": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "devoted_bond"
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 package com.hearthandcrown.core.item;
 
+import com.hearthandcrown.api.HearthMilestones;
 import com.hearthandcrown.api.event.VillageFoundedEvent;
 import com.hearthandcrown.api.model.VillageData;
 import com.hearthandcrown.core.net.VillageNetwork;
@@ -65,6 +66,7 @@ public class TownCharterItem extends Item {
                 Component.translatable("message.hearthandcrown.charter.founded", created.name()), false);
         if (founder instanceof ServerPlayer serverPlayer) {
             VillageNetwork.sendSnapshot(serverPlayer);
+            HearthMilestones.award(serverPlayer, "found_village");
         }
         return created;
     }

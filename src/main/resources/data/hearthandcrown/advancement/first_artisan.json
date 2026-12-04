@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:found_village",
+  "display": {
+    "icon": {
+      "id": "minecraft:bread"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.first_artisan.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.first_artisan.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "first_artisan": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "first_artisan"
+      }
+    }
+  }
+}

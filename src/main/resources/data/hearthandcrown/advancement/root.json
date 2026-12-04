@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "hearthandcrown:town_charter"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.root.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.root.desc"
+    },
+    "background": "minecraft:textures/block/oak_planks.png",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_charter": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthandcrown:town_charter"
+          }
+        ]
+      }
+    }
+  }
+}
