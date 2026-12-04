@@ -122,6 +122,25 @@ public final class VillageHudOverlay {
                 gfx.drawString(mc.font, "[RMB] House: Assign Bed", vx + 8, vy + 42, ParchmentUiKit.TEXT_MUTED);
             }
         }
+
+        if (rts && !ClientVillageSnapshot.getRooms().isEmpty()) {
+            var hit = RtsRaycast.raycastCursor(128.0);
+            if (hit instanceof net.minecraft.world.phys.BlockHitResult bhr) {
+                var rooms = ClientVillageSnapshot.getRooms();
+                var hovered = RtsRoomOutlineRenderer.findRoomAt(bhr.getBlockPos(), rooms);
+                if (hovered == null) {
+                    hovered = RtsRoomOutlineRenderer.findRoomAt(bhr.getBlockPos().above(), rooms);
+                }
+                if (hovered != null) {
+                    int rx = x + w + 8;
+                    int ry = (bp != null || RtsSelectionState.getSelectedVillagerId() != null) ? (y + 62) : y;
+                    ParchmentUiKit.drawHudBanner(gfx, rx, ry, 180, 28);
+                    int col = hovered.valid() ? 0xFF55E070 : ParchmentUiKit.TEXT_ALERT;
+                    gfx.drawString(mc.font, hovered.roomType().replace('_', ' '), rx + 8, ry + 5, ParchmentUiKit.GOLD_BORDER);
+                    gfx.drawString(mc.font, hovered.valid() ? "Status: Valid" : "Status: Invalid", rx + 8, ry + 16, col);
+                }
+            }
+        }
     }
 
     private static int alertColor(String alert) {
