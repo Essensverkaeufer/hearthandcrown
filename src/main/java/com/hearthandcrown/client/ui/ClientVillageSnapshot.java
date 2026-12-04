@@ -23,6 +23,8 @@ public final class ClientVillageSnapshot {
     private static String activeAlert = "";
     private static List<VillageSnapshotPayload.VillagerSummary> roster = List.of();
     private static List<VillageSnapshotPayload.RoomSummary> rooms = List.of();
+    private static VillageSnapshotPayload.EconomySummary economy = VillageSnapshotPayload.EconomySummary.EMPTY;
+    private static List<String> tradeSummaries = List.of();
 
     private ClientVillageSnapshot() {
     }
@@ -43,6 +45,8 @@ public final class ClientVillageSnapshot {
         activeAlert = payload.activeAlert() == null ? "" : payload.activeAlert();
         roster = payload.roster() == null ? List.of() : payload.roster();
         rooms = payload.rooms() == null ? List.of() : payload.rooms();
+        economy = payload.economy() == null ? VillageSnapshotPayload.EconomySummary.EMPTY : payload.economy();
+        tradeSummaries = payload.tradeSummaries() == null ? List.of() : payload.tradeSummaries();
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui != null) {
@@ -111,5 +115,13 @@ public final class ClientVillageSnapshot {
 
     public static List<VillageSnapshotPayload.RoomSummary> getRooms() {
         return rooms;
+    }
+
+    public static VillageSnapshotPayload.EconomySummary getEconomy() {
+        return economy;
+    }
+
+    public static List<String> getTradeSummaries() {
+        return tradeSummaries;
     }
 }
