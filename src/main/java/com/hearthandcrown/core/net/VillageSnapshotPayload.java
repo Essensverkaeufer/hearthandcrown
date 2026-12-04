@@ -34,7 +34,6 @@ public record VillageSnapshotPayload(
                 happinessPercent, treasuryEmeralds, activeAlert, roster);
     }
 
-    public record VillagerSummary(UUID villagerId, String name, String profession, String tier, int happiness) {
     public record VillagerSummary(
             UUID villagerId,
             String name,
@@ -46,6 +45,11 @@ public record VillageSnapshotPayload(
             String homeRoom,
             String workplaceRoom
     ) {
+        /** Short form used by the RTS panel (#139). */
+        public VillagerSummary(UUID villagerId, String name, String profession, String tier, int happiness) {
+            this(villagerId, name, profession, 1, tier, happiness, List.of(), "", "");
+        }
+
         public VillagerSummary(String name, String profession, String tier, int happiness) {
             this(UUID.nameUUIDFromBytes(name.getBytes()), name, profession, 1, tier, happiness,
                     List.of(), "None", "None");
@@ -104,8 +108,6 @@ public record VillageSnapshotPayload(
         int count = buf.readVarInt();
         List<VillagerSummary> roster = new ArrayList<>(Math.min(count, 256));
         for (int i = 0; i < count; i++) {
-            roster.add(new VillagerSummary(
-                    buf.readUUID(), buf.readUtf(64), buf.readUtf(32), buf.readUtf(32), buf.readVarInt()));
             UUID vid = buf.readUUID();
             String vName = buf.readUtf(64);
             String prof = buf.readUtf(32);

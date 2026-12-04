@@ -29,8 +29,6 @@ public class CoreNetworkGameTests {
                 42,
                 "Raid incoming!",
                 List.of(
-                        new VillageSnapshotPayload.VillagerSummary(hansId, "Hans Miller", "BAKER", "ARTISAN", 91),
-                        new VillageSnapshotPayload.VillagerSummary(gretaId, "Greta Shaw", "FARMER", "PEASANT", 85)
                         new VillageSnapshotPayload.VillagerSummary(
                                 hansId, "Hans Miller", "BAKER", 4, "ARTISAN", 91,
                                 List.of("HARDWORKING", "CHEERFUL"), "HOUSE_TIER_2", "BAKERY"),

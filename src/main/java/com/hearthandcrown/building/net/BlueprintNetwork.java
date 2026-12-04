@@ -33,9 +33,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Handles {@link PlaceBlueprintPayload} and {@link RequestBlueprintMaterialsPayload} on the server.
- * Handles {@link PlaceBlueprintPayload} and {@link AssignVillagerHomePayload} on the server.
- * Handles {@link PlaceBlueprintPayload} and {@link BlueprintCatalogPayload} sync.
+ * Blueprint networking: placement, material lists, RTS home assignment (server) and the
+ * data-driven catalog sync to clients.
  */
 @EventBusSubscriber(modid = HearthAndCrownMod.MOD_ID)
 public final class BlueprintNetwork {
@@ -55,6 +54,8 @@ public final class BlueprintNetwork {
                         com.hearthandcrown.client.ui.ClientBlueprintMaterials.apply(payload)));
         registrar.playToServer(AssignVillagerHomePayload.TYPE, AssignVillagerHomePayload.CODEC,
                 BlueprintNetwork::onAssignVillagerHome);
+        registrar.playToClient(BlueprintCatalogPayload.TYPE, BlueprintCatalogPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> BlueprintManager.setClientCatalog(payload.catalog())));
     }
 
     private static void onAssignVillagerHome(AssignVillagerHomePayload payload, IPayloadContext ctx) {
@@ -112,8 +113,6 @@ public final class BlueprintNetwork {
         return p.getX() >= min.getX() && p.getX() <= max.getX()
                 && p.getY() >= min.getY() && p.getY() <= max.getY()
                 && p.getZ() >= min.getZ() && p.getZ() <= max.getZ();
-        registrar.playToClient(BlueprintCatalogPayload.TYPE, BlueprintCatalogPayload.CODEC,
-                (payload, ctx) -> ctx.enqueueWork(() -> BlueprintManager.setClientCatalog(payload.catalog())));
     }
 
     @SubscribeEvent
