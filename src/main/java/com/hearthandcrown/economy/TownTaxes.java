@@ -25,6 +25,45 @@ public final class TownTaxes extends SavedData {
     private static final long DAY = 24_000;
     private static final long MORNING_TICKS = 1_000;
     private final Map<UUID, Long> lastCollected = new HashMap<>();
+    /** Per village: day and emeralds of the last tax collection (#104). */
+    private final Map<UUID, long[]> lastIncome = new HashMap<>();
+
+    static TownTaxes get(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(
+                new Factory<>(TownTaxes::new, TownTaxes::load), "hearthandcrown_household_taxes");
+    }
+
+    /** {day, emeralds} of the village's last collection, or {-1, 0}. */
+    static long[] lastIncome(ServerLevel level, UUID villageId) {
+        return get(level).lastIncome.getOrDefault(villageId, new long[]{-1, 0});
+    }
+
+    /** Residents grouped by home room; only valid homes in this village count. */
+    static Map<UUID, List<HouseholdTaxes.Resident>> households(UUID villageId) {
+        Map<UUID, List<HouseholdTaxes.Resident>> households = new HashMap<>();
+        var citizens = HearthServices.villagerRegistryOrStub();
+        for (var profile : citizens.getVillagers(villageId)) {
+            if (citizens.isAway(profile.getVillagerId())) {
+                continue;
+            }
+            HearthServices.buildingsOrStub().getHome(profile.getVillagerId())
+                    .filter(room -> room.valid() && room.villageId().equals(villageId))
+                    .map(RoomInstance::roomId)
+                    .ifPresent(household -> households.computeIfAbsent(household, id -> new ArrayList<>())
+                            .add(new HouseholdTaxes.Resident(profile.getTier(), profile.getHappiness())));
+        }
+        return households;
+    }
+
+    /** What one day of taxes would bring in right now. */
+    static int expectedDaily(UUID villageId, long worldDay) {
+        long total = 0;
+        for (var residents : households(villageId).values()) {
+            total += HouseholdTaxes.collect(worldDay, -1L, HouseholdTaxes.Schedule.DAILY, residents)
+                    .map(HouseholdTaxes.Collection::emeralds).orElse(0);
+        }
+        return (int) Math.min(Integer.MAX_VALUE, total);
+    }
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
@@ -44,20 +83,8 @@ public final class TownTaxes extends SavedData {
             return 0;
         }
         long worldDay = time / DAY;
-        TownTaxes ledger = level.getDataStorage().computeIfAbsent(
-                new Factory<>(TownTaxes::new, TownTaxes::load), "hearthandcrown_household_taxes");
-        Map<UUID, List<HouseholdTaxes.Resident>> households = new HashMap<>();
-        var citizens = HearthServices.villagerRegistryOrStub();
-        for (var profile : citizens.getVillagers(villageId)) {
-            if (citizens.isAway(profile.getVillagerId())) {
-                continue;
-            }
-            HearthServices.buildingsOrStub().getHome(profile.getVillagerId())
-                    .filter(room -> room.valid() && room.villageId().equals(villageId))
-                    .map(RoomInstance::roomId)
-                    .ifPresent(household -> households.computeIfAbsent(household, id -> new ArrayList<>())
-                            .add(new HouseholdTaxes.Resident(profile.getTier(), profile.getHappiness())));
-        }
+        TownTaxes ledger = get(level);
+        Map<UUID, List<HouseholdTaxes.Resident>> households = households(villageId);
 
         List<UUID> collected = new ArrayList<>();
         long total = 0;
@@ -79,6 +106,7 @@ public final class TownTaxes extends SavedData {
             return 0;
         }
         collected.forEach(id -> ledger.lastCollected.put(id, worldDay));
+        ledger.lastIncome.put(villageId, new long[]{worldDay, total});
         ledger.setDirty();
         return (int) total;
     }
@@ -88,6 +116,11 @@ public final class TownTaxes extends SavedData {
         for (Tag tag : root.getList("Households", Tag.TAG_COMPOUND)) {
             if (tag instanceof CompoundTag row && row.hasUUID("Id") && row.contains("Day", Tag.TAG_LONG)) {
                 ledger.lastCollected.put(row.getUUID("Id"), row.getLong("Day"));
+            }
+        }
+        for (Tag tag : root.getList("Income", Tag.TAG_COMPOUND)) {
+            if (tag instanceof CompoundTag row && row.hasUUID("Village")) {
+                ledger.lastIncome.put(row.getUUID("Village"), new long[]{row.getLong("Day"), row.getLong("Emeralds")});
             }
         }
         return ledger;
@@ -103,6 +136,15 @@ public final class TownTaxes extends SavedData {
             rows.add(row);
         });
         root.put("Households", rows);
+        ListTag income = new ListTag();
+        lastIncome.forEach((village, entry) -> {
+            CompoundTag row = new CompoundTag();
+            row.putUUID("Village", village);
+            row.putLong("Day", entry[0]);
+            row.putLong("Emeralds", entry[1]);
+            income.add(row);
+        });
+        root.put("Income", income);
         return root;
     }
 }

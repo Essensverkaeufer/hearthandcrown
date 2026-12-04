@@ -34,4 +34,10 @@ public interface IEconomyService {
                                net.minecraft.world.entity.player.Player player,
                                net.minecraft.world.item.trading.MerchantOffer offer) {
     }
+
+    /** Economy overview for the Town Ledger (#104). Never null; {@link com.hearthandcrown.api.model.VillageEconomy#EMPTY} in stubs. */
+    default com.hearthandcrown.api.model.VillageEconomy getVillageEconomy(net.minecraft.server.level.ServerLevel level,
+                                                                         UUID villageId) {
+        return com.hearthandcrown.api.model.VillageEconomy.EMPTY;
+    }
 }
