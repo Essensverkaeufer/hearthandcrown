@@ -63,6 +63,7 @@ public final class VillagerModule {
         game.addListener(REGISTRY::onServerTick);
         game.addListener(REGISTRY::onTierChanged);
         game.addListener(StarterVillagers::onVillageFounded);
+        com.hearthandcrown.villager.bond.PlayerDeeds.register(game);
         game.addListener((AddReloadListenerEvent e) -> e.addListener(new NameGenerator()));
         game.addListener(VillagerCommands::register);
 
