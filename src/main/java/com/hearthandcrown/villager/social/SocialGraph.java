@@ -208,6 +208,11 @@ public final class SocialGraph {
         VillagerModule.REGISTRY.markDirty();
     }
 
+    /** Tells the village's member players. */
+    public static void announceTo(ServerLevel level, VillagerProfile about, Component message) {
+        announce(level, about, message);
+    }
+
     private static void announce(ServerLevel level, VillagerProfile about, Component message) {
         if (about.getVillageId() == null) return;
         HearthServices.villagesOrStub().getVillage(level, about.getVillageId()).ifPresent(v ->

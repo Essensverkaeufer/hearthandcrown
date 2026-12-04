@@ -172,5 +172,7 @@
   "dialogue.hearthandcrown.gift.remedy": "Oh, ein Heilmittel! Mir geht es schon besser. Danke!",
   "message.hearthandcrown.immigrant": "%s ist in %s angekommen und sucht ein Zuhause.",
   "item.hearthandcrown.mayors_signet": "Bürgermeister-Siegelring",
-  "key.hearthandcrown.open_lectern": "Rathauspult öffnen (Siegelring)"
+  "key.hearthandcrown.open_lectern": "Rathauspult öffnen (Siegelring)",
+  "message.hearthandcrown.apprentice": "%s ist erwachsen und wird Lehrling: %s!",
+  "message.hearthandcrown.grown_up": "%s ist erwachsen geworden!"
 }
