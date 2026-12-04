@@ -101,7 +101,14 @@ public final class VillageHudOverlay {
                     x + 8, by + bh - 12, ParchmentUiKit.TEXT_MUTED);
         }
 
-        if (rts && RtsSelectionState.getSelectedVillagerId() != null) {
+        if (rts && RtsSelectionState.getSelectedCount() > 1) {
+            int vx = (bp != null) ? (x + w + 8) : x;
+            int vy = (bp != null) ? y : (y + h + 6);
+            ParchmentUiKit.drawHudBanner(gfx, vx, vy, 210, 34);
+            gfx.drawString(mc.font, "Selected: " + RtsSelectionState.getSelectedCount() + " villagers",
+                    vx + 8, vy + 6, ParchmentUiKit.GOLD_BORDER);
+            gfx.drawString(mc.font, "[RMB] Set Group Patrol", vx + 8, vy + 18, ParchmentUiKit.TEXT_MUTED);
+        } else if (rts && RtsSelectionState.getSelectedVillagerId() != null) {
             var selId = RtsSelectionState.getSelectedVillagerId();
             var selected = ClientVillageSnapshot.getRoster().stream()
                     .filter(v -> selId.equals(v.villagerId()))
@@ -140,6 +147,12 @@ public final class VillageHudOverlay {
                     gfx.drawString(mc.font, hovered.valid() ? "Status: Valid" : "Status: Invalid", rx + 8, ry + 16, col);
                 }
             }
+        RtsCommandMode.updateDragCursor();
+        if (rts && RtsCommandMode.isDraggingBox()) {
+            int[] box = RtsCommandMode.getDragBoxBounds();
+            gfx.fill(box[0], box[1], box[2], box[3], 0x33D8B460);
+            gfx.renderOutline(box[0], box[1], Math.max(1, box[2] - box[0]), Math.max(1, box[3] - box[1]),
+                    ParchmentUiKit.GOLD_BORDER);
         }
     }
 

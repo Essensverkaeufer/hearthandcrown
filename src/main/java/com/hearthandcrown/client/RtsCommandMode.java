@@ -57,6 +57,11 @@ public final class RtsCommandMode {
     private static double panZ = 0.0;
     private static int toolbarIndex = -1;
     private static CameraType savedCameraType = null;
+    private static boolean draggingBox = false;
+    private static double dragStartX = 0.0;
+    private static double dragStartY = 0.0;
+    private static double dragEndX = 0.0;
+    private static double dragEndY = 0.0;
 
     private RtsCommandMode() {
     }
@@ -71,6 +76,18 @@ public final class RtsCommandMode {
 
     public static float getZoomHeight() {
         return zoomHeight;
+    }
+
+    public static boolean isDraggingBox() {
+        return draggingBox && Math.hypot(dragEndX - dragStartX, dragEndY - dragStartY) > 6.0;
+    }
+
+    public static int[] getDragBoxBounds() {
+        int minX = (int) Math.min(dragStartX, dragEndX);
+        int minY = (int) Math.min(dragStartY, dragEndY);
+        int maxX = (int) Math.max(dragStartX, dragEndX);
+        int maxY = (int) Math.max(dragStartY, dragEndY);
+        return new int[]{minX, minY, maxX, maxY};
     }
 
     public static Vec3 computeCameraPosition(Entity entity, float partialTick) {
@@ -229,11 +246,20 @@ public final class RtsCommandMode {
 
     @SubscribeEvent
     public static void onMouseButton(InputEvent.MouseButton.Pre event) {
-        if (!active || event.getAction() != GLFW.GLFW_PRESS || Minecraft.getInstance().screen != null) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!active || mc.screen != null) {
+            draggingBox = false;
             return;
         }
+        double guiX = cursorGuiX(mc);
+        double guiY = cursorGuiY(mc);
+
         var activeBp = BlueprintGhostRenderer.getActiveBlueprint();
         if (activeBp != null) {
+            draggingBox = false;
+            if (event.getAction() != GLFW.GLFW_PRESS) {
+                return;
+            }
             if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
                 if (BlueprintGhostRenderer.isLastValid() && BlueprintGhostRenderer.getLastOrigin() != null) {
                     PacketDistributor.sendToServer(new PlaceBlueprintPayload(
@@ -242,8 +268,8 @@ public final class RtsCommandMode {
                             BlueprintGhostRenderer.getRotationSteps()
                     ));
                     BlueprintGhostRenderer.setActiveBlueprint(null);
-                } else if (Minecraft.getInstance().player != null) {
-                    Minecraft.getInstance().player.displayClientMessage(
+                } else if (mc.player != null) {
+                    mc.player.displayClientMessage(
                             Component.literal("Placement blocked (solid blocks or outside village border)"), true);
                 }
             } else if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
@@ -251,20 +277,54 @@ public final class RtsCommandMode {
             }
             return;
         }
-        HitResult hit = RtsRaycast.raycastCursor(128.0);
-        if (hit == null) {
+
+        if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if (event.getAction() == GLFW.GLFW_PRESS) {
+                draggingBox = true;
+                dragStartX = guiX;
+                dragStartY = guiY;
+                dragEndX = guiX;
+                dragEndY = guiY;
+            } else if (event.getAction() == GLFW.GLFW_RELEASE && draggingBox) {
+                draggingBox = false;
+                dragEndX = guiX;
+                dragEndY = guiY;
+                if (Math.hypot(dragEndX - dragStartX, dragEndY - dragStartY) > 6.0) {
+                    RtsSelectionState.selectVillagers(
+                            RtsRaycast.selectVillagersInScreenRect(dragStartX, dragStartY, dragEndX, dragEndY));
+                    return;
+                }
+                HitResult hit = RtsRaycast.raycastCursor(128.0);
+                if (hit == null) {
+                    return;
+                }
+                boolean shift = net.minecraft.client.gui.screens.Screen.hasShiftDown();
+                if (hit.getType() == HitResult.Type.ENTITY && hit instanceof EntityHitResult ehr) {
+                    if (shift) {
+                        RtsSelectionState.toggleVillager(ehr.getEntity().getUUID());
+                    } else {
+                        RtsSelectionState.selectVillager(ehr.getEntity().getUUID());
+                    }
+                } else if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bhr && !shift) {
+                    RtsSelectionState.selectVillager(null);
+                    RtsSelectionState.selectPos(bhr.getBlockPos());
+                }
+            }
             return;
         }
-        if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            if (hit.getType() == HitResult.Type.ENTITY && hit instanceof EntityHitResult ehr) {
-                RtsSelectionState.selectVillager(ehr.getEntity().getUUID());
-            } else if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bhr) {
-                RtsSelectionState.selectVillager(null);
-                RtsSelectionState.selectPos(bhr.getBlockPos());
-            }
-        } else if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-            if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bhr) {
-                if (RtsSelectionState.getSelectedVillagerId() != null) {
+
+        if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT && event.getAction() == GLFW.GLFW_PRESS) {
+            HitResult hit = RtsRaycast.raycastCursor(128.0);
+            if (hit != null && hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bhr) {
+                int count = RtsSelectionState.getSelectedCount();
+                if (count > 1 && mc.getConnection() != null) {
+                    var wp = bhr.getBlockPos().above();
+                    RtsSelectionState.setPatrolWaypoint(wp);
+                    for (var id : RtsSelectionState.getSelectedVillagerIds()) {
+                        mc.getConnection().sendCommand("hcdefense patrol " + id
+                                + " add " + wp.getX() + " " + wp.getY() + " " + wp.getZ());
+                    }
+                } else if (count == 1 && RtsSelectionState.getSelectedVillagerId() != null) {
                     PacketDistributor.sendToServer(new AssignVillagerHomePayload(
                             RtsSelectionState.getSelectedVillagerId(), bhr.getBlockPos()));
                 } else {
@@ -272,6 +332,24 @@ public final class RtsCommandMode {
                 }
             }
         }
+    }
+
+    public static void updateDragCursor() {
+        if (draggingBox) {
+            Minecraft mc = Minecraft.getInstance();
+            dragEndX = cursorGuiX(mc);
+            dragEndY = cursorGuiY(mc);
+        }
+    }
+
+    private static double cursorGuiX(Minecraft mc) {
+        int sw = Math.max(1, mc.getWindow().getScreenWidth());
+        return mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / sw;
+    }
+
+    private static double cursorGuiY(Minecraft mc) {
+        int sh = Math.max(1, mc.getWindow().getScreenHeight());
+        return mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / sh;
     }
 
     @SubscribeEvent
