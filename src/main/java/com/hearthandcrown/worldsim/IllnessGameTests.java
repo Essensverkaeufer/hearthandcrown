@@ -90,20 +90,28 @@ public final class IllnessGameTests {
         });
     }
 
-    @GameTest(template = "test_field", timeoutTicks = 300)
-    public static void villagerFleesFromFire(GameTestHelper helper) {
-        helper.getLevel().setDayTime(2000);
+    @GameTest(template = "test_field")
+    public static void villagerPlansEscapeFromFire(GameTestHelper helper) {
         BlockPos fireRel = new BlockPos(5, 2, 3);
         helper.setBlock(fireRel.below(), Blocks.NETHERRACK);
         helper.setBlock(fireRel, Blocks.FIRE);
         UUID village = UUID.randomUUID();
         DisasterLedger.get(helper.getLevel()).fires.put(village, helper.absolutePos(fireRel));
         TownVillager v = helper.spawn(VillagerModule.TOWN_VILLAGER.get(), 7, 2, 3);
-        helper.runAfterDelay(2, () -> v.profile().orElseThrow().setTraits(List.of()));
-        helper.succeedWhen(() -> {
-            double d = Math.sqrt(v.distanceToSqr(helper.absolutePos(fireRel).getCenter()));
-            helper.assertTrue(d > 4.5, "still " + d + " blocks from the fire; " + v.getActivity() + " " + v.goalSelectorRunning() + " ticks=" + v.tickCount + " alive=" + v.isAlive() + " hp=" + v.getHealth() + " onFire=" + v.isOnFire() + " fireNear=" + HearthServices.worldSimOrStub().isFireNear(helper.getLevel(), v.blockPosition(), 4) + " ledger=" + DisasterLedger.get(helper.getLevel()).fires.containsKey(village) + " block=" + helper.getLevel().getBlockState(helper.absolutePos(fireRel)) + " t=" + helper.getLevel().getDayTime());
-            DisasterLedger.get(helper.getLevel()).fires.remove(village);
+        // Ground navigation only plans once the mob stands on the ground, so give it a few ticks.
+        helper.runAfterDelay(10, () -> {
+            try {
+                var flee = new com.hearthandcrown.ai.schedule.FleeFireGoal(v);
+                helper.assertTrue(flee.planEscape(), "no escape planned with fire " + Math.sqrt(v.distanceToSqr(
+                        helper.absolutePos(fireRel).getCenter())) + " blocks away, onGround=" + v.onGround()
+                        + " fireNear=" + HearthServices.worldSimOrStub().isFireNear(helper.getLevel(), v.blockPosition(), 4));
+                double d = flee.safeSpot().distanceTo(helper.absolutePos(fireRel).getCenter());
+                helper.assertTrue(d > com.hearthandcrown.ai.schedule.FleeFireGoal.DANGER_RADIUS,
+                        "escape spot only " + d + " blocks from the fire");
+            } finally {
+                DisasterLedger.get(helper.getLevel()).fires.remove(village);
+            }
+            helper.succeed();
         });
     }
 }

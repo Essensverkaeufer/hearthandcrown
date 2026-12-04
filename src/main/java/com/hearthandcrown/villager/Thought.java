@@ -14,7 +14,7 @@ import java.util.Locale;
  * {@code assets/hearthandcrown/textures/entity/thought/<name>.png}.
  */
 public enum Thought {
-    NONE, HUNGRY, THIRSTY, HOMELESS, NEEDS_TOOL, SOCIAL, HAPPY, ATTENTION, SLEEPY, SICK, ALARM;
+    NONE, HUNGRY, THIRSTY, HOMELESS, NEEDS_TOOL, SOCIAL, HAPPY, ATTENTION, SLEEPY, SICK, ALARM, ANGRY;
 
     public String textureName() {
         return name().toLowerCase(Locale.ROOT);
