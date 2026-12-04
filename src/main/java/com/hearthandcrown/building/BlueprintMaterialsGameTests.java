@@ -28,7 +28,11 @@ public class BlueprintMaterialsGameTests {
 
     @GameTest(template = "test_field")
     public static void materialCountsAndWarehouseStockMatch(GameTestHelper helper) {
-        BlueprintManager.BlueprintDefinition def = new BlueprintManager().getCatalog().getFirst();
+        // The catalog is data-driven (#155), so pick a blueprint that actually uses oak planks.
+        BlueprintManager.BlueprintDefinition def = new BlueprintManager().getCatalog().stream()
+                .filter(d -> BlueprintStructureLoader.countRequiredMaterials(helper.getLevel(), d)
+                        .containsKey(Items.OAK_PLANKS))
+                .findFirst().orElseThrow(() -> new AssertionError("no blueprint uses oak planks"));
         Map<Item, Integer> needed = BlueprintStructureLoader.countRequiredMaterials(helper.getLevel(), def);
         helper.assertTrue(!needed.isEmpty(), "Expected non-empty material counts");
 
