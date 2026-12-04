@@ -1,0 +1,28 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "vinery:noir_wine"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "vinery:red_grape"
+    }
+  ],
+  "station": "brewery",
+  "ingredients": [
+    {
+      "item": "vinery:red_grape",
+      "count": 4
+    },
+    {
+      "item": "minecraft:glass_bottle",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "vinery:noir_wine",
+    "count": 1
+  },
+  "work_ticks": 400
+}

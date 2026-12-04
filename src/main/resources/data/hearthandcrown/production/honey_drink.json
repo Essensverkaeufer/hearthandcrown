@@ -1,0 +1,18 @@
+{
+  "station": "brewery",
+  "ingredients": [
+    {
+      "item": "minecraft:honeycomb",
+      "count": 1
+    },
+    {
+      "item": "minecraft:glass_bottle",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "minecraft:honey_bottle",
+    "count": 1
+  },
+  "work_ticks": 160
+}

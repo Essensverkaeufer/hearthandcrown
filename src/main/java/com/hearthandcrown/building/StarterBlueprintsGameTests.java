@@ -24,7 +24,7 @@ public class StarterBlueprintsGameTests {
             "blueprints/farm_plot"
     );
 
-    @GameTest(template = "test_field")
+    @GameTest(template = "test_field", batch = "blueprints") // big buildings overflow the field; no neighbours
     public static void starterBlueprintNbtsBuildAndValidate(GameTestHelper helper) {
         BlueprintManager manager = new BlueprintManager();
         List<BlueprintManager.BlueprintDefinition> catalog = manager.getCatalog();
