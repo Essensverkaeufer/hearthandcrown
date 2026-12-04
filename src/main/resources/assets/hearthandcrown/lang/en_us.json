@@ -17,6 +17,8 @@
   "hud.hearthandcrown.rts_title": "RTS Command Mode",
   "hud.hearthandcrown.rts_hint": "[V] Exit  |  [B] Town Ledger",
   "screen.hearthandcrown.town_ledger": "Town Ledger",
+  "message.hearthandcrown.border.entering": "Entering %s",
+  "message.hearthandcrown.border.leaving": "Leaving %s",
   "dialogue.hearthandcrown.greet.unhappy": "Not now. Things aren't going well for me.",
   "dialogue.hearthandcrown.greet.wary.0": "You again. What do you want?",
   "dialogue.hearthandcrown.greet.wary.1": "I'd rather keep my distance, traveller.",
