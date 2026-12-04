@@ -1,27 +1,39 @@
 package com.hearthandcrown.client.ui;
 
-import com.hearthandcrown.api.HearthServices;
-import com.hearthandcrown.api.IVillagerProfile;
+import com.hearthandcrown.core.net.VillageSnapshotPayload;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Client-side view model holding the active village summary for HUD & Ledger rendering.
+ * Client-side view model holding the active village summary and roster for HUD & Ledger rendering.
  */
 public final class ClientVillageSnapshot {
+    private static boolean inVillage = false;
     private static UUID activeVillageId;
     private static String villageName = "Unclaimed Wilds";
     private static int population = 0;
     private static int happinessPercent = 75;
     private static int treasuryEmeralds = 0;
     private static String activeAlert = "";
+    private static List<VillageSnapshotPayload.VillagerSummary> roster = List.of();
 
     private ClientVillageSnapshot() {
     }
 
+    public static void apply(VillageSnapshotPayload payload) {
+        inVillage = payload.inVillage();
+        activeVillageId = payload.inVillage() ? payload.villageId() : null;
+        villageName = payload.villageName();
+        population = payload.population();
+        happinessPercent = payload.happinessPercent();
+        treasuryEmeralds = payload.treasuryEmeralds();
+        activeAlert = payload.activeAlert() == null ? "" : payload.activeAlert();
+        roster = payload.roster() == null ? List.of() : payload.roster();
+    }
+
     public static void update(UUID villageId, String name, int pop, int happiness, int treasury, String alert) {
+        inVillage = villageId != null;
         activeVillageId = villageId;
         villageName = name;
         population = pop;
@@ -31,7 +43,7 @@ public final class ClientVillageSnapshot {
     }
 
     public static boolean isInVillage() {
-        return activeVillageId != null;
+        return inVillage && activeVillageId != null;
     }
 
     public static UUID getActiveVillageId() {
@@ -43,12 +55,6 @@ public final class ClientVillageSnapshot {
     }
 
     public static int getPopulation() {
-        if (activeVillageId != null) {
-            List<IVillagerProfile> list = HearthServices.villagerRegistryOrStub().getVillagers(activeVillageId);
-            if (!list.isEmpty()) {
-                return list.size();
-            }
-        }
         return population;
     }
 
@@ -64,10 +70,7 @@ public final class ClientVillageSnapshot {
         return activeAlert;
     }
 
-    public static List<IVillagerProfile> getRoster() {
-        if (activeVillageId == null) {
-            return Collections.emptyList();
-        }
-        return HearthServices.villagerRegistryOrStub().getVillagers(activeVillageId);
+    public static List<VillageSnapshotPayload.VillagerSummary> getRoster() {
+        return roster;
     }
 }

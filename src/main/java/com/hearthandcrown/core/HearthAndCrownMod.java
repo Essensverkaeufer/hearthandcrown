@@ -8,6 +8,7 @@ import com.hearthandcrown.building.RoomSignBlock;
 import com.hearthandcrown.building.RoomSignBlockEntity;
 import com.hearthandcrown.core.block.TownHallLecternBlock;
 import com.hearthandcrown.core.item.TownCharterItem;
+import com.hearthandcrown.core.net.VillageNetwork;
 import com.hearthandcrown.core.village.VillageServiceImpl;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.registries.Registries;
@@ -94,6 +95,7 @@ public class HearthAndCrownMod {
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
         CREATIVE_TABS.register(modEventBus);
+        modEventBus.addListener(VillageNetwork::register);
 
         HearthServices.registerVillageService(new VillageServiceImpl());
         HearthServices.registerBuildingRegistry(new BuildingRegistryImpl());

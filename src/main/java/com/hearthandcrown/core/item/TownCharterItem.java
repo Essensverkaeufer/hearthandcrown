@@ -2,10 +2,12 @@ package com.hearthandcrown.core.item;
 
 import com.hearthandcrown.api.event.VillageFoundedEvent;
 import com.hearthandcrown.api.model.VillageData;
+import com.hearthandcrown.core.net.VillageNetwork;
 import com.hearthandcrown.core.village.VillageSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -61,6 +63,9 @@ public class TownCharterItem extends Item {
         NeoForge.EVENT_BUS.post(new VillageFoundedEvent(created.villageId(), serverLevel, centerPos, founder));
         founder.displayClientMessage(
                 Component.translatable("message.hearthandcrown.charter.founded", created.name()), false);
+        if (founder instanceof ServerPlayer serverPlayer) {
+            VillageNetwork.sendSnapshot(serverPlayer);
+        }
         return created;
     }
 }
