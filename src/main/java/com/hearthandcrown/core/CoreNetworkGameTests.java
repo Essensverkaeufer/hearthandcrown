@@ -31,6 +31,12 @@ public class CoreNetworkGameTests {
                 List.of(
                         new VillageSnapshotPayload.VillagerSummary(hansId, "Hans Miller", "BAKER", "ARTISAN", 91),
                         new VillageSnapshotPayload.VillagerSummary(gretaId, "Greta Shaw", "FARMER", "PEASANT", 85)
+                        new VillageSnapshotPayload.VillagerSummary(
+                                hansId, "Hans Miller", "BAKER", 4, "ARTISAN", 91,
+                                List.of("HARDWORKING", "CHEERFUL"), "HOUSE_TIER_2", "BAKERY"),
+                        new VillageSnapshotPayload.VillagerSummary(
+                                gretaId, "Greta Shaw", "FARMER", 2, "PEASANT", 85,
+                                List.of("GREEN_THUMB"), "HOUSE_TIER_1", "FARM")
                 )
         );
 
@@ -48,7 +54,14 @@ public class CoreNetworkGameTests {
             helper.assertTrue(decoded.treasuryEmeralds() == 42, "treasury mismatch");
             helper.assertTrue("Raid incoming!".equals(decoded.activeAlert()), "alert mismatch");
             helper.assertTrue(decoded.roster().size() == 2, "roster size mismatch");
-            helper.assertTrue("Hans Miller".equals(decoded.roster().getFirst().name()), "roster name mismatch");
+            var hans = decoded.roster().getFirst();
+            helper.assertTrue(hansId.equals(hans.villagerId()), "villagerId mismatch");
+            helper.assertTrue("Hans Miller".equals(hans.name()), "roster name mismatch");
+            helper.assertTrue(hans.skillLevel() == 4, "skillLevel mismatch");
+            helper.assertTrue(hans.traits().size() == 2 && "HARDWORKING".equals(hans.traits().getFirst()),
+                    "traits round-trip mismatch");
+            helper.assertTrue("HOUSE_TIER_2".equals(hans.homeRoom()), "homeRoom mismatch");
+            helper.assertTrue("BAKERY".equals(hans.workplaceRoom()), "workplaceRoom mismatch");
         } finally {
             buf.release();
         }
