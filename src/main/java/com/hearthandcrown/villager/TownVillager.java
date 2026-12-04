@@ -130,6 +130,7 @@ public class TownVillager extends AbstractVillager {
         // Priorities 0-2: interrupts, 3-9: schedule (#14), 10+: idle. See IVillagerGoalProvider.
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new CourageGoals.Flee(this));
+        goalSelector.addGoal(0, new com.hearthandcrown.ai.schedule.FleeFireGoal(this));
         goalSelector.addGoal(1, new CourageGoals.FightBack(this));
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
         goalSelector.addGoal(1, new OrderGoals.Talk(this));

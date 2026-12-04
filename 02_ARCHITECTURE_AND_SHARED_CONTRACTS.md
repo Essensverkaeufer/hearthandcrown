@@ -49,6 +49,12 @@ To let **Antigravity (Gemini)**, **Claude**, and **GPT** work in parallel withou
 - `List<Trait> getTraits()`
 - `List<NeedStatus> getUnmetNeeds()`
 
+### D2. `IWorldSimService` (Provided by `worldsim/`, consumed by `villager/` & `ai/`) (#99)
+`HearthServices.worldSimOrStub()`; the stub reports no illness and no fire.
+- `boolean isSick(UUID villager)`
+- `boolean cure(ServerLevel, UUID villager)`: clears slowness + illness mood; false if not sick.
+- `boolean isFireNear(ServerLevel, BlockPos, int radius)`: a village-disaster fire burns within radius.
+
 ### D. `IEconomyService` (Provided by `economy/`, consumed by `ai/` & `client/`)
 - `void requestHaulTask(UUID villageId, BlockPos from, BlockPos to, ItemStack stack)`
 - `NeedEvaluation evaluateVillagerNeeds(UUID villageId, IVillagerProfile villager)`

@@ -249,11 +249,7 @@ public final class VillageDisasters {
                 || !event.getItemStack().is(BuiltInRegistries.ITEM.get(REMEDY))) {
             return;
         }
-        var ledger = DisasterLedger.get(level);
-        if (ledger.sick.remove(citizen.getUUID()) != null) {
-            clearIllness(citizen);
-            HearthServices.villagerRegistryOrStub().clearHappinessModifier(citizen.getUUID(), ILLNESS);
-            ledger.setDirty();
+        if (cure(level, citizen.getUUID())) {
             if (!event.getEntity().getAbilities().instabuild) {
                 event.getItemStack().shrink(1);
             }
@@ -262,6 +258,24 @@ public final class VillageDisasters {
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
         }
+    }
+
+    /** Cures one villager (#99): used by the player remedy, the apothecary rounds and the API. */
+    static boolean cure(ServerLevel level, UUID villager) {
+        var ledger = DisasterLedger.get(level);
+        if (ledger.sick.remove(villager) == null) {
+            return false;
+        }
+        HearthServices.villagerRegistryOrStub().findLoadedEntity(level, villager)
+                .filter(e -> e instanceof LivingEntity).map(e -> (LivingEntity) e)
+                .ifPresent(VillageDisasters::clearIllness);
+        HearthServices.villagerRegistryOrStub().clearHappinessModifier(villager, ILLNESS);
+        ledger.setDirty();
+        return true;
+    }
+
+    static boolean isRemedy(net.minecraft.world.item.ItemStack stack) {
+        return BuiltInRegistries.ITEM.containsKey(REMEDY) && stack.is(BuiltInRegistries.ITEM.get(REMEDY));
     }
 
     private static ResourceLocation id(String key) {

@@ -5,6 +5,7 @@ import com.hearthandcrown.api.stub.StubEconomyService;
 import com.hearthandcrown.api.stub.StubVillageService;
 import com.hearthandcrown.api.stub.StubHearthConfig;
 import com.hearthandcrown.api.stub.StubVillagerRegistry;
+import com.hearthandcrown.api.stub.StubWorldSimService;
 import com.hearthandcrown.api.task.IVillagerGoalProvider;
 import com.hearthandcrown.api.task.IWorkTaskSource;
 
@@ -114,5 +115,17 @@ public final class HearthServices {
 
     public static List<IVillagerGoalProvider> goalProviders() {
         return Collections.unmodifiableList(GOAL_PROVIDERS);
+    }
+
+    private static final IWorldSimService STUB_WORLDSIM = new StubWorldSimService();
+    private static IWorldSimService worldSimService;
+
+    public static void registerWorldSim(IWorldSimService service) {
+        worldSimService = service;
+    }
+
+    /** Illness and fire state (#99); a no-op stub when worldsim/ is absent. */
+    public static IWorldSimService worldSimOrStub() {
+        return worldSimService != null ? worldSimService : STUB_WORLDSIM;
     }
 }

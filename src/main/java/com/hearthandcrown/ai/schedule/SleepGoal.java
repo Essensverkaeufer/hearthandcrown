@@ -23,6 +23,13 @@ public class SleepGoal extends ScheduledGoal {
         super(villager, Activity.SLEEP);
     }
 
+    /** Sick villagers go to bed at the start of the evening (#73). */
+    @Override
+    protected boolean inActivity() {
+        return super.inActivity() || (villager.getActivity() == Activity.SOCIAL && !villager.isBaby()
+                && HearthServices.worldSimOrStub().isSick(villager.getUUID()));
+    }
+
     @Override
     public boolean canUse() {
         if (!inActivity()) return false;
