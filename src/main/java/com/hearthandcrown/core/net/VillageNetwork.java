@@ -51,6 +51,8 @@ public final class VillageNetwork {
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientVillageSnapshot.apply(payload)));
         registrar.playToServer(RequestVillageSnapshotPayload.TYPE, RequestVillageSnapshotPayload.CODEC,
                 VillageNetwork::onRequest);
+        registrar.playToClient(OnboardingToastPayload.TYPE, OnboardingToastPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(com.hearthandcrown.client.ui.OnboardingToastHandler::showToast));
         LecternNetwork.register(registrar);
         com.hearthandcrown.building.net.BlueprintNetwork.register(registrar);
     }
