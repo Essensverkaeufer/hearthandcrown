@@ -147,6 +147,8 @@ public final class VillageHudOverlay {
                     gfx.drawString(mc.font, hovered.valid() ? "Status: Valid" : "Status: Invalid", rx + 8, ry + 16, col);
                 }
             }
+        }
+
         RtsCommandMode.updateDragCursor();
         if (rts && RtsCommandMode.isDraggingBox()) {
             int[] box = RtsCommandMode.getDragBoxBounds();
