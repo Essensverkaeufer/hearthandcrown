@@ -23,10 +23,10 @@ public final class StarterGameTests {
     private StarterGameTests() {
     }
 
-    @GameTest(template = "test_floor")
+    @GameTest(template = "test_field")
     public static void foundingSpawnsSettlers(GameTestHelper helper) {
         UUID village = UUID.randomUUID();
-        BlockPos center = helper.absolutePos(new BlockPos(2, 1, 2));
+        BlockPos center = helper.absolutePos(new BlockPos(7, 1, 3));
         NeoForge.EVENT_BUS.post(new VillageFoundedEvent(village, helper.getLevel(), center,
                 helper.makeMockPlayer(GameType.SURVIVAL)));
         helper.runAfterDelay(2, () -> {

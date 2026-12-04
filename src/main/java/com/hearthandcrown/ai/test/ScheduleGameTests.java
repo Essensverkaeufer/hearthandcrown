@@ -76,12 +76,16 @@ public final class ScheduleGameTests {
             VillagerProfile p = villager.profile().orElseThrow();
             p.setVillageId(village);
             p.setProfession(ProfessionType.HAULER);
+            p.setTraits(java.util.List.of()); // Lazy/Night Owl would still be off shift at 08:00
             OneShotSource.INSTANCE.offer(villager.getUUID(), new WorkTask(UUID.randomUUID(), village, TaskKind.HAUL,
                     helper.absolutePos(fromRel), helper.absolutePos(toRel), new ItemStack(Items.BREAD, 5), null, null, 10));
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(to.getItem(0).is(Items.BREAD) && to.getItem(0).getCount() == 5,
-                    "bread not delivered, target has " + to.getItem(0));
+                    "bread not delivered, target has " + to.getItem(0) + "; villager " + villager.getActivity()
+                            + " at " + helper.relativePos(villager.blockPosition()) + ", result "
+                            + OneShotSource.INSTANCE.result(villager.getUUID()) + ", goals "
+                            + villager.goalSelectorRunning() + ", time " + helper.getLevel().getDayTime());
             helper.assertTrue(from.getItem(0).isEmpty(), "source chest not emptied");
             helper.assertTrue(OneShotSource.INSTANCE.result(villager.getUUID()) == TaskResult.SUCCESS,
                     "source not told SUCCESS: " + OneShotSource.INSTANCE.result(villager.getUUID()));

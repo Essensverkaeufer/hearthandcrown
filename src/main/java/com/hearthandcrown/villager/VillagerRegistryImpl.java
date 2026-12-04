@@ -149,6 +149,11 @@ public final class VillagerRegistryImpl implements IVillagerRegistry {
     }
 
     @Override
+    public int getPlayerBond(UUID villagerId, UUID playerId) {
+        return profile(villagerId).map(p -> p.getPlayerBond(playerId)).orElse(0);
+    }
+
+    @Override
     public void setHappinessModifier(UUID villagerId, ResourceLocation source, float delta, long durationTicks) {
         profile(villagerId).ifPresent(p -> {
             long expires = durationTicks <= 0 ? 0 : server.overworld().getGameTime() + durationTicks;

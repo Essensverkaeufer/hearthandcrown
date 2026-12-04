@@ -43,4 +43,12 @@ public interface IVillagerRegistry {
     void setAway(UUID villagerId, boolean away);
 
     boolean isAway(UUID villagerId);
+
+    /**
+     * Bond between a villager and a player, from -50 (wary) to 100 (devoted); 0 if they never met.
+     * Markets may use it for discounts (30+ friend, 60+ close friend). Owned by villager/ (#23).
+     */
+    default int getPlayerBond(UUID villagerId, UUID playerId) {
+        return 0;
+    }
 }

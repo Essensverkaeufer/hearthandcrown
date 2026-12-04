@@ -42,7 +42,12 @@ final class VillagerCommands {
                                 .then(Commands.argument("profession", StringArgumentType.word())
                                         .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
                                                 Arrays.stream(ProfessionType.values()).map(p -> p.name().toLowerCase(Locale.ROOT)), b))
-                                        .executes(VillagerCommands::setProfession)))));
+                                        .executes(VillagerCommands::setProfession))))
+                .then(Commands.literal("bond")
+                        .then(Commands.argument("villager", EntityArgument.entity())
+                                .then(Commands.argument("value", com.mojang.brigadier.arguments.IntegerArgumentType.integer(
+                                                VillagerProfile.MIN_BOND, VillagerProfile.MAX_BOND))
+                                        .executes(VillagerCommands::setBond)))));
     }
 
     private static int info(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -57,7 +62,26 @@ final class VillagerCommands {
                 p.getFullName(), activity, p.getProfession(), p.getTier(), p.getSkillLevel(p.getProfession()), p.getSkillXp(p.getProfession()), p.getHappiness(),
                 p.getTraits(), p.getVillageId(), p.getMoodModifiers().keySet(),
                 VillagerRegistryImpl.describeNeeds(p.getUnmetNeeds()))
-                + " | " + describeFamily(p)), false);
+                + " | " + describeFamily(p) + " | " + describeBond(p)), false);
+        return 1;
+    }
+
+    private static String describeBond(VillagerProfile p) {
+        var quest = p.getQuest();
+        return "order " + p.getOrder().name().toLowerCase(Locale.ROOT)
+                + " | player bonds " + p.getPlayerBonds().size()
+                + " (best " + p.getPlayerBonds().values().stream().mapToInt(VillagerProfile.PlayerBondEntry::bond).max().orElse(0) + ")"
+                + " | favor " + (quest == null ? "none" : quest.kind().name().toLowerCase(Locale.ROOT));
+    }
+
+    /** {@code /hcvillager bond <villager> <value>}: sets the bond with the player running it (testing). */
+    private static int setBond(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        VillagerProfile p = profileOf(EntityArgument.getEntity(ctx, "villager"));
+        var player = ctx.getSource().getPlayerOrException();
+        int value = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "value");
+        var e = p.getBondEntry(player.getUUID());
+        com.hearthandcrown.villager.bond.PlayerBond.addBond(p, player.getUUID(), value - e.bond());
+        ctx.getSource().sendSuccess(() -> Component.literal(p.getFullName() + " bond with you: " + value), true);
         return 1;
     }
 
