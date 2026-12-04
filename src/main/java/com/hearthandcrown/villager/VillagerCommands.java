@@ -46,10 +46,12 @@ final class VillagerCommands {
     }
 
     private static int info(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        VillagerProfile p = profileOf(EntityArgument.getEntity(ctx, "villager"));
+        Entity entity = EntityArgument.getEntity(ctx, "villager");
+        VillagerProfile p = profileOf(entity);
+        String activity = ((TownVillager) entity).getActivity().name().toLowerCase(Locale.ROOT);
         ctx.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                "%s | %s | %s | skill %d | mood %.0f | traits %s | village %s | mood effects %s | unmet needs %s",
-                p.getFullName(), p.getProfession(), p.getTier(), p.getSkillLevel(p.getProfession()), p.getHappiness(),
+                "%s | %s | %s | %s | skill %d (%d xp) | mood %.0f | traits %s | village %s | mood effects %s | unmet needs %s",
+                p.getFullName(), activity, p.getProfession(), p.getTier(), p.getSkillLevel(p.getProfession()), p.getSkillXp(p.getProfession()), p.getHappiness(),
                 p.getTraits(), p.getVillageId(), p.getMoodModifiers().keySet(),
                 VillagerRegistryImpl.describeNeeds(p.getUnmetNeeds()))), false);
         return 1;

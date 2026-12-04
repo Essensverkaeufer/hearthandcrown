@@ -2,6 +2,14 @@ package com.hearthandcrown.villager;
 
 import com.hearthandcrown.ai.road.RoadPathNavigation;
 import com.hearthandcrown.ai.road.VillagerSpeed;
+import com.hearthandcrown.ai.schedule.Activity;
+import com.hearthandcrown.ai.schedule.CourageGoals;
+import com.hearthandcrown.ai.schedule.DailySchedule;
+import com.hearthandcrown.ai.schedule.EatGoal;
+import com.hearthandcrown.ai.schedule.SleepGoal;
+import com.hearthandcrown.ai.schedule.SocializeGoal;
+import com.hearthandcrown.ai.schedule.WorkTaskGoal;
+import com.hearthandcrown.ai.schedule.WorkplaceGoal;
 import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.IVillagerProfile;
 import com.hearthandcrown.api.model.CitizenTier;
@@ -30,7 +38,6 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
-import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
@@ -78,6 +85,7 @@ public class TownVillager extends AbstractVillager {
     private CitizenTier goalsBuiltForTier;
     private final List<Goal> providerGoals = new ArrayList<>();
     private final List<Goal> providerTargets = new ArrayList<>();
+    private Activity activity = Activity.WAKE;
 
     public TownVillager(EntityType<? extends TownVillager> type, Level level) {
         super(type, level);
@@ -93,7 +101,8 @@ public class TownVillager extends AbstractVillager {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.5)
-                .add(Attributes.FOLLOW_RANGE, 48.0);
+                .add(Attributes.FOLLOW_RANGE, 48.0)
+                .add(Attributes.ATTACK_DAMAGE, 2.0);
     }
 
     @Override
@@ -109,9 +118,16 @@ public class TownVillager extends AbstractVillager {
     protected void registerGoals() {
         // Priorities 0-2: interrupts, 3-9: schedule (#14), 10+: idle. See IVillagerGoalProvider.
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new PanicGoal(this, 0.65));
+        goalSelector.addGoal(1, new CourageGoals.Flee(this));
+        goalSelector.addGoal(1, new CourageGoals.FightBack(this));
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(3, new SleepGoal(this));
+        goalSelector.addGoal(4, new WorkTaskGoal(this));
+        goalSelector.addGoal(5, new WorkplaceGoal(this));
+        goalSelector.addGoal(6, new EatGoal(this));
+        goalSelector.addGoal(7, new SocializeGoal(this));
         goalSelector.addGoal(10, new WaterAvoidingRandomStrollGoal(this, 0.45));
+        targetSelector.addGoal(1, new CourageGoals.Retaliate(this));
         goalSelector.addGoal(11, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(12, new RandomLookAroundGoal(this));
     }
@@ -125,6 +141,9 @@ public class TownVillager extends AbstractVillager {
             ensureProfile();
         } else if (tickCount % 20 == 0) {
             profile().ifPresent(this::syncFromProfile);
+        }
+        if (tickCount % 20 == 0) {
+            activity = DailySchedule.at(profile().map(VillagerProfile::getTraits).orElse(List.of()), level().getDayTime());
         }
         if (tickCount % 5 == 0) {
             VillagerSpeed.updateRoadBonus(this);
@@ -191,6 +210,11 @@ public class TownVillager extends AbstractVillager {
     }
 
     // --- client-visible state --------------------------------------------------------------
+
+    /** Current slot of the daily routine (server side; updated every second). */
+    public Activity getActivity() {
+        return activity;
+    }
 
     public ProfessionType getSyncedProfession() {
         ProfessionType[] values = ProfessionType.values();
