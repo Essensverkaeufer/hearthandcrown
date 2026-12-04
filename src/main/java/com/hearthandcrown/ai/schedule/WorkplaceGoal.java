@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * Work shift without a task: go to the claimed workplace room and work there.
  * Workshops run one production step (GPT's recipes) per work cycle; farmers harvest and replant
- * ripe crops inside their farm. Other outdoor jobs (lumber camp, mine) currently work in place
+ * ripe crops inside their farm; lumberjacks fell nearby trees and miners dig nearby rock (#59). Other outdoor jobs work in place
  * with the arm animation until their physical tasks land.
  */
 public class WorkplaceGoal extends ScheduledGoal {
@@ -100,6 +100,10 @@ public class WorkplaceGoal extends ScheduledGoal {
             tickFarm();
             return;
         }
+        if (room.type() == RoomType.LUMBER_CAMP || room.type() == RoomType.MINE) {
+            tickGather();
+            return;
+        }
         if (!inside(room, villager.blockPosition())) {
             walkTo(spot, 1.5, 0.6);
             return;
@@ -119,6 +123,50 @@ public class WorkplaceGoal extends ScheduledGoal {
         } else if (outcome == ProductionBridge.Outcome.IDLE) {
             workedTicks = 0;
         }
+    }
+
+    // --- lumber camp & mine (#59) -----------------------------------------------------------
+
+    @Nullable
+    private BlockPos gatherTarget;
+    private int chopProgress;
+
+    private void tickGather() {
+        boolean lumber = room.type() == RoomType.LUMBER_CAMP;
+        if (gatherTarget != null && !stillThere(lumber)) gatherTarget = null;
+        if (gatherTarget == null) {
+            if (++cycle % 40 == 0) {
+                gatherTarget = lumber ? Gathering.findTree(level(), room, villager.blockPosition())
+                        : Gathering.findRock(level(), room, villager.blockPosition());
+                chopProgress = 0;
+            }
+            if (gatherTarget == null && !inside(room, villager.blockPosition())) walkTo(spot, 1.5, 0.6);
+            return;
+        }
+        if (!walkTo(gatherTarget, 2.5, 0.55)) return;
+        villager.getLookControl().setLookAt(gatherTarget.getX() + 0.5, gatherTarget.getY() + 0.5, gatherTarget.getZ() + 0.5);
+        if (++chopProgress % 6 == 0) villager.swing(InteractionHand.MAIN_HAND);
+        int skill = profile().map(p -> p.getSkillLevel(p.getProfession())).orElse(1);
+        int needed = Math.max(8, 30 - skill / 4); // goal ticks; skilled workers are faster
+        if (chopProgress < needed) return;
+        List<ItemStack> drops = lumber ? Gathering.fell(level(), gatherTarget, villager)
+                : Gathering.mine(level(), gatherTarget, villager);
+        IItemHandler chest = findChest(room);
+        for (ItemStack drop : drops) {
+            ItemStack left = chest != null ? Containers.insert(chest, drop) : drop;
+            if (!left.isEmpty()) villager.spawnAtLocation(left);
+        }
+        profile().ifPresent(p -> {
+            SkillProgress.award(p, XP_PER_HARVEST);
+            VillagerModule.REGISTRY.markDirty();
+        });
+        gatherTarget = null;
+        chopProgress = 0;
+    }
+
+    private boolean stillThere(boolean lumber) {
+        BlockState s = level().getBlockState(gatherTarget);
+        return lumber ? s.is(net.minecraft.tags.BlockTags.LOGS) : Gathering.isMineable(s);
     }
 
     // --- farming ---------------------------------------------------------------------------
