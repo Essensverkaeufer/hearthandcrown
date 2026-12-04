@@ -69,6 +69,13 @@ Modules decide **what** work exists; Claude's `ai/` does the walking, carrying a
 - `IWorkTaskSource` — `claimNext(level, villageId, villagerId, job, near)` + `complete(taskId, villagerId, result)`. Register many with `HearthServices.registerWorkTaskSource()`. Every claimed task gets exactly one `complete` call. Implemented by GPT (haul, #19; fire brigade, #31) and Antigravity (builder, #25).
 - `IVillagerGoalProvider` — `addGoals(villager, goals, targets, profile)`, re-called on profession/tier change (old provider goals are removed first). Priorities 0–2 interrupt the schedule (combat, fire), 3–9 are reserved for the schedule, 10+ idle. Used by GPT for guards (#30).
 
+### E. `IHearthConfig` (Provided by `core/`, consumed by all via `HearthServices.config()`)
+- `int defaultVillageRadius()`
+- `int maxVillagesPerPlayer()`
+- `int starterVillagerCount()`
+- `boolean disastersEnabled()`
+- `boolean raidsEnabled()`
+
 ---
 
 ## 3. Shared NeoForge Events (`com.hearthandcrown.api.event`)
