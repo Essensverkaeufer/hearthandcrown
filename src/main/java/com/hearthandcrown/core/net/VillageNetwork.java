@@ -2,6 +2,10 @@ package com.hearthandcrown.core.net;
 
 import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.IVillagerProfile;
+import com.hearthandcrown.api.event.DisasterEvent;
+import com.hearthandcrown.api.event.RaidTriggeredEvent;
+import com.hearthandcrown.api.event.TradeCaravanArrivedEvent;
+import com.hearthandcrown.api.model.DisasterType;
 import com.hearthandcrown.api.model.VillageData;
 import com.hearthandcrown.client.ui.ClientVillageSnapshot;
 import com.hearthandcrown.core.HearthAndCrownMod;
@@ -19,14 +23,23 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Registers and dispatches {@link VillageSnapshotPayload} every ~5s and on ledger open.
+ * Registers and dispatches {@link VillageSnapshotPayload} every ~5s, on ledger open, and on alerts.
  */
 @EventBusSubscriber(modid = HearthAndCrownMod.MOD_ID)
 public final class VillageNetwork {
     private static final int SYNC_INTERVAL_TICKS = 100;
+    private static final long ALERT_DURATION_TICKS = 400L;
+
+    private record TimedAlert(String text, long expiresAtTick) {
+    }
+
+    private static final Map<UUID, TimedAlert> ACTIVE_ALERTS = new ConcurrentHashMap<>();
     private static int tickCounter = 0;
 
     private VillageNetwork() {
@@ -93,6 +106,7 @@ public final class VillageNetwork {
         }
         int avgMood = profiles.isEmpty() ? 75 : Math.round(totalMood / profiles.size());
         int radius = VillageSavedData.get(level).getRadius(village.villageId());
+        String alert = getActiveAlert(village.villageId(), level.getGameTime());
         player.connection.send(new VillageSnapshotPayload(
                 true,
                 village.villageId(),
@@ -102,8 +116,51 @@ public final class VillageNetwork {
                 profiles.size(),
                 avgMood,
                 village.treasuryEmeralds(),
-                "",
+                alert,
                 List.copyOf(roster)
         ));
+    }
+
+    public static String getActiveAlert(UUID villageId, long gameTime) {
+        TimedAlert alert = ACTIVE_ALERTS.get(villageId);
+        if (alert == null) {
+            return "";
+        }
+        if (gameTime > alert.expiresAtTick()) {
+            ACTIVE_ALERTS.remove(villageId, alert);
+            return "";
+        }
+        return alert.text();
+    }
+
+    public static void setAlert(UUID villageId, String alertText, long gameTime) {
+        ACTIVE_ALERTS.put(villageId, new TimedAlert(alertText, gameTime + ALERT_DURATION_TICKS));
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                sendSnapshot(player);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onDisaster(DisasterEvent event) {
+        String prefix = event.getType() == DisasterType.FIRE ? "[FIRE] Building on fire!" : "[ILLNESS] Villagers fell ill!";
+        setAlert(event.getVillageId(), prefix, currentGameTime());
+    }
+
+    @SubscribeEvent
+    public static void onRaid(RaidTriggeredEvent event) {
+        setAlert(event.getVillageId(), "[RAID] Pillagers attacking! (Str " + event.getRaidStrength() + ")", currentGameTime());
+    }
+
+    @SubscribeEvent
+    public static void onCaravan(TradeCaravanArrivedEvent event) {
+        setAlert(event.getVillageId(), "[CARAVAN] Traders from " + event.getPartnerVillageName(), currentGameTime());
+    }
+
+    private static long currentGameTime() {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        return server != null ? server.overworld().getGameTime() : 0L;
     }
 }
