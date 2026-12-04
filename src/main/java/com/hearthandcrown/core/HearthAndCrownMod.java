@@ -101,6 +101,8 @@ public class HearthAndCrownMod {
                     })
                     .build());
 
+    public static final BlueprintWorkTaskSource BLUEPRINT_TASKS = new BlueprintWorkTaskSource();
+
     public HearthAndCrownMod(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.SERVER, HearthConfig.SERVER_SPEC);
         modContainer.registerConfig(ModConfig.Type.CLIENT, HearthConfig.CLIENT_SPEC);
@@ -117,7 +119,7 @@ public class HearthAndCrownMod {
         HearthServices.registerConfig(new HearthConfig());
         HearthServices.registerVillageService(new VillageServiceImpl());
         HearthServices.registerBuildingRegistry(new BuildingRegistryImpl());
-        HearthServices.registerWorkTaskSource(new BlueprintWorkTaskSource());
+        HearthServices.registerWorkTaskSource(BLUEPRINT_TASKS);
         com.hearthandcrown.villager.VillagerModule.init(modEventBus);
         LOGGER.info("Hearth & Crown initialized (MC 1.21.1 / NeoForge)");
     }

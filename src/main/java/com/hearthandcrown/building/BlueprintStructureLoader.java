@@ -30,6 +30,37 @@ public final class BlueprintStructureLoader {
     }
 
     public static List<BlockPlacement> resolvePlacements(ServerLevel level, BlueprintManager.BlueprintDefinition def, BlockPos origin) {
+        return resolvePlacements(level, def, origin, 0);
+    }
+
+    public static List<BlockPlacement> resolvePlacements(ServerLevel level, BlueprintManager.BlueprintDefinition def,
+                                                         BlockPos origin, int rotationSteps) {
+        int steps = Math.floorMod(rotationSteps, 4);
+        List<BlockPlacement> base = resolveUnrotated(level, def);
+        if (steps == 0) {
+            List<BlockPlacement> shifted = new ArrayList<>(base.size());
+            for (BlockPlacement bp : base) {
+                shifted.add(new BlockPlacement(origin.offset(bp.worldPos()), bp.state()));
+            }
+            return shifted;
+        }
+        int w = def.width();
+        int d = def.depth();
+        List<BlockPlacement> rotated = new ArrayList<>(base.size());
+        for (BlockPlacement bp : base) {
+            BlockPos local = bp.worldPos();
+            BlockPos rot = switch (steps) {
+                case 1 -> new BlockPos(d - 1 - local.getZ(), local.getY(), local.getX());
+                case 2 -> new BlockPos(w - 1 - local.getX(), local.getY(), d - 1 - local.getZ());
+                case 3 -> new BlockPos(local.getZ(), local.getY(), w - 1 - local.getX());
+                default -> local;
+            };
+            rotated.add(new BlockPlacement(origin.offset(rot), bp.state()));
+        }
+        return rotated;
+    }
+
+    private static List<BlockPlacement> resolveUnrotated(ServerLevel level, BlueprintManager.BlueprintDefinition def) {
         ResourceLocation templateId = ResourceLocation.fromNamespaceAndPath(
                 def.id().getNamespace(),
                 "blueprints/" + def.id().getPath().replace("blueprints/", "")
@@ -53,7 +84,7 @@ public final class BlueprintStructureLoader {
                     if (posTag.size() == 3 && stateIdx >= 0 && stateIdx < palette.size()) {
                         BlockState state = palette.get(stateIdx);
                         if (!state.isAir()) {
-                            BlockPos p = origin.offset(posTag.getInt(0), posTag.getInt(1), posTag.getInt(2));
+                            BlockPos p = new BlockPos(posTag.getInt(0), posTag.getInt(1), posTag.getInt(2));
                             result.add(new BlockPlacement(p, state));
                         }
                     }
@@ -61,7 +92,7 @@ public final class BlueprintStructureLoader {
                 return result;
             }
         }
-        return generateMedievalShell(def, origin);
+        return generateMedievalShell(def, BlockPos.ZERO);
     }
 
     private static List<BlockPlacement> generateMedievalShell(BlueprintManager.BlueprintDefinition def, BlockPos origin) {

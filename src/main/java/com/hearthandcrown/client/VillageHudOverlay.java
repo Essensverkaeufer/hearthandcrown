@@ -59,5 +59,22 @@ public final class VillageHudOverlay {
         if (rts && inVillage) {
             gfx.drawString(mc.font, Component.translatable("hud.hearthandcrown.rts_hint"), x + 8, y + h - 12, ParchmentUiKit.TEXT_MUTED);
         }
+
+        var bp = BlueprintGhostRenderer.getActiveBlueprint();
+        if (rts && bp != null) {
+            int by = y + h + 6;
+            int bh = 54;
+            ParchmentUiKit.drawHudBanner(gfx, x, by, w, bh);
+            int deg = BlueprintGhostRenderer.getRotationSteps() * 90;
+            String status = BlueprintGhostRenderer.isLastValid() ? "Ready" : "Blocked";
+            int statusCol = BlueprintGhostRenderer.isLastValid() ? 0xFF55E070 : ParchmentUiKit.TEXT_ALERT;
+            gfx.drawString(mc.font, bp.displayName() + " (" + deg + "°)", x + 8, by + 6, ParchmentUiKit.GOLD_BORDER);
+            gfx.drawString(mc.font, "Status: " + status + " | Size: "
+                    + BlueprintGhostRenderer.rotatedWidth(bp) + "x" + BlueprintGhostRenderer.rotatedDepth(bp),
+                    x + 8, by + 18, statusCol);
+            int estMats = Math.max(20, bp.width() * bp.depth() + (bp.width() + bp.depth()) * 4);
+            gfx.drawString(mc.font, "Est. Wood/Stone: ~" + estMats + " blocks", x + 8, by + 30, ParchmentUiKit.TEXT_CREAM);
+            gfx.drawString(mc.font, "[LMB] Place  |  [R] Rotate  |  [RMB] Cancel", x + 8, by + 42, ParchmentUiKit.TEXT_MUTED);
+        }
     }
 }

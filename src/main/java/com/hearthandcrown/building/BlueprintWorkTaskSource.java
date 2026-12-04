@@ -41,8 +41,14 @@ public class BlueprintWorkTaskSource implements IWorkTaskSource {
     private final Map<UUID, ClaimedTask> claimedTasks = new ConcurrentHashMap<>();
 
     public void enqueueSite(ServerLevel level, UUID villageId, BlueprintManager.BlueprintDefinition def, BlockPos origin) {
+        enqueueSite(level, villageId, def, origin, 0);
+    }
+
+    public void enqueueSite(ServerLevel level, UUID villageId, BlueprintManager.BlueprintDefinition def,
+                            BlockPos origin, int rotationSteps) {
         Queue<PendingBuildStep> queue = queuesByVillage.computeIfAbsent(villageId, k -> new ArrayDeque<>());
-        for (BlueprintStructureLoader.BlockPlacement placement : BlueprintStructureLoader.resolvePlacements(level, def, origin)) {
+        for (BlueprintStructureLoader.BlockPlacement placement :
+                BlueprintStructureLoader.resolvePlacements(level, def, origin, rotationSteps)) {
             if (!level.getBlockState(placement.worldPos()).equals(placement.state())) {
                 queue.add(new PendingBuildStep(villageId, placement, false));
             }
