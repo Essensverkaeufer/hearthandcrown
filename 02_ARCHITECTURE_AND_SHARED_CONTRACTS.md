@@ -71,6 +71,7 @@ Modules decide **what** work exists; Claude's `ai/` does the walking, carrying a
 ---
 
 ## 3. Shared NeoForge Events (`com.hearthandcrown.api.event`)
+- `VillageFoundedEvent(UUID villageId, ServerLevel level, BlockPos center, Player founder)`
 - `VillagerTierChangedEvent(UUID villageId, UUID villagerId, CitizenTier oldTier, CitizenTier newTier)`
 - `RoomValidatedEvent(UUID villageId, RoomInstance room, boolean isValid)`
 - `RaidTriggeredEvent(UUID villageId, int raidStrength, BlockPos spawnOrigin)`

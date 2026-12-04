@@ -1,7 +1,9 @@
 package com.hearthandcrown.core.item;
 
+import com.hearthandcrown.api.event.VillageFoundedEvent;
 import com.hearthandcrown.api.model.VillageData;
 import com.hearthandcrown.core.village.VillageSavedData;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -10,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.Optional;
 
@@ -47,10 +50,17 @@ public class TownCharterItem extends Item {
             return InteractionResultHolder.success(stack);
         }
 
-        String defaultName = player.getName().getString() + "'s Settlement";
-        VillageData created = savedData.createVillage(defaultName, player.blockPosition(), player.getUUID());
-        player.displayClientMessage(
-                Component.translatable("message.hearthandcrown.charter.founded", created.name()), false);
+        foundVillage(savedData, serverLevel, player.blockPosition(), player);
         return InteractionResultHolder.success(stack);
+    }
+
+    public static VillageData foundVillage(VillageSavedData savedData, ServerLevel serverLevel,
+                                           BlockPos centerPos, Player founder) {
+        String defaultName = founder.getName().getString() + "'s Settlement";
+        VillageData created = savedData.createVillage(defaultName, centerPos, founder.getUUID());
+        NeoForge.EVENT_BUS.post(new VillageFoundedEvent(created.villageId(), serverLevel, centerPos, founder));
+        founder.displayClientMessage(
+                Component.translatable("message.hearthandcrown.charter.founded", created.name()), false);
+        return created;
     }
 }
