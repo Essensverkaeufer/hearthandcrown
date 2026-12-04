@@ -21,6 +21,15 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: GameTests must use our templates
+        # Only the hearthandcrown GameTest namespace is enabled; tests on other
+        # namespaces (e.g. minecraft:empty) are silently skipped and never run.
+        run: |
+          if grep -rnE 'templateNamespace *= *"' src/main/java | grep -v 'templateNamespace *= *"hearthandcrown"'; then
+            echo "::error::GameTests above use a foreign templateNamespace and would never run. Use test_floor / test_field."
+            exit 1
+          fi
+
       - name: Build with Gradle
         run: ./gradlew build
 
