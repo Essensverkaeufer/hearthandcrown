@@ -1,0 +1,28 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "hearthandcrown:town_hall_lectern", "required": false },
+    { "id": "hearthandcrown:room_sign_house_tier_1", "required": false },
+    { "id": "hearthandcrown:room_sign_house_tier_2", "required": false },
+    { "id": "hearthandcrown:room_sign_house_tier_3", "required": false },
+    { "id": "hearthandcrown:room_sign_manor", "required": false },
+    { "id": "hearthandcrown:room_sign_warehouse", "required": false },
+    { "id": "hearthandcrown:room_sign_market", "required": false },
+    { "id": "hearthandcrown:room_sign_bakery", "required": false },
+    { "id": "hearthandcrown:room_sign_mill", "required": false },
+    { "id": "hearthandcrown:room_sign_smithy", "required": false },
+    { "id": "hearthandcrown:room_sign_sawmill", "required": false },
+    { "id": "hearthandcrown:room_sign_tavern", "required": false },
+    { "id": "hearthandcrown:room_sign_apothecary", "required": false },
+    { "id": "hearthandcrown:room_sign_barracks", "required": false },
+    { "id": "hearthandcrown:room_sign_chapel", "required": false },
+    { "id": "hearthandcrown:room_sign_town_hall", "required": false },
+    { "id": "hearthandcrown:room_sign_farm", "required": false },
+    { "id": "hearthandcrown:room_sign_lumber_camp", "required": false },
+    { "id": "hearthandcrown:room_sign_mine", "required": false },
+    { "id": "hearthandcrown:room_sign_kitchen", "required": false },
+    { "id": "hearthandcrown:room_sign_brewery", "required": false },
+    { "id": "hearthandcrown:room_sign_builders_yard", "required": false },
+    { "id": "hearthandcrown:room_sign_guard_post", "required": false }
+  ]
+}
