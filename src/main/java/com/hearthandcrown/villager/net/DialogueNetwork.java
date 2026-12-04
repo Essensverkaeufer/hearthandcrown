@@ -110,6 +110,8 @@ public final class DialogueNetwork {
             case TURN_IN -> PlayerBond.turnIn(level, p, player);
             case TRADE -> new PlayerBond.Reply(Component.empty(), false); // handled in onAction
             case MOVE_IN -> com.hearthandcrown.villager.bond.HomeAssignment.moveIn(level, p, player);
+            case EQUIP -> com.hearthandcrown.villager.bond.Customization.equip(level, villager, p, player,
+                    player.getItemInHand(InteractionHand.MAIN_HAND));
             case APOLOGY -> {
                 PlayerBond.Reply r = PlayerBond.deliverApology(level, p, player);
                 if (r != null) villager.showThought(Thought.HAPPY, 100);

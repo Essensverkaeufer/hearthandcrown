@@ -57,7 +57,9 @@ public final class ImmigrationGameTests {
             long day = 1_000_000; // far ahead of the real clock, so the live daily check can't interfere
             UUID newcomer = Immigration.tryArrive(helper.getLevel(), data, day);
             try {
-                helper.assertTrue(newcomer != null, "a happy village with free beds should get a newcomer");
+                helper.assertTrue(newcomer != null, "a happy village with free beds should get a newcomer; mood="
+                        + p.getHappiness() + " mods=" + p.getMoodModifiers() + " people="
+                        + HearthServices.villagerRegistryOrStub().getVillagers(village).size());
                 UUID arrived = newcomer;
                 helper.assertTrue(HearthServices.villagerRegistryOrStub().getVillagers(village).stream()
                         .anyMatch(x -> x.getVillagerId().equals(arrived)), "newcomer not part of the village");

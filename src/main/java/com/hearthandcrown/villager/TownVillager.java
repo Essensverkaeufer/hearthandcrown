@@ -296,6 +296,10 @@ public class TownVillager extends AbstractVillager {
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || isBaby()) return super.mobInteract(player, hand);
         if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            if (sp.level() instanceof ServerLevel sl
+                    && com.hearthandcrown.villager.bond.Customization.rename(sl, this, sp, sp.getMainHandItem())) {
+                return InteractionResult.SUCCESS; // name tags rename the profile (#24)
+            }
             if (sp.isShiftKeyDown()) {
                 profile().ifPresent(p -> sp.displayClientMessage(Component.literal(
                         p.getFullName() + " - " + p.getProfession().name().toLowerCase() + ", "

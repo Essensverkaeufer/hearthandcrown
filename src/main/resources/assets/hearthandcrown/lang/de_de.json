@@ -185,5 +185,11 @@
   "expedition.hearthandcrown.coast": "Küste",
   "screen.hearthandcrown.dialogue.button.move_in": "Hier einziehen",
   "dialogue.hearthandcrown.move_in.ok": "Ein eigenes Zuhause? Ich hole sofort meine Sachen!",
-  "dialogue.hearthandcrown.move_in.refuse": "Hier gibt es kein freies Bett für mich."
+  "dialogue.hearthandcrown.move_in.refuse": "Hier gibt es kein freies Bett für mich.",
+  "screen.hearthandcrown.dialogue.button.equip": "Anlegen: %s",
+  "screen.hearthandcrown.dialogue.button.equip.tip": "Wird getragen; die alte Ausrüstung bekommst du zurück",
+  "dialogue.hearthandcrown.customize.refuse": "Dafür kenne ich dich nicht gut genug.",
+  "dialogue.hearthandcrown.customize.renamed": "Ab jetzt heiße ich %s!",
+  "dialogue.hearthandcrown.customize.not_wearable": "Das kann ich nicht tragen.",
+  "dialogue.hearthandcrown.customize.equipped": "%s? Passt perfekt, danke!"
 }

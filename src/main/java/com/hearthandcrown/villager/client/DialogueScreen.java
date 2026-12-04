@@ -63,12 +63,22 @@ public final class DialogueScreen extends Screen {
         if (data.chattedToday()) chat.setTooltip(Tooltip.create(tr("button.chat.done")));
 
         ItemStack held = minecraft != null && minecraft.player != null ? minecraft.player.getMainHandItem() : ItemStack.EMPTY;
-        Button gift = addRenderableWidget(Button.builder(
-                        held.isEmpty() ? tr("button.gift") : tr("button.gift.item", held.getHoverName()),
-                        b -> send(DialogueAction.Kind.GIFT, 0))
-                .bounds(c2, y, BTN_W, BTN_H).build());
-        gift.active = !held.isEmpty() && !data.giftedToday();
-        gift.setTooltip(Tooltip.create(tr(data.giftedToday() ? "button.gift.done" : held.isEmpty() ? "button.gift.hint" : "button.gift.tip")));
+        boolean wearable = com.hearthandcrown.villager.bond.Customization.slotFor(held) != null;
+        Button gift;
+        if (wearable) {
+            // Armor, tools and weapons are handed over to wear, not as gifts (#24).
+            gift = addRenderableWidget(Button.builder(tr("button.equip", held.getHoverName()),
+                    b -> send(DialogueAction.Kind.EQUIP, 0)).bounds(c2, y, BTN_W, BTN_H).build());
+            gift.active = data.canCommand();
+            gift.setTooltip(Tooltip.create(tr(data.canCommand() ? "button.equip.tip" : "button.command.locked")));
+        } else {
+            gift = addRenderableWidget(Button.builder(
+                            held.isEmpty() ? tr("button.gift") : tr("button.gift.item", held.getHoverName()),
+                            b -> send(DialogueAction.Kind.GIFT, 0))
+                    .bounds(c2, y, BTN_W, BTN_H).build());
+            gift.active = !held.isEmpty() && !data.giftedToday();
+            gift.setTooltip(Tooltip.create(tr(data.giftedToday() ? "button.gift.done" : held.isEmpty() ? "button.gift.hint" : "button.gift.tip")));
+        }
 
         y += BTN_H + 2;
         boolean following = data.order() == PlayerOrder.FOLLOW.ordinal();

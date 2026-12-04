@@ -185,5 +185,11 @@
   "expedition.hearthandcrown.coast": "Coast",
   "screen.hearthandcrown.dialogue.button.move_in": "Move in here",
   "dialogue.hearthandcrown.move_in.ok": "A home of my own? I'll bring my things right away!",
-  "dialogue.hearthandcrown.move_in.refuse": "There's no free bed for me here."
+  "dialogue.hearthandcrown.move_in.refuse": "There's no free bed for me here.",
+  "screen.hearthandcrown.dialogue.button.equip": "Wear: %s",
+  "screen.hearthandcrown.dialogue.button.equip.tip": "They'll wear or carry it; what they had comes back to you",
+  "dialogue.hearthandcrown.customize.refuse": "I don't know you well enough for that.",
+  "dialogue.hearthandcrown.customize.renamed": "From now on, call me %s!",
+  "dialogue.hearthandcrown.customize.not_wearable": "I can't wear that.",
+  "dialogue.hearthandcrown.customize.equipped": "%s? It fits perfectly, thank you!"
 }
