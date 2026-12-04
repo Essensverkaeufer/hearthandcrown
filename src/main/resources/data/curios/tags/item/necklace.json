@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "hearthandcrown:mayors_signet",
+      "required": false
+    }
+  ]
+}

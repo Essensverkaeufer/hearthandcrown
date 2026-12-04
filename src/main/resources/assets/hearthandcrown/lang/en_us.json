@@ -170,5 +170,7 @@
   "screen.hearthandcrown.dialogue.button.trade": "Trade",
   "dialogue.hearthandcrown.trade.closed": "My stall is empty today. Come back tomorrow!",
   "dialogue.hearthandcrown.gift.remedy": "Oh, a remedy! I feel better already. Thank you!",
-  "message.hearthandcrown.immigrant": "%s has arrived in %s and is looking for a home."
+  "message.hearthandcrown.immigrant": "%s has arrived in %s and is looking for a home.",
+  "item.hearthandcrown.mayors_signet": "Mayor's Signet",
+  "key.hearthandcrown.open_lectern": "Open Town Hall Lectern (Signet)"
 }
