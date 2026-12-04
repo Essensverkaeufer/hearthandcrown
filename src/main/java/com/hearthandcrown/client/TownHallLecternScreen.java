@@ -62,11 +62,12 @@ public class TownHallLecternScreen extends Screen {
         addRenderableWidget(renameBtn);
 
         // Treasury buttons
+        boolean canManage = snapshot.isOwner() || snapshot.isOfficer();
         int ty = top + 72;
-        addTreasuryBtn("+1 Em", LecternActionPayload.ActionKind.DEPOSIT_1, left + 16, ty);
-        addTreasuryBtn("+16 Em", LecternActionPayload.ActionKind.DEPOSIT_16, left + 88, ty);
-        addTreasuryBtn("-1 Em", LecternActionPayload.ActionKind.WITHDRAW_1, left + 160, ty);
-        addTreasuryBtn("-16 Em", LecternActionPayload.ActionKind.WITHDRAW_16, left + 232, ty);
+        addTreasuryBtn("+1 Em", LecternActionPayload.ActionKind.DEPOSIT_1, left + 16, ty, snapshot.isMember());
+        addTreasuryBtn("+16 Em", LecternActionPayload.ActionKind.DEPOSIT_16, left + 88, ty, snapshot.isMember());
+        addTreasuryBtn("-1 Em", LecternActionPayload.ActionKind.WITHDRAW_1, left + 160, ty, canManage);
+        addTreasuryBtn("-16 Em", LecternActionPayload.ActionKind.WITHDRAW_16, left + 232, ty, canManage);
 
         // Invite nearest
         String inviteLabel = snapshot.nearestCandidateName().isEmpty()
@@ -76,10 +77,10 @@ public class TownHallLecternScreen extends Screen {
                         sendAction(LecternActionPayload.ActionKind.INVITE_NEAREST, "", null))
                 .bounds(left + 16, top + 102, 180, 20)
                 .build();
-        inviteBtn.active = snapshot.isOwner() && !snapshot.nearestCandidateName().isEmpty();
+        inviteBtn.active = canManage && !snapshot.nearestCandidateName().isEmpty();
         addRenderableWidget(inviteBtn);
 
-        boolean canExpand = snapshot.isOwner()
+        boolean canExpand = canManage
                 && snapshot.radius() < snapshot.maxRadius()
                 && snapshot.treasuryEmeralds() >= snapshot.upgradeCost();
         String expandLabel = snapshot.radius() >= snapshot.maxRadius()
@@ -92,9 +93,8 @@ public class TownHallLecternScreen extends Screen {
         expandBtn.active = canExpand;
         addRenderableWidget(expandBtn);
 
-        // Member kick buttons (up to 4 shown)
-        // Member kick buttons (up to 3 shown if join requests present, else 4)
-        int maxMembers = (snapshot.isOwner() && !snapshot.pendingRequests().isEmpty()) ? 3 : 4;
+        // Member promote/demote & kick buttons (up to 3 shown if join requests present, else 4)
+        int maxMembers = (canManage && !snapshot.pendingRequests().isEmpty()) ? 3 : 4;
         int my = top + 132;
         int shown = 0;
         for (LecternSnapshotPayload.MemberInfo m : snapshot.members()) {
@@ -102,6 +102,14 @@ public class TownHallLecternScreen extends Screen {
                 break;
             }
             if (snapshot.isOwner() && !m.owner()) {
+                String roleLabel = m.officer() ? "Demote" : "Promote";
+                LecternActionPayload.ActionKind roleAction = m.officer()
+                        ? LecternActionPayload.ActionKind.DEMOTE_OFFICER
+                        : LecternActionPayload.ActionKind.PROMOTE_OFFICER;
+                addRenderableWidget(Button.builder(Component.literal(roleLabel), btn ->
+                                sendAction(roleAction, "", m.playerId()))
+                        .bounds(left + 190, my + shown * 16, 50, 14)
+                        .build());
                 addRenderableWidget(Button.builder(Component.literal("Kick"), btn ->
                                 sendAction(LecternActionPayload.ActionKind.KICK, "", m.playerId()))
                         .bounds(left + 244, my + shown * 16, 60, 14)
@@ -110,7 +118,7 @@ public class TownHallLecternScreen extends Screen {
             shown++;
         }
 
-        if (snapshot.isOwner() && !snapshot.pendingRequests().isEmpty()) {
+        if (canManage && !snapshot.pendingRequests().isEmpty()) {
             int ry = top + 190;
             int reqShown = 0;
             for (LecternSnapshotPayload.JoinRequestInfo r : snapshot.pendingRequests()) {
@@ -135,11 +143,11 @@ public class TownHallLecternScreen extends Screen {
                 .build());
     }
 
-    private void addTreasuryBtn(String label, LecternActionPayload.ActionKind kind, int x, int y) {
+    private void addTreasuryBtn(String label, LecternActionPayload.ActionKind kind, int x, int y, boolean active) {
         Button btn = Button.builder(Component.literal(label), b -> sendAction(kind, "", null))
                 .bounds(x, y, 66, 20)
                 .build();
-        btn.active = snapshot.isMember();
+        btn.active = active;
         addRenderableWidget(btn);
     }
 
@@ -167,19 +175,20 @@ public class TownHallLecternScreen extends Screen {
         gfx.drawString(font, "Radius: " + snapshot.radius() + " / " + snapshot.maxRadius() + "m",
                 left + 170, top + 58, ParchmentUiKit.TEXT_CREAM);
 
-        int maxMembers = (snapshot.isOwner() && !snapshot.pendingRequests().isEmpty()) ? 3 : 4;
+        boolean canManage = snapshot.isOwner() || snapshot.isOfficer();
+        int maxMembers = (canManage && !snapshot.pendingRequests().isEmpty()) ? 3 : 4;
         int my = top + 134;
         int shown = 0;
         for (LecternSnapshotPayload.MemberInfo m : snapshot.members()) {
             if (shown >= maxMembers) {
                 break;
             }
-            String role = m.owner() ? " (Owner)" : " (Member)";
+            String role = m.owner() ? " (Owner)" : (m.officer() ? " (Officer)" : " (Member)");
             gfx.drawString(font, "• " + m.name() + role, left + 16, my + shown * 16, ParchmentUiKit.TEXT_CREAM);
             shown++;
         }
 
-        if (snapshot.isOwner() && !snapshot.pendingRequests().isEmpty()) {
+        if (canManage && !snapshot.pendingRequests().isEmpty()) {
             gfx.drawString(font, "Join Requests:", left + 16, top + 178, ParchmentUiKit.GOLD_BORDER);
             int ry = top + 192;
             int reqShown = 0;

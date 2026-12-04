@@ -2,6 +2,7 @@ package com.hearthandcrown.core.net;
 
 import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.model.VillageData;
+import com.hearthandcrown.api.model.VillageRole;
 import com.hearthandcrown.compat.CuriosCompat;
 import com.hearthandcrown.core.HearthConfig;
 import com.hearthandcrown.core.village.VillageSavedData;
@@ -78,8 +79,10 @@ public final class LecternNetwork {
             return;
         }
         VillageData village = villageOpt.get();
-        boolean isMember = village.memberPlayerIds().contains(player.getUUID());
-        boolean isOwner = data.isOwner(village.villageId(), player.getUUID());
+        UUID actorId = player.getUUID();
+        boolean isMember = data.canDepositTreasury(village.villageId(), actorId);
+        boolean canManage = data.canSpendTreasury(village.villageId(), actorId);
+        boolean isOwner = data.isOwner(village.villageId(), actorId);
 
         switch (action.kind()) {
             case RENAME -> {
@@ -89,10 +92,10 @@ public final class LecternNetwork {
             }
             case DEPOSIT_1 -> depositFromPlayer(player, data, village.villageId(), 1, isMember);
             case DEPOSIT_16 -> depositFromPlayer(player, data, village.villageId(), 16, isMember);
-            case WITHDRAW_1 -> withdrawToPlayer(player, data, village.villageId(), 1, isMember);
-            case WITHDRAW_16 -> withdrawToPlayer(player, data, village.villageId(), 16, isMember);
+            case WITHDRAW_1 -> withdrawToPlayer(player, data, village.villageId(), 1, canManage);
+            case WITHDRAW_16 -> withdrawToPlayer(player, data, village.villageId(), 16, canManage);
             case INVITE_NEAREST -> {
-                if (isOwner) {
+                if (data.canInvite(village.villageId(), actorId)) {
                     findNearestNonMember(level, player, village)
                             .ifPresent(cand -> data.addMember(village.villageId(), cand.getUUID()));
                 }
@@ -103,7 +106,7 @@ public final class LecternNetwork {
                 }
             }
             case EXPAND_RADIUS -> {
-                if (isOwner && data.tryExpandRadius(
+                if (canManage && data.tryExpandRadius(
                         village.villageId(),
                         HearthConfig.radiusUpgradeStep(),
                         HearthConfig.maxVillageRadius(),
@@ -112,13 +115,23 @@ public final class LecternNetwork {
                 }
             }
             case ACCEPT_JOIN -> {
-                if (isOwner) {
+                if (data.canAcceptJoinRequests(village.villageId(), actorId)) {
                     data.acceptJoinRequest(village.villageId(), action.targetPlayerId(), level.getGameTime());
                 }
             }
             case DENY_JOIN -> {
-                if (isOwner) {
+                if (data.canAcceptJoinRequests(village.villageId(), actorId)) {
                     data.denyJoinRequest(village.villageId(), action.targetPlayerId());
+                }
+            }
+            case PROMOTE_OFFICER -> {
+                if (isOwner) {
+                    data.setOfficer(village.villageId(), actorId, action.targetPlayerId(), true);
+                }
+            }
+            case DEMOTE_OFFICER -> {
+                if (isOwner) {
+                    data.setOfficer(village.villageId(), actorId, action.targetPlayerId(), false);
                 }
             }
         }
@@ -182,12 +195,16 @@ public final class LecternNetwork {
         for (UUID id : village.memberPlayerIds()) {
             ServerPlayer online = level.getServer().getPlayerList().getPlayer(id);
             String name = online != null ? online.getName().getString() : id.toString().substring(0, 8);
-            members.add(new LecternSnapshotPayload.MemberInfo(id, name, data.isOwner(village.villageId(), id)));
+            VillageRole role = data.getRole(village.villageId(), id);
+            members.add(new LecternSnapshotPayload.MemberInfo(
+                    id, name, role == VillageRole.OWNER, role == VillageRole.OFFICER));
         }
         String candidate = findNearestNonMember(level, viewer, village)
                 .map(p -> p.getName().getString())
                 .orElse("");
-        List<LecternSnapshotPayload.JoinRequestInfo> pending = data.isOwner(village.villageId(), viewer.getUUID())
+        VillageRole viewerRole = data.getRole(village.villageId(), viewer.getUUID());
+        boolean canManage = viewerRole.isAtLeast(VillageRole.OFFICER);
+        List<LecternSnapshotPayload.JoinRequestInfo> pending = canManage
                 ? data.getPendingRequests(village.villageId(), level.getGameTime()).stream()
                         .map(r -> new LecternSnapshotPayload.JoinRequestInfo(r.playerId(), r.playerName()))
                         .toList()
@@ -200,8 +217,9 @@ public final class LecternNetwork {
                 data.getRadius(village.villageId()),
                 HearthConfig.maxVillageRadius(),
                 HearthConfig.radiusUpgradeCost(),
-                data.isOwner(village.villageId(), viewer.getUUID()),
-                village.memberPlayerIds().contains(viewer.getUUID()),
+                viewerRole == VillageRole.OWNER,
+                viewerRole == VillageRole.OFFICER,
+                viewerRole.isAtLeast(VillageRole.MEMBER),
                 candidate,
                 List.copyOf(members),
                 pending
