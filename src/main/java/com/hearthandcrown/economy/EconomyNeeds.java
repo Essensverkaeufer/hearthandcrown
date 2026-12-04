@@ -8,6 +8,7 @@ import com.hearthandcrown.api.model.NeedEvaluation;
 import com.hearthandcrown.api.model.RoomInstance;
 import com.hearthandcrown.api.model.RoomType;
 import com.hearthandcrown.api.stub.StubEconomyService;
+import com.hearthandcrown.core.village.VillageSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponents;
@@ -31,17 +32,19 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Predicate;
 
-/** Evaluates needs from live village rooms. The villager's schedule supplies observations and applies tier changes. */
+/** Evaluates live village needs and publishes tier changes through the shared villager event. */
 @EventBusSubscriber(modid = "hearthandcrown")
 public final class EconomyNeeds extends StubEconomyService {
-    public static final long SAMPLE_TICKS = 20;
+    private static final long SAMPLE_TICKS = 20;
     private static final ResourceLocation NEEDS_MOOD = id("needs");
     private static final TagKey<Item> TAVERN_DRINK = tag("tavern_drink");
     private static final List<RoomType> HOUSING =
@@ -49,6 +52,7 @@ public final class EconomyNeeds extends StubEconomyService {
     private static final double SERVICE_DISTANCE_SQUARED = 64 * 64;
 
     private final MinecraftServer server;
+    private Map<UUID, CitizenNeeds.Streak> streaks = new HashMap<>();
 
     private EconomyNeeds(MinecraftServer server) {
         this.server = server;
@@ -66,6 +70,15 @@ public final class EconomyNeeds extends StubEconomyService {
         }
     }
 
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (HearthServices.economyOrStub() instanceof EconomyNeeds economy
+                && economy.server == event.getServer()
+                && event.getServer().overworld().getGameTime() % SAMPLE_TICKS == 0) {
+            economy.observeVillages();
+        }
+    }
+
     @Override
     public NeedEvaluation evaluateVillagerNeeds(UUID villageId, IVillagerProfile villager) {
         var registry = HearthServices.villagerRegistryOrStub();
@@ -80,27 +93,43 @@ public final class EconomyNeeds extends StubEconomyService {
         return super.evaluateVillagerNeeds(villageId, villager);
     }
 
-    /**
-     * Call once per second while the citizen is loaded. The caller retains the returned
-     * streak and supplies its authoritative tier writer, which returns true after
-     * updating the profile. An interrupted or unobserved streak cannot change tiers.
-     */
-    public static Optional<CitizenNeeds.Streak> observe(ServerLevel level, UUID villageId, LivingEntity citizen,
-                                                       IVillagerProfile profile, Optional<CitizenNeeds.Streak> previous,
-                                                       Predicate<CitizenTier> applyTier) {
+    private void observeVillages() {
+        var registry = HearthServices.villagerRegistryOrStub();
+        long time = server.overworld().getGameTime();
+        Map<UUID, CitizenNeeds.Streak> current = new HashMap<>();
+        for (var village : VillageSavedData.get(server.overworld()).allVillages()) {
+            for (IVillagerProfile profile : registry.getVillagers(village.villageId())) {
+                if (registry.isAway(profile.getVillagerId())) {
+                    continue;
+                }
+                for (ServerLevel level : server.getAllLevels()) {
+                    if (registry.findLoadedEntity(level, profile.getVillagerId()).orElse(null)
+                            instanceof LivingEntity citizen && citizen.isAlive()) {
+                        observe(level, village.villageId(), citizen, profile, time).ifPresent(streak ->
+                                current.put(profile.getVillagerId(), streak));
+                        break;
+                    }
+                }
+            }
+        }
+        streaks = current;
+    }
+
+    private Optional<CitizenNeeds.Streak> observe(ServerLevel level, UUID villageId, LivingEntity citizen,
+                                                 IVillagerProfile profile, long time) {
         var registry = HearthServices.villagerRegistryOrStub();
         UUID villagerId = profile.getVillagerId();
-        if (registry.isAway(villagerId)) {
-            return Optional.empty();
-        }
         CitizenTier tier = profile.getTier();
         var assessment = inspect(level, villageId, citizen, tier);
         registry.setHappinessModifier(villagerId, NEEDS_MOOD, assessment.happiness() - 75f, SAMPLE_TICKS * 2);
-        var transition = CitizenNeeds.track(tier, assessment, level.getGameTime(), SAMPLE_TICKS, previous);
-        if (transition.newTier().isPresent() && applyTier.test(transition.newTier().orElseThrow())) {
-            NeoForge.EVENT_BUS.post(new VillagerTierChangedEvent(villageId, villagerId, tier,
-                    transition.newTier().orElseThrow()));
-            return Optional.empty();
+        var transition = CitizenNeeds.track(tier, assessment, time, SAMPLE_TICKS,
+                Optional.ofNullable(streaks.get(villagerId)));
+        if (transition.newTier().isPresent()) {
+            var next = transition.newTier().orElseThrow();
+            NeoForge.EVENT_BUS.post(new VillagerTierChangedEvent(villageId, villagerId, tier, next));
+            if (registry.getProfile(villagerId).map(IVillagerProfile::getTier).filter(next::equals).isPresent()) {
+                return Optional.empty();
+            }
         }
         return transition.streak();
     }
@@ -109,10 +138,11 @@ public final class EconomyNeeds extends StubEconomyService {
                                                    CitizenTier tier) {
         BlockPos at = citizen.blockPosition();
         var building = HearthServices.buildingsOrStub();
-        var home = homePosition(level, citizen).flatMap(bed -> HOUSING.stream()
+        var home = building.getHome(citizen.getUUID()).filter(room -> room.valid()
+                && room.villageId().equals(villageId)).or(() -> homePosition(level, citizen).flatMap(bed -> HOUSING.stream()
                 .flatMap(type -> building.getRooms(villageId, type).stream())
                 .filter(room -> room.valid() && contains(room, bed))
-                .max(java.util.Comparator.comparingInt(RoomInstance::tierScore)));
+                .max(java.util.Comparator.comparingInt(RoomInstance::tierScore))));
 
         List<ItemStack> household = home.map(room -> supplies(level, List.of(room))).orElseGet(List::of);
         List<ItemStack> market = supplies(level, nearbyRooms(villageId, RoomType.MARKET, at));
