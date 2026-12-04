@@ -61,6 +61,7 @@ public final class VillagerModule {
         game.addListener(REGISTRY::onServerStopped);
         game.addListener(REGISTRY::onServerTick);
         game.addListener(REGISTRY::onTierChanged);
+        game.addListener(StarterVillagers::onVillageFounded);
         game.addListener((AddReloadListenerEvent e) -> e.addListener(new NameGenerator()));
         game.addListener(VillagerCommands::register);
 
