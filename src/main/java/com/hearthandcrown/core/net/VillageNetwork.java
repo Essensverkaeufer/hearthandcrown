@@ -52,6 +52,7 @@ public final class VillageNetwork {
         registrar.playToServer(RequestVillageSnapshotPayload.TYPE, RequestVillageSnapshotPayload.CODEC,
                 VillageNetwork::onRequest);
         LecternNetwork.register(registrar);
+        com.hearthandcrown.building.net.BlueprintNetwork.register(registrar);
     }
 
     private static void onRequest(RequestVillageSnapshotPayload payload, IPayloadContext ctx) {

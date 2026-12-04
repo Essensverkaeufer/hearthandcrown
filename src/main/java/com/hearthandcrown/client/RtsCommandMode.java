@@ -1,6 +1,7 @@
 package com.hearthandcrown.client;
 
 import com.hearthandcrown.building.BlueprintManager;
+import com.hearthandcrown.building.net.PlaceBlueprintPayload;
 import com.hearthandcrown.core.HearthAndCrownMod;
 import com.hearthandcrown.core.net.RequestVillageSnapshotPayload;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -187,7 +188,13 @@ public final class RtsCommandMode {
             return;
         }
         if (event.getKey() == GLFW.GLFW_KEY_ESCAPE) {
-            exit();
+            if (BlueprintGhostRenderer.getActiveBlueprint() != null) {
+                BlueprintGhostRenderer.setActiveBlueprint(null);
+            } else {
+                exit();
+            }
+        } else if (event.getKey() == GLFW.GLFW_KEY_R && BlueprintGhostRenderer.getActiveBlueprint() != null) {
+            BlueprintGhostRenderer.rotate();
         }
     }
 
@@ -215,6 +222,25 @@ public final class RtsCommandMode {
     @SubscribeEvent
     public static void onMouseButton(InputEvent.MouseButton.Pre event) {
         if (!active || event.getAction() != GLFW.GLFW_PRESS || Minecraft.getInstance().screen != null) {
+            return;
+        }
+        var activeBp = BlueprintGhostRenderer.getActiveBlueprint();
+        if (activeBp != null) {
+            if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                if (BlueprintGhostRenderer.isLastValid() && BlueprintGhostRenderer.getLastOrigin() != null) {
+                    PacketDistributor.sendToServer(new PlaceBlueprintPayload(
+                            activeBp.id(),
+                            BlueprintGhostRenderer.getLastOrigin(),
+                            BlueprintGhostRenderer.getRotationSteps()
+                    ));
+                    BlueprintGhostRenderer.setActiveBlueprint(null);
+                } else if (Minecraft.getInstance().player != null) {
+                    Minecraft.getInstance().player.displayClientMessage(
+                            Component.literal("Placement blocked (solid blocks or outside village border)"), true);
+                }
+            } else if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                BlueprintGhostRenderer.setActiveBlueprint(null);
+            }
             return;
         }
         HitResult hit = RtsRaycast.raycastCursor(128.0);
