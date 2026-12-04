@@ -128,7 +128,9 @@ public class BlueprintManager {
                 HearthAndCrownMod.LOGGER.warn("Invalid blueprint JSON {}: {}", id, e.getMessage());
             }
         });
-        loaded.sort(Comparator.comparingInt(BlueprintDefinition::tier).thenComparing(BlueprintDefinition::displayName));
+        loaded.sort(Comparator.comparingInt(BlueprintDefinition::tier)
+                .thenComparing(BlueprintDefinition::roomType)
+                .thenComparing(BlueprintDefinition::displayName));
         serverCatalog = loaded.isEmpty() ? FALLBACK_CATALOG : List.copyOf(loaded);
         HearthAndCrownMod.LOGGER.info("Loaded {} data-driven blueprints", serverCatalog.size());
     }
