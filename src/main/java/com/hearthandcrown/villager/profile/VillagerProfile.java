@@ -71,6 +71,9 @@ public final class VillagerProfile implements IVillagerProfile {
     private final Map<UUID, PlayerBondEntry> playerBonds = new LinkedHashMap<>();
     @Nullable
     private FavorQuest quest;
+    /** The player this villager married (#113), if any. */
+    @Nullable
+    private UUID playerSpouse;
     private PlayerOrder order = PlayerOrder.NONE;
     @Nullable
     private UUID orderPlayer;
@@ -311,6 +314,15 @@ public final class VillagerProfile implements IVillagerProfile {
     }
 
     @Nullable
+    public UUID getPlayerSpouse() {
+        return playerSpouse;
+    }
+
+    public void setPlayerSpouse(@Nullable UUID player) {
+        this.playerSpouse = player;
+    }
+
+    @Nullable
     public FavorQuest getQuest() {
         return quest;
     }
@@ -394,6 +406,7 @@ public final class VillagerProfile implements IVillagerProfile {
         });
         tag.put("PlayerBonds", bonds);
         if (quest != null) tag.put("Quest", quest.save());
+        if (playerSpouse != null) tag.putUUID("PlayerSpouse", playerSpouse);
         tag.putString("Order", order.name());
         if (orderPlayer != null) tag.putUUID("OrderPlayer", orderPlayer);
         if (guardPos != null) tag.putLong("GuardPos", guardPos.asLong());
@@ -446,6 +459,7 @@ public final class VillagerProfile implements IVillagerProfile {
             }
         }
         if (tag.contains("Quest", Tag.TAG_COMPOUND)) p.quest = FavorQuest.load(tag.getCompound("Quest"));
+        if (tag.hasUUID("PlayerSpouse")) p.playerSpouse = tag.getUUID("PlayerSpouse");
         p.order = parseEnum(PlayerOrder.class, tag.getString("Order"), PlayerOrder.NONE);
         if (tag.hasUUID("OrderPlayer")) p.orderPlayer = tag.getUUID("OrderPlayer");
         if (tag.contains("GuardPos")) p.guardPos = BlockPos.of(tag.getLong("GuardPos"));

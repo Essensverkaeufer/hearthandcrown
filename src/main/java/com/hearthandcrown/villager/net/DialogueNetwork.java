@@ -87,6 +87,11 @@ public final class DialogueNetwork {
             }
             case GIFT -> {
                 var stack = player.getItemInHand(InteractionHand.MAIN_HAND);
+                if (stack.is(VillagerModule.PROMISE_RING.get())) {
+                    PlayerBond.Reply r = PlayerBond.propose(level, p, player, stack);
+                    if (r.changed()) villager.showThought(Thought.HAPPY, 200);
+                    yield r;
+                }
                 var worldSim = com.hearthandcrown.api.HearthServices.worldSimOrStub();
                 if (isRemedy(stack) && worldSim.isSick(p.getVillagerId()) && worldSim.cure(level, p.getVillagerId())) {
                     if (!player.getAbilities().instabuild) stack.shrink(1);

@@ -38,6 +38,10 @@ public final class VillagerModule {
                     .clientTrackingRange(10)
                     .build("town_villager"));
 
+    /** Offered at Devoted bond, a villager may marry the player (#113). */
+    public static final DeferredItem<Item> PROMISE_RING = ITEMS.registerSimpleItem("promise_ring",
+            new Item.Properties().stacksTo(1));
+
     public static final DeferredItem<Item> TOWN_VILLAGER_SPAWN_EGG = ITEMS.register("town_villager_spawn_egg",
             () -> new DeferredSpawnEggItem(TOWN_VILLAGER, 0x5E4632, 0xC9A66B, new Item.Properties()));
 
@@ -52,6 +56,7 @@ public final class VillagerModule {
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(TOWN_VILLAGER.get(), TownVillager.createAttributes().build()));
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(TOWN_VILLAGER_SPAWN_EGG.get());
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(PROMISE_RING.get());
         });
 
         HearthServices.registerVillagerRegistry(REGISTRY);

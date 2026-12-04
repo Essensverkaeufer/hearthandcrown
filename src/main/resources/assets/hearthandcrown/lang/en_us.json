@@ -192,5 +192,12 @@
   "dialogue.hearthandcrown.customize.renamed": "From now on, call me %s!",
   "dialogue.hearthandcrown.customize.not_wearable": "I can't wear that.",
   "dialogue.hearthandcrown.customize.equipped": "%s? It fits perfectly, thank you!",
-  "message.hearthandcrown.raid.repelled": "The raid on %s has been repelled!"
+  "message.hearthandcrown.raid.repelled": "The raid on %s has been repelled!",
+  "item.hearthandcrown.promise_ring": "Promise Ring",
+  "dialogue.hearthandcrown.marry.yes": "Yes! A thousand times yes, %s!",
+  "dialogue.hearthandcrown.marry.already": "We're already married, silly.",
+  "dialogue.hearthandcrown.marry.taken": "My heart already belongs to someone.",
+  "dialogue.hearthandcrown.marry.too_soon": "That's... very sweet. But we don't know each other well enough yet.",
+  "dialogue.hearthandcrown.greet.spouse": "There you are, my love! I missed you.",
+  "message.hearthandcrown.married_player": "%s and %s are now married!"
 }
