@@ -1,0 +1,9 @@
+{
+  "display_name": "Guard Barracks",
+  "room_type": "BARRACKS",
+  "tier": 2,
+  "structure": "hearthandcrown:blueprints/guard_barracks",
+  "width": 13,
+  "height": 8,
+  "depth": 11
+}

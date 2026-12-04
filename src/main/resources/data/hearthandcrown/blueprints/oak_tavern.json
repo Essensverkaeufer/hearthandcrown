@@ -1,0 +1,9 @@
+{
+  "display_name": "The Oak & Flagon Tavern",
+  "room_type": "TAVERN",
+  "tier": 2,
+  "structure": "hearthandcrown:blueprints/oak_tavern",
+  "width": 13,
+  "height": 9,
+  "depth": 11
+}

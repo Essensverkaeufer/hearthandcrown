@@ -1,0 +1,9 @@
+{
+  "display_name": "Sawmill",
+  "room_type": "SAWMILL",
+  "tier": 1,
+  "structure": "hearthandcrown:blueprints/riverside_sawmill",
+  "width": 9,
+  "height": 6,
+  "depth": 9
+}

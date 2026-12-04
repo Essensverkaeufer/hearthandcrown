@@ -1,0 +1,9 @@
+{
+  "display_name": "Village Chapel",
+  "room_type": "CHAPEL",
+  "tier": 3,
+  "structure": "hearthandcrown:blueprints/stone_chapel",
+  "width": 11,
+  "height": 12,
+  "depth": 15
+}
