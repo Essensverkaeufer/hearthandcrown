@@ -101,7 +101,14 @@ public final class VillageHudOverlay {
                     x + 8, by + bh - 12, ParchmentUiKit.TEXT_MUTED);
         }
 
-        if (rts && RtsSelectionState.getSelectedVillagerId() != null) {
+        if (rts && RtsSelectionState.getSelectedCount() > 1) {
+            int vx = (bp != null) ? (x + w + 8) : x;
+            int vy = (bp != null) ? y : (y + h + 6);
+            ParchmentUiKit.drawHudBanner(gfx, vx, vy, 210, 34);
+            gfx.drawString(mc.font, "Selected: " + RtsSelectionState.getSelectedCount() + " villagers",
+                    vx + 8, vy + 6, ParchmentUiKit.GOLD_BORDER);
+            gfx.drawString(mc.font, "[RMB] Set Group Patrol", vx + 8, vy + 18, ParchmentUiKit.TEXT_MUTED);
+        } else if (rts && RtsSelectionState.getSelectedVillagerId() != null) {
             var selId = RtsSelectionState.getSelectedVillagerId();
             var selected = ClientVillageSnapshot.getRoster().stream()
                     .filter(v -> selId.equals(v.villagerId()))
@@ -121,6 +128,33 @@ public final class VillageHudOverlay {
                 gfx.drawString(mc.font, "Mood: " + selected.happiness() + "%", vx + 8, vy + 30, moodCol);
                 gfx.drawString(mc.font, "[RMB] House: Assign Bed", vx + 8, vy + 42, ParchmentUiKit.TEXT_MUTED);
             }
+        }
+
+        if (rts && !ClientVillageSnapshot.getRooms().isEmpty()) {
+            var hit = RtsRaycast.raycastCursor(128.0);
+            if (hit instanceof net.minecraft.world.phys.BlockHitResult bhr) {
+                var rooms = ClientVillageSnapshot.getRooms();
+                var hovered = RtsRoomOutlineRenderer.findRoomAt(bhr.getBlockPos(), rooms);
+                if (hovered == null) {
+                    hovered = RtsRoomOutlineRenderer.findRoomAt(bhr.getBlockPos().above(), rooms);
+                }
+                if (hovered != null) {
+                    int rx = x + w + 8;
+                    int ry = (bp != null || RtsSelectionState.getSelectedVillagerId() != null) ? (y + 62) : y;
+                    ParchmentUiKit.drawHudBanner(gfx, rx, ry, 180, 28);
+                    int col = hovered.valid() ? 0xFF55E070 : ParchmentUiKit.TEXT_ALERT;
+                    gfx.drawString(mc.font, hovered.roomType().replace('_', ' '), rx + 8, ry + 5, ParchmentUiKit.GOLD_BORDER);
+                    gfx.drawString(mc.font, hovered.valid() ? "Status: Valid" : "Status: Invalid", rx + 8, ry + 16, col);
+                }
+            }
+        }
+
+        RtsCommandMode.updateDragCursor();
+        if (rts && RtsCommandMode.isDraggingBox()) {
+            int[] box = RtsCommandMode.getDragBoxBounds();
+            gfx.fill(box[0], box[1], box[2], box[3], 0x33D8B460);
+            gfx.renderOutline(box[0], box[1], Math.max(1, box[2] - box[0]), Math.max(1, box[3] - box[1]),
+                    ParchmentUiKit.GOLD_BORDER);
         }
     }
 
