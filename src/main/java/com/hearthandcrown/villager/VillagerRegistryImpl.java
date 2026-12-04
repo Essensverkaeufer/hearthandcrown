@@ -149,6 +149,14 @@ public final class VillagerRegistryImpl implements IVillagerRegistry {
     }
 
     @Override
+    public Optional<UUID> spawnVillager(ServerLevel level, UUID villageId, net.minecraft.core.BlockPos near,
+                                        @Nullable com.hearthandcrown.api.model.ProfessionType job) {
+        if (server == null) return Optional.empty();
+        TownVillager v = StarterVillagers.spawnOne(level, villageId, near, job);
+        return v == null ? Optional.empty() : Optional.of(v.getUUID());
+    }
+
+    @Override
     public int getPlayerBond(UUID villagerId, UUID playerId) {
         return profile(villagerId).map(p -> p.getPlayerBond(playerId)).orElse(0);
     }

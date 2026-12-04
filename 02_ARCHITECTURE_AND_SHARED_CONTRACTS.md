@@ -61,6 +61,7 @@ Resolve with `HearthServices.villagerRegistryOrStub()`.
 - `void setHappinessModifier(UUID villagerId, ResourceLocation source, float delta, long durationTicks)` / `clearHappinessModifier(...)` — the **only** way other modules change mood (needs, taxes, raids, illness).
 - `void setAway(UUID villagerId, boolean away)` / `boolean isAway(UUID)` — expeditions; away villagers skip schedules, tasks and need checks.
 - `int getPlayerBond(UUID villagerId, UUID playerId)` — player bond, -50..100 (30+ friend, 60+ close friend). Markets may use it for discounts. Default method, returns 0 in stubs.
+- `Optional<UUID> spawnVillager(ServerLevel, UUID villageId, BlockPos near, @Nullable ProfessionType job)`: new villager bound to the village, spawned on free ground near `near` (recruits, immigrants). Default method; stubs return empty.
 
 ### F. Physical work handoff (`api.task`) — #8
 Modules decide **what** work exists; Claude's `ai/` does the walking, carrying and placing.
