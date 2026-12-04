@@ -41,10 +41,29 @@ public class TownCharterItem extends Item {
 
         if (nearby.isPresent()) {
             VillageData village = nearby.get();
-            if (player.isShiftKeyDown() && !village.memberPlayerIds().contains(player.getUUID())) {
-                savedData.addMember(village.villageId(), player.getUUID());
-                player.displayClientMessage(
-                        Component.translatable("message.hearthandcrown.charter.joined", village.name()), false);
+            if (!village.memberPlayerIds().contains(player.getUUID())) {
+                boolean sent = savedData.requestJoin(
+                        village.villageId(),
+                        player.getUUID(),
+                        player.getName().getString(),
+                        serverLevel.getGameTime());
+                if (sent) {
+                    player.displayClientMessage(
+                            Component.literal("Join request sent to " + village.name() + "."), false);
+                    savedData.getOwnerId(village.villageId()).ifPresent(ownerId -> {
+                        ServerPlayer owner = serverLevel.getServer().getPlayerList().getPlayer(ownerId);
+                        if (owner != null) {
+                            owner.displayClientMessage(
+                                    Component.literal(player.getName().getString()
+                                            + " requested to join " + village.name()
+                                            + ". Open the Town Hall Lectern to respond."),
+                                    false);
+                        }
+                    });
+                } else {
+                    player.displayClientMessage(
+                            Component.literal("Join request already pending for " + village.name() + "."), false);
+                }
             } else {
                 player.displayClientMessage(
                         Component.translatable("message.hearthandcrown.charter.status",

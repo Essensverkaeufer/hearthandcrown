@@ -22,10 +22,21 @@ public record LecternSnapshotPayload(
         boolean isOwner,
         boolean isMember,
         String nearestCandidateName,
-        List<MemberInfo> members
+        List<MemberInfo> members,
+        List<JoinRequestInfo> pendingRequests
 ) implements CustomPacketPayload {
 
+    public LecternSnapshotPayload(UUID villageId, BlockPos lecternPos, String villageName,
+                                  int treasuryEmeralds, boolean isOwner, boolean isMember,
+                                  String nearestCandidateName, List<MemberInfo> members) {
+        this(villageId, lecternPos, villageName, treasuryEmeralds, isOwner, isMember,
+                nearestCandidateName, members, List.of());
+    }
+
     public record MemberInfo(UUID playerId, String name, boolean owner) {
+    }
+
+    public record JoinRequestInfo(UUID playerId, String name) {
     }
 
     public static final Type<LecternSnapshotPayload> TYPE =
@@ -48,6 +59,11 @@ public record LecternSnapshotPayload(
             buf.writeUtf(m.name(), 64);
             buf.writeBoolean(m.owner());
         }
+        buf.writeVarInt(pendingRequests.size());
+        for (JoinRequestInfo r : pendingRequests) {
+            buf.writeUUID(r.playerId());
+            buf.writeUtf(r.name(), 64);
+        }
     }
 
     public static LecternSnapshotPayload read(RegistryFriendlyByteBuf buf) {
@@ -63,7 +79,13 @@ public record LecternSnapshotPayload(
         for (int i = 0; i < count; i++) {
             list.add(new MemberInfo(buf.readUUID(), buf.readUtf(64), buf.readBoolean()));
         }
-        return new LecternSnapshotPayload(vid, pos, name, treasury, isOwner, isMember, candidate, List.copyOf(list));
+        int reqCount = buf.readVarInt();
+        List<JoinRequestInfo> reqs = new ArrayList<>(Math.min(reqCount, 64));
+        for (int i = 0; i < reqCount; i++) {
+            reqs.add(new JoinRequestInfo(buf.readUUID(), buf.readUtf(64)));
+        }
+        return new LecternSnapshotPayload(vid, pos, name, treasury, isOwner, isMember, candidate,
+                List.copyOf(list), List.copyOf(reqs));
     }
 
     @Override

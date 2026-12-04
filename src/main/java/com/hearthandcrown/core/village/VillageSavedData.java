@@ -11,9 +11,12 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -26,6 +29,10 @@ public class VillageSavedData extends SavedData {
     private static final String DATA_NAME = "hearthandcrown_villages";
 
     public static final int DEFAULT_RADIUS = 128;
+    public static final long JOIN_REQUEST_TTL_TICKS = 24000L;
+
+    public record JoinRequest(UUID playerId, String playerName, long expiresAtTick) {
+    }
 
     private final Map<UUID, MutableVillage> villages = new HashMap<>();
 
@@ -142,10 +149,69 @@ public class VillageSavedData extends SavedData {
             return false;
         }
         if (v.memberPlayerIds.add(playerId)) {
+            v.pendingRequests.remove(playerId);
             setDirty();
             return true;
         }
         return false;
+    }
+
+    public boolean requestJoin(UUID villageId, UUID playerId, String playerName, long currentTick) {
+        MutableVillage v = villages.get(villageId);
+        if (v == null || v.memberPlayerIds.contains(playerId)) {
+            return false;
+        }
+        pruneExpiredRequests(v, currentTick);
+        if (v.pendingRequests.containsKey(playerId)) {
+            return false;
+        }
+        String safeName = (playerName == null || playerName.isBlank()) ? playerId.toString().substring(0, 8) : playerName;
+        v.pendingRequests.put(playerId, new JoinRequest(playerId, safeName, currentTick + JOIN_REQUEST_TTL_TICKS));
+        setDirty();
+        return true;
+    }
+
+    public List<JoinRequest> getPendingRequests(UUID villageId, long currentTick) {
+        MutableVillage v = villages.get(villageId);
+        if (v == null) {
+            return List.of();
+        }
+        if (pruneExpiredRequests(v, currentTick)) {
+            setDirty();
+        }
+        return List.copyOf(v.pendingRequests.values());
+    }
+
+    public boolean acceptJoinRequest(UUID villageId, UUID playerId, long currentTick) {
+        MutableVillage v = villages.get(villageId);
+        if (v == null) {
+            return false;
+        }
+        pruneExpiredRequests(v, currentTick);
+        if (v.pendingRequests.remove(playerId) == null) {
+            return false;
+        }
+        v.memberPlayerIds.add(playerId);
+        setDirty();
+        return true;
+    }
+
+    public boolean denyJoinRequest(UUID villageId, UUID playerId) {
+        MutableVillage v = villages.get(villageId);
+        if (v == null || v.pendingRequests.remove(playerId) == null) {
+            return false;
+        }
+        setDirty();
+        return true;
+    }
+
+    private static boolean pruneExpiredRequests(MutableVillage v, long currentTick) {
+        return v.pendingRequests.entrySet().removeIf(e -> e.getValue().expiresAtTick() <= currentTick);
+    }
+
+    public Optional<UUID> getOwnerId(UUID villageId) {
+        MutableVillage v = villages.get(villageId);
+        return v == null ? Optional.empty() : Optional.ofNullable(v.ownerId);
     }
 
     public Collection<VillageData> allVillages() {
@@ -172,6 +238,17 @@ public class VillageSavedData extends SavedData {
                 membersTag.add(StringTag.valueOf(member.toString()));
             }
             vt.put("Members", membersTag);
+
+            ListTag reqsTag = new ListTag();
+            for (JoinRequest req : v.pendingRequests.values()) {
+                CompoundTag rt = new CompoundTag();
+                rt.putUUID("PlayerId", req.playerId());
+                rt.putString("Name", req.playerName());
+                rt.putLong("ExpiresAt", req.expiresAtTick());
+                reqsTag.add(rt);
+            }
+            vt.put("JoinRequests", reqsTag);
+
             list.add(vt);
         }
         tag.put("Villages", list);
@@ -197,7 +274,14 @@ public class VillageSavedData extends SavedData {
             }
             UUID ownerId = vt.hasUUID("OwnerId") ? vt.getUUID("OwnerId")
                     : members.stream().findFirst().orElse(null);
-            data.villages.put(id, new MutableVillage(id, ownerId, name, center, radius, members, treasury, prestige));
+            MutableVillage mv = new MutableVillage(id, ownerId, name, center, radius, members, treasury, prestige);
+            ListTag reqsTag = vt.getList("JoinRequests", Tag.TAG_COMPOUND);
+            for (int j = 0; j < reqsTag.size(); j++) {
+                CompoundTag rt = reqsTag.getCompound(j);
+                UUID pid = rt.getUUID("PlayerId");
+                mv.pendingRequests.put(pid, new JoinRequest(pid, rt.getString("Name"), rt.getLong("ExpiresAt")));
+            }
+            data.villages.put(id, mv);
         }
         return data;
     }
@@ -209,6 +293,7 @@ public class VillageSavedData extends SavedData {
         BlockPos centerPos;
         int radius;
         final Set<UUID> memberPlayerIds;
+        final Map<UUID, JoinRequest> pendingRequests = new LinkedHashMap<>();
         int treasuryEmeralds;
         int prestige;
 
