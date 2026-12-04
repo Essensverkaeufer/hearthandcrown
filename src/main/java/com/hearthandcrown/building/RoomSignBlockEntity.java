@@ -13,20 +13,28 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
+@EventBusSubscriber(modid = HearthAndCrownMod.MOD_ID)
 public class RoomSignBlockEntity extends BlockEntity {
-    private static final int RESCAN_INTERVAL_TICKS = 100;
+    public static final int FALLBACK_RESCAN_TICKS = 3600; // 3 minutes
     private static final int OUTLINE_DURATION_TICKS = 100;
+    private static final Set<RoomSignBlockEntity> ACTIVE_SIGNS = ConcurrentHashMap.newKeySet();
 
     private UUID roomId = UUID.randomUUID();
     private UUID villageId;
     private RoomType roomType;
     private boolean lastValid = false;
     private RoomInstance lastInstance;
-    private int rescanCooldown = 0;
+    private boolean dirty = true;
+    private int rescanCooldown = FALLBACK_RESCAN_TICKS;
     private int outlineTicks = 0;
 
     public RoomSignBlockEntity(BlockPos pos, BlockState state) {
@@ -55,6 +63,7 @@ public class RoomSignBlockEntity extends BlockEntity {
     }
 
     public void serverTick(ServerLevel level) {
+        ACTIVE_SIGNS.add(this);
         if (outlineTicks > 0) {
             if (outlineTicks % 10 == 0 && lastInstance != null) {
                 RoomScanner.spawnOutlineParticles(level, lastInstance, lastValid);
@@ -65,12 +74,58 @@ public class RoomSignBlockEntity extends BlockEntity {
         if (villageId == null) {
             return;
         }
+        if (dirty) {
+            dirty = false;
+            rescanCooldown = FALLBACK_RESCAN_TICKS;
+            validateRoom(level, villageId);
+            return;
+        }
         if (rescanCooldown > 0) {
             rescanCooldown--;
             return;
         }
-        rescanCooldown = RESCAN_INTERVAL_TICKS;
+        rescanCooldown = FALLBACK_RESCAN_TICKS;
         validateRoom(level, villageId);
+    }
+
+    public void markDirtyForRescan() {
+        this.dirty = true;
+    }
+
+    public boolean isWithinScanBounds(BlockPos pos) {
+        if (lastInstance != null) {
+            BlockPos min = lastInstance.minCorner();
+            BlockPos max = lastInstance.maxCorner();
+            return pos.getX() >= min.getX() - 1 && pos.getX() <= max.getX() + 1
+                    && pos.getY() >= min.getY() - 1 && pos.getY() <= max.getY() + 1
+                    && pos.getZ() >= min.getZ() - 1 && pos.getZ() <= max.getZ() + 1;
+        }
+        return Math.abs(pos.getX() - worldPosition.getX()) <= 16
+                && Math.abs(pos.getZ() - worldPosition.getZ()) <= 16
+                && pos.getY() >= worldPosition.getY() - 2
+                && pos.getY() <= worldPosition.getY() + 8;
+    }
+
+    @SubscribeEvent
+    public static void onBlockPlaced(BlockEvent.EntityPlaceEvent event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            notifyBlockChanged(level, event.getPos());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onBlockBroken(BlockEvent.BreakEvent event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            notifyBlockChanged(level, event.getPos());
+        }
+    }
+
+    public static void notifyBlockChanged(ServerLevel level, BlockPos pos) {
+        for (RoomSignBlockEntity sign : ACTIVE_SIGNS) {
+            if (!sign.isRemoved() && sign.getLevel() == level && sign.isWithinScanBounds(pos)) {
+                sign.markDirtyForRescan();
+            }
+        }
     }
 
     public RoomScanner.ScanResult validateRoom(ServerLevel level, UUID villageId) {
@@ -93,6 +148,7 @@ public class RoomSignBlockEntity extends BlockEntity {
 
     @Override
     public void setRemoved() {
+        ACTIVE_SIGNS.remove(this);
         super.setRemoved();
         if (villageId != null) {
             HearthServices.buildings().ifPresent(reg -> {
@@ -101,6 +157,12 @@ public class RoomSignBlockEntity extends BlockEntity {
                 }
             });
         }
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        ACTIVE_SIGNS.remove(this);
+        super.onChunkUnloaded();
     }
 
     @Override
