@@ -86,7 +86,7 @@
   "screen.hearthandcrown.dialogue.button.guard": "Hier wachen",
   "screen.hearthandcrown.dialogue.button.release.guard": "Wache beenden",
   "screen.hearthandcrown.dialogue.button.command.locked": "Benötigt Freund-Bindung oder Dorfmitgliedschaft",
-  "screen.hearthandcrown.dialogue.button.assign": "Beruf zuweisen\u2026",
+  "screen.hearthandcrown.dialogue.button.assign": "Beruf zuweisen…",
   "screen.hearthandcrown.dialogue.button.assign.locked": "Nur Dorfmitglieder können Berufe zuweisen",
   "screen.hearthandcrown.dialogue.button.quest.turn_in": "Abgeben",
   "screen.hearthandcrown.dialogue.button.quest.apology": "Entschuldigung überbringen",
@@ -164,5 +164,7 @@
   "advancement.hearthandcrown.expedition_returned.title": "Kunde aus der Ferne",
   "advancement.hearthandcrown.expedition_returned.desc": "Empfange eine Expedition sicher zurück.",
   "advancement.hearthandcrown.trade_caravan_arrived.title": "Offene Straßen",
-  "advancement.hearthandcrown.trade_caravan_arrived.desc": "Empfange eine Handelskarawane aus einem Nachbardorf."
+  "advancement.hearthandcrown.trade_caravan_arrived.desc": "Empfange eine Handelskarawane aus einem Nachbardorf.",
+  "message.hearthandcrown.border.entering": "Du betrittst %s",
+  "message.hearthandcrown.border.leaving": "Du verlässt %s"
 }
