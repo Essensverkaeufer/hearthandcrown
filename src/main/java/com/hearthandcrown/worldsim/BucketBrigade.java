@@ -46,7 +46,6 @@ public final class BucketBrigade implements IWorkTaskSource, IVillagerGoalProvid
 
     @SubscribeEvent
     public static void register(FMLCommonSetupEvent event) {
-        HearthServices.registerWorkTaskSource(INSTANCE);
         HearthServices.registerGoalProvider(INSTANCE);
     }
 
