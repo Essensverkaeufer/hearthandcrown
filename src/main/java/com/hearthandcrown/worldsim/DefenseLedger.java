@@ -28,6 +28,14 @@ final class DefenseLedger extends SavedData {
     final Map<UUID, Assignment> assignments = new HashMap<>();
     final Map<UUID, Long> nextRaid = new HashMap<>();
     final Map<UUID, Alarm> alarms = new HashMap<>();
+    /** Raiders of the running raid per village, and when it started (#207). */
+    record ActiveRaid(List<UUID> raiders, long started) {
+        ActiveRaid {
+            raiders = List.copyOf(raiders);
+        }
+    }
+
+    final Map<UUID, ActiveRaid> activeRaids = new HashMap<>();
 
     static DefenseLedger get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(
@@ -52,6 +60,17 @@ final class DefenseLedger extends SavedData {
             trained.add(row);
         });
         root.put("Assignments", trained);
+        var active = new ListTag();
+        activeRaids.forEach((village, raid) -> {
+            var row = new CompoundTag();
+            row.putUUID("Village", village);
+            row.putLong("Started", raid.started());
+            var ids = new ListTag();
+            raid.raiders().forEach(id -> ids.add(NbtUtils.createUUID(id)));
+            row.put("Raiders", ids);
+            active.add(row);
+        });
+        root.put("ActiveRaids", active);
         var raids = new ListTag();
         nextRaid.forEach((village, due) -> {
             var row = new CompoundTag();
@@ -63,7 +82,7 @@ final class DefenseLedger extends SavedData {
         return root;
     }
 
-    private static DefenseLedger load(CompoundTag root, HolderLookup.Provider registries) {
+    static DefenseLedger load(CompoundTag root, HolderLookup.Provider registries) {
         var ledger = new DefenseLedger();
         for (Tag tag : root.getList("Assignments", Tag.TAG_COMPOUND)) {
             var row = (CompoundTag) tag;
@@ -90,6 +109,13 @@ final class DefenseLedger extends SavedData {
             if (row.hasUUID("Village")) {
                 ledger.nextRaid.put(row.getUUID("Village"), row.getLong("Due"));
             }
+        }
+        for (Tag tag : root.getList("ActiveRaids", Tag.TAG_COMPOUND)) {
+            var row = (CompoundTag) tag;
+            if (!row.hasUUID("Village")) continue;
+            var ids = new java.util.ArrayList<UUID>();
+            for (Tag id : row.getList("Raiders", Tag.TAG_INT_ARRAY)) ids.add(NbtUtils.loadUUID(id));
+            ledger.activeRaids.put(row.getUUID("Village"), new ActiveRaid(ids, row.getLong("Started")));
         }
         return ledger;
     }

@@ -244,6 +244,59 @@ public final class VillageDefense {
         return Ring.ALARM;
     }
 
+    /** Raids that last longer than this are closed out without the 'repelled' award. */
+    static final long RAID_TIMEOUT = 2 * DAY;
+
+    static void trackRaid(ServerLevel level, UUID village, List<UUID> raiders) {
+        DefenseLedger.get(level).activeRaids.put(village, new DefenseLedger.ActiveRaid(raiders, level.getGameTime()));
+        DefenseLedger.get(level).setDirty();
+    }
+
+    /** Every 2 s: a raid whose raiders are all gone is over (#207). */
+    @SubscribeEvent
+    public static void raidEnds(ServerTickEvent.Post event) {
+        var level = event.getServer().overworld();
+        if (level.getGameTime() % 40 == 0) checkRaids(level, true);
+    }
+
+    /**
+     * Ends finished raids. With {@code needWitness}, a raid is only judged while a member is inside the
+     * village (otherwise its raiders may just be in unloaded chunks). Returns how many raids ended.
+     */
+    static int checkRaids(ServerLevel level, boolean needWitness) {
+        var data = DefenseLedger.get(level);
+        var charter = VillageSavedData.get(level);
+        int ended = 0;
+        var it = data.activeRaids.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            UUID village = entry.getKey();
+            var raid = entry.getValue();
+            var town = charter.getVillage(village).orElse(null);
+            boolean timedOut = level.getGameTime() - raid.started() > RAID_TIMEOUT;
+            List<net.minecraft.server.level.ServerPlayer> present = town == null ? List.of() : level.players().stream()
+                    .filter(p -> town.memberPlayerIds().contains(p.getUUID()))
+                    .filter(p -> p.distanceToSqr(town.centerPos().getCenter())
+                            <= (double) charter.getRadius(village) * charter.getRadius(village))
+                    .toList();
+            if (!timedOut && needWitness && present.isEmpty()) continue;
+            boolean anyAlive = raid.raiders().stream().map(level::getEntity).anyMatch(e -> e != null && e.isAlive());
+            if (anyAlive && !timedOut) continue;
+            it.remove();
+            data.alarms.remove(village);
+            data.setDirty();
+            boolean repelled = !anyAlive;
+            NeoForge.EVENT_BUS.post(new com.hearthandcrown.api.event.RaidEndedEvent(village, raid.raiders().size(), repelled));
+            if (repelled) {
+                present.forEach(p -> com.hearthandcrown.api.HearthMilestones.award(p, "raid_repelled"));
+                var msg = Component.translatable("message.hearthandcrown.raid.repelled", town == null ? "" : town.name());
+                present.forEach(p -> p.displayClientMessage(msg, false));
+            }
+            ended++;
+        }
+        return ended;
+    }
+
     /** Raids raise (or extend) the alarm unconditionally; only players toggle it with the bell. */
     static void raiseAlarm(ServerLevel level, UUID village, BlockPos rally) {
         DefenseLedger.get(level).alarms.put(village, new DefenseLedger.Alarm(rally.immutable(),
@@ -340,6 +393,7 @@ public final class VillageDefense {
             }
             var origin = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, edge);
             int count = 0;
+            List<UUID> spawnedRaiders = new java.util.ArrayList<>();
             for (int i = 0; i < strength; i++) {
                 var column = origin.offset(level.getRandom().nextInt(9) - 4, 0, level.getRandom().nextInt(9) - 4);
                 if (!level.hasChunkAt(column)) {
@@ -356,10 +410,12 @@ public final class VillageDefense {
                 raider.setPatrolTarget(center);
                 if (level.noCollision(raider) && level.addFreshEntity(raider)) {
                     raider.getNavigation().moveTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5, 0.65);
+                    spawnedRaiders.add(raider.getUUID());
                     count++;
                 }
             }
             if (count > 0) {
+                trackRaid(level, village.villageId(), spawnedRaiders);
                 raiseAlarm(level, village.villageId(), center);
                 NeoForge.EVENT_BUS.post(new RaidTriggeredEvent(village.villageId(), count, origin));
                 return true;

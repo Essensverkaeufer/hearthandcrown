@@ -94,6 +94,7 @@ Modules decide **what** work exists; Claude's `ai/` does the walking, carrying a
 - `VillagerTierChangedEvent(UUID villageId, UUID villagerId, CitizenTier oldTier, CitizenTier newTier)`
 - `RoomValidatedEvent(UUID villageId, RoomInstance room, boolean isValid)`
 - `RaidTriggeredEvent(UUID villageId, int raidStrength, BlockPos spawnOrigin)`
+- `RaidEndedEvent(UUID villageId, int raiders, boolean repelled)`: posted by `worldsim/` when a raid is over (all raiders dead = repelled, or timed out after 2 days). (#207)
 - `DisasterEvent(UUID villageId, DisasterType type, BlockPos epicenter)`
 - `TradeCaravanArrivedEvent(UUID villageId, String partnerVillageName, List<ItemStack> goods)`
 - **Advancements (`HearthMilestones`):** Call `HearthMilestones.award(ServerPlayer player, String milestoneId)` to trigger `hearthandcrown:village_milestone` (ids: `found_village`, `population_10`, `first_artisan`, `first_noble`, `first_marriage`, `devoted_bond`, `favor_completed`, `fire_put_out`, `raid_repelled`, `expedition_returned`, `trade_caravan_arrived`).

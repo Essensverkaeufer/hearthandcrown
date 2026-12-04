@@ -191,5 +191,6 @@
   "dialogue.hearthandcrown.customize.refuse": "I don't know you well enough for that.",
   "dialogue.hearthandcrown.customize.renamed": "From now on, call me %s!",
   "dialogue.hearthandcrown.customize.not_wearable": "I can't wear that.",
-  "dialogue.hearthandcrown.customize.equipped": "%s? It fits perfectly, thank you!"
+  "dialogue.hearthandcrown.customize.equipped": "%s? It fits perfectly, thank you!",
+  "message.hearthandcrown.raid.repelled": "The raid on %s has been repelled!"
 }

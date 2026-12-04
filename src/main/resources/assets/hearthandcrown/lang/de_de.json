@@ -191,5 +191,6 @@
   "dialogue.hearthandcrown.customize.refuse": "Dafür kenne ich dich nicht gut genug.",
   "dialogue.hearthandcrown.customize.renamed": "Ab jetzt heiße ich %s!",
   "dialogue.hearthandcrown.customize.not_wearable": "Das kann ich nicht tragen.",
-  "dialogue.hearthandcrown.customize.equipped": "%s? Passt perfekt, danke!"
+  "dialogue.hearthandcrown.customize.equipped": "%s? Passt perfekt, danke!",
+  "message.hearthandcrown.raid.repelled": "Der Überfall auf %s wurde abgewehrt!"
 }
