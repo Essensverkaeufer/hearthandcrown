@@ -64,7 +64,8 @@ public final class VillageNetwork {
     }
 
     public static void sendSnapshot(ServerPlayer player) {
-        if (!(player.level() instanceof ServerLevel level)) {
+        if (!(player.level() instanceof ServerLevel level)
+                || !player.connection.hasChannel(VillageSnapshotPayload.TYPE)) {
             return;
         }
         Optional<VillageData> villageOpt = HearthServices.villagesOrStub()

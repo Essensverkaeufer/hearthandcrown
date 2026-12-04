@@ -1,0 +1,12 @@
+{
+  "name": "book.hearthandcrown.chronicle.entry.disasters",
+  "icon": "minecraft:brewing_stand",
+  "category": "hearthandcrown:guide",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.hearthandcrown.chronicle.entry.disasters.p1"
+    }
+  ]
+}
