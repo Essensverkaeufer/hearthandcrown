@@ -151,7 +151,9 @@ public final class BlueprintNetwork {
                 .getNearestVillage(level, player.blockPosition(), VillageSavedData.DEFAULT_RADIUS);
         UUID villageId = villageOpt.map(VillageData::villageId).orElse(null);
         List<BlueprintMaterialsPayload.MaterialEntry> entries = computeMaterials(level, villageId, def);
-        player.connection.send(new BlueprintMaterialsPayload(def.id(), entries));
+        if (player.connection.hasChannel(BlueprintMaterialsPayload.TYPE)) {
+            player.connection.send(new BlueprintMaterialsPayload(def.id(), entries));
+        }
     }
 
     public static List<BlueprintMaterialsPayload.MaterialEntry> computeMaterials(
