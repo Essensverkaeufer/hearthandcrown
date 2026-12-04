@@ -182,5 +182,8 @@
   "message.hearthandcrown.expedition.claim": "[Beute abholen]",
   "expedition.hearthandcrown.ruins": "Alte Ruinen",
   "expedition.hearthandcrown.caverns": "Tiefe Höhlen",
-  "expedition.hearthandcrown.coast": "Küste"
+  "expedition.hearthandcrown.coast": "Küste",
+  "screen.hearthandcrown.dialogue.button.move_in": "Hier einziehen",
+  "dialogue.hearthandcrown.move_in.ok": "Ein eigenes Zuhause? Ich hole sofort meine Sachen!",
+  "dialogue.hearthandcrown.move_in.refuse": "Hier gibt es kein freies Bett für mich."
 }

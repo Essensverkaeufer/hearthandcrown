@@ -93,7 +93,10 @@ public final class DialogueScreen extends Screen {
         switch (data.questState()) {
             case FETCH -> button(c2, y, "quest.turn_in", DialogueAction.Kind.TURN_IN, true);
             case DELIVER -> button(c2, y, "quest.apology", DialogueAction.Kind.APOLOGY, true);
-            default -> button(c2, y, "quest.none", DialogueAction.Kind.TURN_IN, false);
+            default -> {
+                if (data.canMoveIn()) button(c2, y, "move_in", DialogueAction.Kind.MOVE_IN, true);
+                else button(c2, y, "quest.none", DialogueAction.Kind.TURN_IN, false);
+            }
         }
 
         y += BTN_H + 6;

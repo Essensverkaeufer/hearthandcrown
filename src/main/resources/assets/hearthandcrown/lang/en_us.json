@@ -182,5 +182,8 @@
   "message.hearthandcrown.expedition.claim": "[Claim the goods]",
   "expedition.hearthandcrown.ruins": "Ancient Ruins",
   "expedition.hearthandcrown.caverns": "Deep Caverns",
-  "expedition.hearthandcrown.coast": "Coast"
+  "expedition.hearthandcrown.coast": "Coast",
+  "screen.hearthandcrown.dialogue.button.move_in": "Move in here",
+  "dialogue.hearthandcrown.move_in.ok": "A home of my own? I'll bring my things right away!",
+  "dialogue.hearthandcrown.move_in.refuse": "There's no free bed for me here."
 }
