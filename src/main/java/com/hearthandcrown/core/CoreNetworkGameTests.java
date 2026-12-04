@@ -18,6 +18,8 @@ public class CoreNetworkGameTests {
     @GameTest(template = "test_floor")
     public static void villageSnapshotSurvivesNetwork(GameTestHelper helper) {
         UUID vid = UUID.randomUUID();
+        UUID hansId = UUID.randomUUID();
+        UUID gretaId = UUID.randomUUID();
         VillageSnapshotPayload original = new VillageSnapshotPayload(
                 true,
                 vid,
@@ -27,8 +29,8 @@ public class CoreNetworkGameTests {
                 42,
                 "Raid incoming!",
                 List.of(
-                        new VillageSnapshotPayload.VillagerSummary("Hans Miller", "BAKER", "ARTISAN", 91),
-                        new VillageSnapshotPayload.VillagerSummary("Greta Shaw", "FARMER", "PEASANT", 85)
+                        new VillageSnapshotPayload.VillagerSummary(hansId, "Hans Miller", "BAKER", "ARTISAN", 91),
+                        new VillageSnapshotPayload.VillagerSummary(gretaId, "Greta Shaw", "FARMER", "PEASANT", 85)
                 )
         );
 

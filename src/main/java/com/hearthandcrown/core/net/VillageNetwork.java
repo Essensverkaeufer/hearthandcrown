@@ -100,6 +100,7 @@ public final class VillageNetwork {
         for (IVillagerProfile p : profiles) {
             totalMood += p.getHappiness();
             roster.add(new VillageSnapshotPayload.VillagerSummary(
+                    p.getVillagerId(),
                     p.getFullName(),
                     p.getProfession().name(),
                     p.getTier().name(),
