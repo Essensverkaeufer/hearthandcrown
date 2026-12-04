@@ -19,4 +19,14 @@ public interface IWorldSimService {
 
     /** True if a fire belonging to a village disaster burns within {@code radius} blocks of {@code pos}. */
     boolean isFireNear(ServerLevel level, BlockPos pos, int radius);
+
+    /** The village's trade routes (#189). */
+    default java.util.List<com.hearthandcrown.api.model.TradeRouteSummary> getTradeRoutes(ServerLevel level, UUID village) {
+        return java.util.List.of();
+    }
+
+    /** The village's expeditions that have not come home yet, plus recently returned ones (#189). */
+    default java.util.List<com.hearthandcrown.api.model.ExpeditionSummary> getExpeditions(ServerLevel level, UUID village) {
+        return java.util.List.of();
+    }
 }

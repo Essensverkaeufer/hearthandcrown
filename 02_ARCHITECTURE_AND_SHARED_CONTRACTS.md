@@ -54,6 +54,7 @@ To let **Antigravity (Gemini)**, **Claude**, and **GPT** work in parallel withou
 - `boolean isSick(UUID villager)`
 - `boolean cure(ServerLevel, UUID villager)`: clears slowness + illness mood; false if not sick.
 - `boolean isFireNear(ServerLevel, BlockPos, int radius)`: a village-disaster fire burns within radius.
+- `List<TradeRouteSummary> getTradeRoutes(ServerLevel, UUID village)` / `List<ExpeditionSummary> getExpeditions(ServerLevel, UUID village)`: ledger summaries (#189). Default methods, empty in stubs.
 
 ### D. `IEconomyService` (Provided by `economy/`, consumed by `ai/` & `client/`)
 - `void requestHaulTask(UUID villageId, BlockPos from, BlockPos to, ItemStack stack)`
