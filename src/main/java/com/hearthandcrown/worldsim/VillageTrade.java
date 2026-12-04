@@ -256,7 +256,7 @@ public final class VillageTrade {
         return level.getSeed() ^ village.getLeastSignificantBits() ^ (index * 0x9E3779B97F4A7C15L);
     }
 
-    private static String partnerName(ServerLevel level, UUID village, int index) {
+    static String partnerName(ServerLevel level, UUID village, int index) {
         int offset = Math.floorMod(partnerSeed(level, village, 0), TOWNS.size());
         return TOWNS.get((offset + index - 1) % TOWNS.size());
     }

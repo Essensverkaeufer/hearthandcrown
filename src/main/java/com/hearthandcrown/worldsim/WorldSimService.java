@@ -42,4 +42,24 @@ public final class WorldSimService implements IWorldSimService {
         }
         return false;
     }
+
+    @Override
+    public java.util.List<com.hearthandcrown.api.model.TradeRouteSummary> getTradeRoutes(ServerLevel level, UUID village) {
+        return TradeLedger.get(level).routes.values().stream()
+                .filter(r -> r.village.equals(village))
+                .sorted(java.util.Comparator.comparingLong(r -> r.next))
+                .map(r -> new com.hearthandcrown.api.model.TradeRouteSummary(r.id,
+                        VillageTrade.partnerName(level, village, r.partner), r.item, r.amount, r.importing, r.price, r.next))
+                .toList();
+    }
+
+    @Override
+    public java.util.List<com.hearthandcrown.api.model.ExpeditionSummary> getExpeditions(ServerLevel level, UUID village) {
+        return ExpeditionLedger.get(level).parties.values().stream()
+                .filter(p -> p.village.equals(village))
+                .sorted(java.util.Comparator.comparingLong(p -> p.arrival))
+                .map(p -> new com.hearthandcrown.api.model.ExpeditionSummary(p.id, p.destination, p.travelers.size(),
+                        p.arrival, p.recruit, p.returned))
+                .toList();
+    }
 }
