@@ -30,10 +30,27 @@ public record VillageSnapshotPayload(
         String activeAlert,
         List<VillagerSummary> roster,
         List<RoomSummary> rooms,
-        ItemStack banner
         EconomySummary economy,
-        List<String> tradeSummaries
+        List<String> tradeSummaries,
+        ItemStack banner
 ) implements CustomPacketPayload {
+
+    /** Banner without economy data (#157 form). */
+    public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName, BlockPos centerPos, int radius,
+                                  int population, int happinessPercent, int treasuryEmeralds, String activeAlert,
+                                  List<VillagerSummary> roster, List<RoomSummary> rooms, ItemStack banner) {
+        this(inVillage, villageId, villageName, centerPos, radius, population, happinessPercent, treasuryEmeralds,
+                activeAlert, roster, rooms, EconomySummary.EMPTY, List.of(), banner);
+    }
+
+    /** Without banner (#157): empty banner. */
+    public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName, BlockPos centerPos, int radius,
+                                  int population, int happinessPercent, int treasuryEmeralds, String activeAlert,
+                                  List<VillagerSummary> roster, List<RoomSummary> rooms, EconomySummary economy,
+                                  List<String> tradeSummaries) {
+        this(inVillage, villageId, villageName, centerPos, radius, population, happinessPercent, treasuryEmeralds,
+                activeAlert, roster, rooms, economy, tradeSummaries, ItemStack.EMPTY);
+    }
 
     public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName,
                                   BlockPos centerPos, int radius, int population,
@@ -41,8 +58,7 @@ public record VillageSnapshotPayload(
                                   String activeAlert, List<VillagerSummary> roster,
                                   List<RoomSummary> rooms) {
         this(inVillage, villageId, villageName, centerPos, radius, population,
-                happinessPercent, treasuryEmeralds, activeAlert, roster, rooms, ItemStack.EMPTY);
-                happinessPercent, treasuryEmeralds, activeAlert, roster, rooms, EconomySummary.EMPTY, List.of());
+                happinessPercent, treasuryEmeralds, activeAlert, roster, rooms, EconomySummary.EMPTY, List.of(), ItemStack.EMPTY);
     }
 
     public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName,
@@ -50,16 +66,14 @@ public record VillageSnapshotPayload(
                                   int happinessPercent, int treasuryEmeralds,
                                   String activeAlert, List<VillagerSummary> roster) {
         this(inVillage, villageId, villageName, centerPos, radius, population,
-                happinessPercent, treasuryEmeralds, activeAlert, roster, List.of(), ItemStack.EMPTY);
-                happinessPercent, treasuryEmeralds, activeAlert, roster, List.of(), EconomySummary.EMPTY, List.of());
+                happinessPercent, treasuryEmeralds, activeAlert, roster, List.of(), EconomySummary.EMPTY, List.of(), ItemStack.EMPTY);
     }
 
     public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName,
                                   int population, int happinessPercent, int treasuryEmeralds,
                                   String activeAlert, List<VillagerSummary> roster) {
         this(inVillage, villageId, villageName, BlockPos.ZERO, 128, population,
-                happinessPercent, treasuryEmeralds, activeAlert, roster, List.of(), ItemStack.EMPTY);
-                happinessPercent, treasuryEmeralds, activeAlert, roster, List.of(), EconomySummary.EMPTY, List.of());
+                happinessPercent, treasuryEmeralds, activeAlert, roster, List.of(), EconomySummary.EMPTY, List.of(), ItemStack.EMPTY);
     }
 
     public record EconomySummary(
@@ -124,8 +138,7 @@ public record VillageSnapshotPayload(
 
     public static VillageSnapshotPayload empty() {
         return new VillageSnapshotPayload(false, new UUID(0L, 0L), "Unclaimed Wilds",
-                BlockPos.ZERO, 128, 0, 75, 0, "", List.of(), List.of(), ItemStack.EMPTY);
-                BlockPos.ZERO, 128, 0, 75, 0, "", List.of(), List.of(), EconomySummary.EMPTY, List.of());
+                BlockPos.ZERO, 128, 0, 75, 0, "", List.of(), List.of(), EconomySummary.EMPTY, List.of(), ItemStack.EMPTY);
     }
 
     private void write(RegistryFriendlyByteBuf buf) {
@@ -162,7 +175,6 @@ public record VillageSnapshotPayload(
             buf.writeBlockPos(r.max());
             buf.writeBoolean(r.valid());
         }
-        ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, banner == null ? ItemStack.EMPTY : banner);
         EconomySummary econ = economy == null ? EconomySummary.EMPTY : economy;
         buf.writeVarInt(econ.expectedDailyTax());
         buf.writeVarInt(econ.lastTaxIncome());
@@ -178,6 +190,7 @@ public record VillageSnapshotPayload(
         for (String line : trades) {
             buf.writeUtf(line, 128);
         }
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, banner == null ? ItemStack.EMPTY : banner);
     }
 
     private static void writeCountMap(RegistryFriendlyByteBuf buf, Map<String, Integer> map) {
@@ -230,9 +243,6 @@ public record VillageSnapshotPayload(
         for (int i = 0; i < roomCount; i++) {
             rooms.add(new RoomSummary(buf.readUtf(32), buf.readBlockPos(), buf.readBlockPos(), buf.readBoolean()));
         }
-        ItemStack banner = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
-        return new VillageSnapshotPayload(inVillage, villageId, name, center, radius,
-                population, happiness, treasury, alert, List.copyOf(roster), List.copyOf(rooms), banner);
         int expectedTax = buf.readVarInt();
         int lastTax = buf.readVarInt();
         long lastDay = buf.readVarLong();
@@ -249,9 +259,10 @@ public record VillageSnapshotPayload(
         for (int i = 0; i < tradeCount; i++) {
             trades.add(buf.readUtf(128));
         }
+        ItemStack banner = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
         return new VillageSnapshotPayload(inVillage, villageId, name, center, radius,
                 population, happiness, treasury, alert, List.copyOf(roster), List.copyOf(rooms),
-                econ, List.copyOf(trades));
+                econ, List.copyOf(trades), banner);
     }
 
     @Override

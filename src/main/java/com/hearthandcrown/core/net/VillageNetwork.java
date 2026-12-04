@@ -136,9 +136,9 @@ public final class VillageNetwork {
                 alert,
                 List.copyOf(roster),
                 roomList,
-                savedData.getBanner(village.villageId())
                 econ,
-                List.of()
+                List.of(),
+                savedData.getBanner(village.villageId())
         ));
     }
 

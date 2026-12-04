@@ -1,10 +1,11 @@
 package com.hearthandcrown.client.ui;
 
+import net.minecraft.world.item.ItemStack;
+
 import com.hearthandcrown.core.net.VillageSnapshotPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 import java.util.UUID;
@@ -24,7 +25,6 @@ public final class ClientVillageSnapshot {
     private static String activeAlert = "";
     private static List<VillageSnapshotPayload.VillagerSummary> roster = List.of();
     private static List<VillageSnapshotPayload.RoomSummary> rooms = List.of();
-    private static ItemStack banner = ItemStack.EMPTY;
     private static VillageSnapshotPayload.EconomySummary economy = VillageSnapshotPayload.EconomySummary.EMPTY;
     private static List<String> tradeSummaries = List.of();
 
@@ -32,6 +32,7 @@ public final class ClientVillageSnapshot {
     }
 
     public static void apply(VillageSnapshotPayload payload) {
+        banner = payload.banner() == null ? ItemStack.EMPTY : payload.banner();
         boolean wasInVillage = inVillage;
         String prevName = villageName;
         UUID prevId = activeVillageId;
@@ -47,7 +48,6 @@ public final class ClientVillageSnapshot {
         activeAlert = payload.activeAlert() == null ? "" : payload.activeAlert();
         roster = payload.roster() == null ? List.of() : payload.roster();
         rooms = payload.rooms() == null ? List.of() : payload.rooms();
-        banner = payload.banner() == null ? ItemStack.EMPTY : payload.banner();
         economy = payload.economy() == null ? VillageSnapshotPayload.EconomySummary.EMPTY : payload.economy();
         tradeSummaries = payload.tradeSummaries() == null ? List.of() : payload.tradeSummaries();
 
@@ -120,13 +120,18 @@ public final class ClientVillageSnapshot {
         return rooms;
     }
 
-    public static ItemStack getBanner() {
-        return banner;
     public static VillageSnapshotPayload.EconomySummary getEconomy() {
         return economy;
     }
 
     public static List<String> getTradeSummaries() {
         return tradeSummaries;
+    }
+
+    private static ItemStack banner = ItemStack.EMPTY;
+
+    /** The village banner (#157), or empty. */
+    public static ItemStack getBanner() {
+        return banner;
     }
 }
