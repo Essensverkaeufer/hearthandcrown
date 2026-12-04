@@ -44,7 +44,9 @@ public final class VillageTrade {
     private static final long RETRY = 1_200;
     private static final int PARTNERS = 3;
     private static final int MAX_ROUTES = 12;
-    private static final String VISUAL = "hearthandcrown_trade_caravan";
+    static final String VISUAL = "hearthandcrown_trade_caravan";
+    /** Visual caravans despawn after this long (long enough to walk to the market). */
+    static final int CARAVAN_TICKS = 1_200;
     private static final List<String> TOWNS =
             List.of("Alderwick", "Briarford", "Dalehaven", "Elmbridge", "Fernholt", "Oakmere", "Reedbank");
 
@@ -271,28 +273,48 @@ public final class VillageTrade {
             return;
         }
         var start = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, edge);
-        int direction = arriving ? -1 : 1;
-        var end = start.offset((int) Math.round(Math.cos(angle) * direction * 12), 0,
-                (int) Math.round(Math.sin(angle) * direction * 12));
+        // Arriving caravans walk to the market (or the village centre); departing ones walk out (#102).
+        BlockPos end;
+        if (arriving) {
+            end = HearthServices.buildingsOrStub().getRooms(town.villageId(), RoomType.MARKET).stream()
+                    .filter(room -> room.valid()).map(room -> room.signPos()).findFirst().orElse(town.centerPos());
+        } else {
+            end = start.offset((int) Math.round(Math.cos(angle) * 24), 0, (int) Math.round(Math.sin(angle) * 24));
+        }
+        spawnCaravan(level, start, end);
+    }
+
+    /** One trader leading two llamas from {@code start} towards {@code end}; purely visual. Returns the entities. */
+    static List<net.minecraft.world.entity.Entity> spawnCaravan(ServerLevel level, BlockPos start, BlockPos end) {
+        List<net.minecraft.world.entity.Entity> spawned = new ArrayList<>();
         var trader = EntityType.WANDERING_TRADER.create(level);
-        var llama = EntityType.TRADER_LLAMA.create(level);
-        if (trader == null || llama == null) {
-            return;
+        if (trader == null) {
+            return spawned;
         }
         trader.addTag(VISUAL);
         trader.setInvulnerable(true);
-        trader.setDespawnDelay(220);
+        trader.setDespawnDelay(CARAVAN_TICKS);
         trader.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5);
-        llama.addTag(VISUAL);
-        llama.setInvulnerable(true);
-        llama.setDespawnDelay(220);
-        llama.moveTo(start.getX() + 1.5, start.getY(), start.getZ() + 0.5);
-        if (level.addFreshEntity(trader)) {
-            trader.getNavigation().moveTo(end.getX() + 0.5, end.getY(), end.getZ() + 0.5, 0.6);
+        if (!level.addFreshEntity(trader)) {
+            return spawned;
+        }
+        spawned.add(trader);
+        trader.getNavigation().moveTo(end.getX() + 0.5, end.getY(), end.getZ() + 0.5, 0.6);
+        for (int i = 0; i < 2; i++) {
+            var llama = EntityType.TRADER_LLAMA.create(level);
+            if (llama == null) {
+                continue;
+            }
+            llama.addTag(VISUAL);
+            llama.setInvulnerable(true);
+            llama.setDespawnDelay(CARAVAN_TICKS);
+            llama.moveTo(start.getX() + 0.5 - (i + 1) * 1.5, start.getY(), start.getZ() + 0.5);
             if (level.addFreshEntity(llama)) {
-                llama.getNavigation().moveTo(end.getX() + 0.5, end.getY(), end.getZ() + 0.5, 0.6);
+                llama.setLeashedTo(trader, true);
+                spawned.add(llama);
             }
         }
+        return spawned;
     }
 
     @SubscribeEvent
