@@ -1,0 +1,5 @@
+{
+  "payment": { "id": "minecraft:oak_log", "count": 4 },
+  "result": { "id": "minecraft:wheat", "count": 6 },
+  "daily_stock": 6
+}
