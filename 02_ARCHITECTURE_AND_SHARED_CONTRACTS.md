@@ -61,6 +61,7 @@ To let **Antigravity (Gemini)**, **Claude**, and **GPT** work in parallel withou
 - `int collectTaxes(UUID villageId)`
 - `MerchantOffers getMarketOffers(ServerLevel, UUID villageId, UUID merchantVillager, Player)`: the village market trades a merchant villager sells today (own daily stock, bond discount: friend 5 %, close friend 10 %, devoted 15 % off, wary +10 %). Empty without a valid MARKET room. Default method.
 - `void onMarketTrade(ServerLevel, UUID villageId, UUID merchantVillager, Player, MerchantOffer)`: call after each trade with an offer from `getMarketOffers`; uses stock and pays emeralds into the treasury. Default method.
+- `VillageEconomy getVillageEconomy(ServerLevel, UUID villageId)`: ledger overview (expected daily tax, last collection, top 5 stock in warehouse/market storage, villagers with unmet needs per tier, workers per workshop type). Default method; `VillageEconomy.EMPTY` in stubs. (#104)
 
 ### E. `IVillagerRegistry` (Provided by `villager/`, consumed by all) — #7
 Resolve with `HearthServices.villagerRegistryOrStub()`.
