@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Client to server: a button pressed on the dialogue screen. {@code arg} is the profession for ASSIGN. */
 public record DialogueAction(int entityId, Kind kind, int arg) implements CustomPacketPayload {
 
-    public enum Kind { CHAT, GIFT, FOLLOW, GUARD, RELEASE, ASSIGN, TURN_IN, APOLOGY }
+    public enum Kind { CHAT, GIFT, FOLLOW, GUARD, RELEASE, ASSIGN, TURN_IN, APOLOGY, TRADE }
 
     public static final Type<DialogueAction> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HearthAndCrownMod.MOD_ID, "dialogue_action"));

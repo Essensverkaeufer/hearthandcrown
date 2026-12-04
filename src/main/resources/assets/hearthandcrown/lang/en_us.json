@@ -166,5 +166,7 @@
   "advancement.hearthandcrown.trade_caravan_arrived.title": "Open Roads",
   "advancement.hearthandcrown.trade_caravan_arrived.desc": "Receive a trade caravan from a neighboring village.",
   "message.hearthandcrown.border.entering": "Entering %s",
-  "message.hearthandcrown.border.leaving": "Leaving %s"
+  "message.hearthandcrown.border.leaving": "Leaving %s",
+  "screen.hearthandcrown.dialogue.button.trade": "Trade",
+  "dialogue.hearthandcrown.trade.closed": "My stall is empty today. Come back tomorrow!"
 }

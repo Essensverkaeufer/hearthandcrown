@@ -54,6 +54,15 @@ public final class DialogueNetwork {
         VillagerProfile p = villager.profile().orElse(null);
         if (p == null) return;
         villager.startTalking(player);
+        if (action.kind() == DialogueAction.Kind.TRADE) {
+            // The trading screen replaces the dialogue; only answer if the market had nothing.
+            if (villager.openMarket(player)) return;
+            if (player.connection.hasChannel(DialogueSnapshot.TYPE)) {
+                player.connection.send(snapshot(villager, p, player,
+                        Component.translatable("dialogue.hearthandcrown.trade.closed")));
+            }
+            return;
+        }
         PlayerBond.Reply reply = apply(level, villager, p, player, action);
         if (reply.changed()) villager.playSound(SoundEvents.VILLAGER_YES, 1f, villager.getVoicePitch());
         else villager.playSound(SoundEvents.VILLAGER_NO, 1f, villager.getVoicePitch());
@@ -84,6 +93,7 @@ public final class DialogueNetwork {
                 yield PlayerBond.assign(level, p, player, jobs[action.arg()]);
             }
             case TURN_IN -> PlayerBond.turnIn(level, p, player);
+            case TRADE -> new PlayerBond.Reply(Component.empty(), false); // handled in onAction
             case APOLOGY -> {
                 PlayerBond.Reply r = PlayerBond.deliverApology(level, p, player);
                 if (r != null) villager.showThought(Thought.HAPPY, 100);
@@ -115,6 +125,7 @@ public final class DialogueNetwork {
                 Math.round(p.getHappiness()), entry.bond(), PlayerBond.Tier.of(entry.bond()).key(), line,
                 p.getOrderPlayer() != null && !p.getOrderPlayer().equals(id) ? -1 : p.getOrder().ordinal(),
                 PlayerBond.canCommand(level, p, id), PlayerBond.isMember(level, p, id),
+                p.getProfession() == ProfessionType.MERCHANT && p.getVillageId() != null,
                 entry.lastChatDay() == today, entry.lastGiftDay() == today, state, questText);
     }
 }

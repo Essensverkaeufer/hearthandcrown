@@ -189,7 +189,7 @@ public final class BondGameTests {
     @GameTest(template = "test_floor")
     public static void snapshotSurvivesNetwork(GameTestHelper helper) {
         DialogueSnapshot s = new DialogueSnapshot(7, "Ada Miller", 3, 1, 72, 34, "friend",
-                Component.translatable("dialogue.hearthandcrown.chat.weather"), 1, true, false, true, false,
+                Component.translatable("dialogue.hearthandcrown.chat.weather"), 1, true, false, true, true, false,
                 DialogueSnapshot.QuestState.FETCH, Component.literal("bring 3 bread"));
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
         DialogueSnapshot.CODEC.encode(buf, s);
