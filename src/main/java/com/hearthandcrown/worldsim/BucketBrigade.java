@@ -195,6 +195,7 @@ public final class BucketBrigade implements IWorkTaskSource, IVillagerGoalProvid
             } else {
                 level.removeBlock(destination, false);
                 level.playSound(null, destination, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1, 1);
+                com.hearthandcrown.villager.VillageMilestones.awardMembers(level, task.villageId(), "fire_put_out");
                 finish(TaskResult.SUCCESS);
             }
         }

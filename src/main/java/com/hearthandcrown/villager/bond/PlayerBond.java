@@ -95,6 +95,9 @@ public final class PlayerBond {
     /** Changes the bond and keeps the "beloved" mood boost in step with the villager's best bond. */
     public static void addBond(VillagerProfile p, UUID player, int delta) {
         PlayerBondEntry e = p.getBondEntry(player);
+        if (e.bond() < DEVOTED && e.bond() + delta >= DEVOTED) {
+            com.hearthandcrown.villager.VillageMilestones.awardPlayer(player, "devoted_bond");
+        }
         p.setBondEntry(player, new PlayerBondEntry(e.bond() + delta, e.lastChatDay(), e.lastGiftDay()));
         int best = p.getPlayerBonds().values().stream().mapToInt(PlayerBondEntry::bond).max().orElse(0);
         IVillagerRegistry registry = HearthServices.villagerRegistryOrStub();
@@ -338,6 +341,7 @@ public final class PlayerBond {
     }
 
     private static void reward(VillagerProfile p, Player player, RandomSource random) {
+        com.hearthandcrown.villager.VillageMilestones.awardPlayer(player.getUUID(), "favor_completed");
         addBond(p, player.getUUID(), FAVOR_BOND);
         HearthServices.villagerRegistryOrStub().setHappinessModifier(p.getVillagerId(), FAVOR_DONE, 6f, 48000);
         give(player, new ItemStack(Items.EMERALD, 2 + random.nextInt(3)));

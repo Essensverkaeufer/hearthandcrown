@@ -288,6 +288,7 @@ public final class VillageExpeditions {
 
     private static void announceReturn(ServerLevel level, VillageData town, ExpeditionLedger.Party party,
                                        @org.jetbrains.annotations.Nullable String recruitName) {
+        com.hearthandcrown.villager.VillageMilestones.awardMembers(level, town.villageId(), "expedition_returned");
         var msg = returnSummary(party, recruitName);
         level.players().stream().filter(p -> town.memberPlayerIds().contains(p.getUUID()))
                 .forEach(p -> p.displayClientMessage(msg, false));
