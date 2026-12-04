@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:root",
+  "display": {
+    "icon": {
+      "id": "hearthandcrown:town_hall_lectern"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.found_village.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.found_village.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "found_village": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "found_village"
+      }
+    }
+  }
+}

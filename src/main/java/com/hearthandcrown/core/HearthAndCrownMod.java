@@ -1,15 +1,19 @@
 package com.hearthandcrown.core;
 
+import com.hearthandcrown.api.HearthMilestones;
 import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.model.RoomType;
 import com.hearthandcrown.building.BlueprintWorkTaskSource;
 import com.hearthandcrown.building.BuildingRegistryImpl;
 import com.hearthandcrown.building.RoomSignBlock;
 import com.hearthandcrown.building.RoomSignBlockEntity;
+import com.hearthandcrown.core.advancement.VillageMilestoneTrigger;
 import com.hearthandcrown.core.block.TownHallLecternBlock;
 import com.hearthandcrown.core.item.TownCharterItem;
+import com.hearthandcrown.core.net.VillageNetwork;
 import com.hearthandcrown.core.village.VillageServiceImpl;
 import com.mojang.logging.LogUtils;
+import net.minecraft.advancements.CriterionTrigger;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
@@ -20,7 +24,9 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -42,6 +48,11 @@ public class HearthAndCrownMod {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
+    public static final DeferredRegister<CriterionTrigger<?>> TRIGGERS =
+            DeferredRegister.create(Registries.TRIGGER_TYPE, MOD_ID);
+
+    public static final DeferredHolder<CriterionTrigger<?>, VillageMilestoneTrigger> VILLAGE_MILESTONE =
+            TRIGGERS.register("village_milestone", VillageMilestoneTrigger::new);
 
     public static final DeferredItem<Item> TOWN_CHARTER = ITEMS.register("town_charter",
             () -> new TownCharterItem(new Item.Properties().stacksTo(1)));
@@ -89,12 +100,20 @@ public class HearthAndCrownMod {
                     })
                     .build());
 
-    public HearthAndCrownMod(IEventBus modEventBus) {
+    public HearthAndCrownMod(IEventBus modEventBus, ModContainer modContainer) {
+        modContainer.registerConfig(ModConfig.Type.SERVER, HearthConfig.SERVER_SPEC);
+        modContainer.registerConfig(ModConfig.Type.CLIENT, HearthConfig.CLIENT_SPEC);
+
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
         CREATIVE_TABS.register(modEventBus);
+        TRIGGERS.register(modEventBus);
 
+        HearthMilestones.registerSink((player, id) -> VILLAGE_MILESTONE.get().trigger(player, id));
+        modEventBus.addListener(VillageNetwork::register);
+
+        HearthServices.registerConfig(new HearthConfig());
         HearthServices.registerVillageService(new VillageServiceImpl());
         HearthServices.registerBuildingRegistry(new BuildingRegistryImpl());
         HearthServices.registerWorkTaskSource(new BlueprintWorkTaskSource());

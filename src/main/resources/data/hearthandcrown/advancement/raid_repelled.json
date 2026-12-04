@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:found_village",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_sword"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.raid_repelled.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.raid_repelled.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "raid_repelled": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "raid_repelled"
+      }
+    }
+  }
+}

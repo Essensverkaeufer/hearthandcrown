@@ -1,9 +1,9 @@
 package com.hearthandcrown.client;
 
-import com.hearthandcrown.api.IVillagerProfile;
 import com.hearthandcrown.building.BlueprintManager;
 import com.hearthandcrown.client.ui.ClientVillageSnapshot;
 import com.hearthandcrown.client.ui.ParchmentUiKit;
+import com.hearthandcrown.core.net.VillageSnapshotPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -88,16 +88,16 @@ public class TownLedgerScreen extends Screen {
                 gfx.drawString(font, "[V] RTS Mode  |  Shift+Scroll Blueprints", contentX, contentY + 68, ParchmentUiKit.TEXT_MUTED);
             }
             case ROSTER -> {
-                List<IVillagerProfile> roster = ClientVillageSnapshot.getRoster();
+                List<VillageSnapshotPayload.VillagerSummary> roster = ClientVillageSnapshot.getRoster();
                 if (roster.isEmpty()) {
                     gfx.drawString(font, "No villagers registered in active village.", contentX, contentY, ParchmentUiKit.TEXT_MUTED);
                 } else {
                     int max = Math.min(10, roster.size());
                     for (int i = 0; i < max; i++) {
-                        IVillagerProfile v = roster.get(i);
+                        VillageSnapshotPayload.VillagerSummary v = roster.get(i);
                         gfx.drawString(font,
-                                v.getFullName() + " [" + v.getTier().name() + "] — " + v.getProfession().name()
-                                        + " (" + Math.round(v.getHappiness()) + "%)",
+                                v.name() + " [" + v.tier() + "] — " + v.profession()
+                                        + " (" + v.happiness() + "%)",
                                 contentX, contentY + i * 14, ParchmentUiKit.TEXT_CREAM);
                     }
                 }

@@ -1,0 +1,77 @@
+package com.hearthandcrown.core.net;
+
+import com.hearthandcrown.core.HearthAndCrownMod;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Server-to-client snapshot of the player's current village for HUD and Town Ledger display.
+ */
+public record VillageSnapshotPayload(
+        boolean inVillage,
+        UUID villageId,
+        String villageName,
+        int population,
+        int happinessPercent,
+        int treasuryEmeralds,
+        String activeAlert,
+        List<VillagerSummary> roster
+) implements CustomPacketPayload {
+
+    public record VillagerSummary(String name, String profession, String tier, int happiness) {
+    }
+
+    public static final Type<VillageSnapshotPayload> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(HearthAndCrownMod.MOD_ID, "village_snapshot"));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, VillageSnapshotPayload> CODEC =
+            StreamCodec.of((buf, p) -> p.write(buf), VillageSnapshotPayload::read);
+
+    public static VillageSnapshotPayload empty() {
+        return new VillageSnapshotPayload(false, new UUID(0L, 0L), "Unclaimed Wilds", 0, 75, 0, "", List.of());
+    }
+
+    private void write(RegistryFriendlyByteBuf buf) {
+        buf.writeBoolean(inVillage);
+        buf.writeUUID(villageId);
+        buf.writeUtf(villageName, 128);
+        buf.writeVarInt(population);
+        buf.writeVarInt(happinessPercent);
+        buf.writeVarInt(treasuryEmeralds);
+        buf.writeUtf(activeAlert, 256);
+        buf.writeVarInt(roster.size());
+        for (VillagerSummary v : roster) {
+            buf.writeUtf(v.name(), 64);
+            buf.writeUtf(v.profession(), 32);
+            buf.writeUtf(v.tier(), 32);
+            buf.writeVarInt(v.happiness());
+        }
+    }
+
+    public static VillageSnapshotPayload read(RegistryFriendlyByteBuf buf) {
+        boolean inVillage = buf.readBoolean();
+        UUID villageId = buf.readUUID();
+        String name = buf.readUtf(128);
+        int population = buf.readVarInt();
+        int happiness = buf.readVarInt();
+        int treasury = buf.readVarInt();
+        String alert = buf.readUtf(256);
+        int count = buf.readVarInt();
+        List<VillagerSummary> roster = new ArrayList<>(Math.min(count, 256));
+        for (int i = 0; i < count; i++) {
+            roster.add(new VillagerSummary(buf.readUtf(64), buf.readUtf(32), buf.readUtf(32), buf.readVarInt()));
+        }
+        return new VillageSnapshotPayload(inVillage, villageId, name, population, happiness, treasury, alert, List.copyOf(roster));
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+}
