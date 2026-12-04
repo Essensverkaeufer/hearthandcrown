@@ -82,7 +82,6 @@ public final class VillageNetwork {
         if (!player.connection.hasChannel(VillageSnapshotPayload.TYPE)) {
             return;
         }
-        if (!(player.level() instanceof ServerLevel level)) {
         if (!(player.level() instanceof ServerLevel level)
                 || !player.connection.hasChannel(VillageSnapshotPayload.TYPE)) {
             return;

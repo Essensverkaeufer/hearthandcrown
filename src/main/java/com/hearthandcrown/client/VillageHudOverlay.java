@@ -71,19 +71,7 @@ public final class VillageHudOverlay {
         }
 
         gfx.pose().popPose();
-    }
 
-    private static int alertColor(String alert) {
-        if (alert.startsWith("[FIRE]")) {
-            return 0xFFFF8C2B;
-        }
-        if (alert.startsWith("[ILLNESS]")) {
-            return 0xFFB86BFF;
-        }
-        if (alert.startsWith("[CARAVAN]")) {
-            return ParchmentUiKit.GOLD_BORDER;
-        }
-        return ParchmentUiKit.TEXT_ALERT;
         var bp = BlueprintGhostRenderer.getActiveBlueprint();
         if (rts && bp != null) {
             int by = y + h + 6;
@@ -100,5 +88,18 @@ public final class VillageHudOverlay {
             gfx.drawString(mc.font, "Est. Wood/Stone: ~" + estMats + " blocks", x + 8, by + 30, ParchmentUiKit.TEXT_CREAM);
             gfx.drawString(mc.font, "[LMB] Place  |  [R] Rotate  |  [RMB] Cancel", x + 8, by + 42, ParchmentUiKit.TEXT_MUTED);
         }
+    }
+
+    private static int alertColor(String alert) {
+        if (alert.startsWith("[FIRE]")) {
+            return 0xFFFF8C2B;
+        }
+        if (alert.startsWith("[ILLNESS]")) {
+            return 0xFFB86BFF;
+        }
+        if (alert.startsWith("[CARAVAN]")) {
+            return ParchmentUiKit.GOLD_BORDER;
+        }
+        return ParchmentUiKit.TEXT_ALERT;
     }
 }
