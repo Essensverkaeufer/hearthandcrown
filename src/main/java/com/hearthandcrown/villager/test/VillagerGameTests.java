@@ -28,7 +28,7 @@ public final class VillagerGameTests {
 
     @GameTest(template = "test_floor")
     public static void villagerGetsProfile(GameTestHelper helper) {
-        TownVillager villager = helper.spawn(VillagerModule.TOWN_VILLAGER.get(), 2, 1, 2);
+        TownVillager villager = helper.spawn(VillagerModule.TOWN_VILLAGER.get(), 2, 2, 2);
         helper.succeedWhen(() -> {
             VillagerProfile p = villager.profile().orElse(null);
             helper.assertTrue(p != null, "villager has no profile");
@@ -49,7 +49,7 @@ public final class VillagerGameTests {
 
     @GameTest(template = "test_floor")
     public static void professionSyncsToEntity(GameTestHelper helper) {
-        TownVillager villager = helper.spawn(VillagerModule.TOWN_VILLAGER.get(), 2, 1, 2);
+        TownVillager villager = helper.spawn(VillagerModule.TOWN_VILLAGER.get(), 2, 2, 2);
         helper.runAfterDelay(5, () -> villager.profile().ifPresent(p -> p.setProfession(ProfessionType.BAKER)));
         helper.succeedWhen(() -> helper.assertTrue(villager.getSyncedProfession() == ProfessionType.BAKER,
                 "profession not synced, got " + villager.getSyncedProfession()));
@@ -57,7 +57,7 @@ public final class VillagerGameTests {
 
     @GameTest(template = "test_floor")
     public static void moodModifierAppliesAndClears(GameTestHelper helper) {
-        TownVillager villager = helper.spawn(VillagerModule.TOWN_VILLAGER.get(), 2, 1, 2);
+        TownVillager villager = helper.spawn(VillagerModule.TOWN_VILLAGER.get(), 2, 2, 2);
         ResourceLocation source = ResourceLocation.fromNamespaceAndPath(HearthAndCrownMod.MOD_ID, "test_mood");
         helper.runAfterDelay(5, () -> {
             VillagerProfile p = villager.profile().orElseThrow();
@@ -72,7 +72,7 @@ public final class VillagerGameTests {
 
     @GameTest(template = "test_floor")
     public static void deathMarksProfileDead(GameTestHelper helper) {
-        TownVillager villager = helper.spawn(VillagerModule.TOWN_VILLAGER.get(), 2, 1, 2);
+        TownVillager villager = helper.spawn(VillagerModule.TOWN_VILLAGER.get(), 2, 2, 2);
         helper.runAfterDelay(5, () -> {
             VillagerProfile p = villager.profile().orElseThrow();
             villager.kill();
