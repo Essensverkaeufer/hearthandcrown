@@ -174,5 +174,7 @@
   "item.hearthandcrown.mayors_signet": "Bürgermeister-Siegelring",
   "key.hearthandcrown.open_lectern": "Rathauspult öffnen (Siegelring)",
   "message.hearthandcrown.apprentice": "%s ist erwachsen und wird Lehrling: %s!",
-  "message.hearthandcrown.grown_up": "%s ist erwachsen geworden!"
+  "message.hearthandcrown.grown_up": "%s ist erwachsen geworden!",
+  "message.hearthandcrown.alarm.start": "Die Glocke von %s läutet! Dorfbewohner laufen nach Hause, Wachen sammeln sich an der Glocke.",
+  "message.hearthandcrown.alarm.clear": "Entwarnung in %s. Der Alarm ist vorbei."
 }

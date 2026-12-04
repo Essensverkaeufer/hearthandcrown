@@ -174,5 +174,7 @@
   "item.hearthandcrown.mayors_signet": "Mayor's Signet",
   "key.hearthandcrown.open_lectern": "Open Town Hall Lectern (Signet)",
   "message.hearthandcrown.apprentice": "%s has grown up and became an apprentice %s!",
-  "message.hearthandcrown.grown_up": "%s has grown up!"
+  "message.hearthandcrown.grown_up": "%s has grown up!",
+  "message.hearthandcrown.alarm.start": "The bell of %s rings! Villagers run home, guards gather at the bell.",
+  "message.hearthandcrown.alarm.clear": "All clear in %s. The alarm is over."
 }

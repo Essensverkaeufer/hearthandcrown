@@ -204,12 +204,54 @@ public final class VillageDefense {
         var villages = HearthServices.villagesOrStub();
         villages.getNearestVillage(level, event.getPos(), 128)
                 .filter(village -> villages.isMember(level, event.getEntity(), village.villageId()))
-                .ifPresent(village -> ring(level, village.villageId(), event.getPos()));
+                .ifPresent(village -> {
+                    Ring result = ring(level, village.villageId(), event.getPos());
+                    if (result != Ring.COOLDOWN) {
+                        var msg = net.minecraft.network.chat.Component.translatable(result == Ring.ALARM
+                                ? "message.hearthandcrown.alarm.start" : "message.hearthandcrown.alarm.clear", village.name());
+                        level.players().stream().filter(p -> village.memberPlayerIds().contains(p.getUUID()))
+                                .forEach(p -> p.displayClientMessage(msg, false));
+                    }
+                });
     }
 
-    static void ring(ServerLevel level, UUID village, BlockPos rally) {
+    /** What ringing the town bell did (#100). */
+    enum Ring { ALARM, ALL_CLEAR, COOLDOWN }
+
+    /** Rings may not toggle the alarm faster than this (30 s). */
+    static final long RING_COOLDOWN = 600;
+    private static final java.util.Map<UUID, Long> LAST_RING = new java.util.HashMap<>();
+
+    /** Starts the alarm (rally at the bell), or ends a running one; ignored during the cooldown. */
+    static Ring ring(ServerLevel level, UUID village, BlockPos rally) {
+        long now = level.getGameTime();
+        Long last = LAST_RING.get(village);
+        if (last != null && now - last < RING_COOLDOWN && now >= last) {
+            return Ring.COOLDOWN;
+        }
+        LAST_RING.put(village, now);
+        var alarms = DefenseLedger.get(level).alarms;
+        var running = alarms.get(village);
+        if (running != null && running.expires() > now) {
+            alarms.remove(village);
+            DefenseLedger.get(level).setDirty();
+            return Ring.ALL_CLEAR;
+        }
+        alarms.put(village, new DefenseLedger.Alarm(rally.immutable(), now + ALARM_TICKS));
+        DefenseLedger.get(level).setDirty();
+        return Ring.ALARM;
+    }
+
+    /** Raids raise (or extend) the alarm unconditionally; only players toggle it with the bell. */
+    static void raiseAlarm(ServerLevel level, UUID village, BlockPos rally) {
         DefenseLedger.get(level).alarms.put(village, new DefenseLedger.Alarm(rally.immutable(),
                 level.getGameTime() + ALARM_TICKS));
+        DefenseLedger.get(level).setDirty();
+    }
+
+    /** Test hook: forget ring cooldowns. */
+    static void resetRings() {
+        LAST_RING.clear();
     }
 
     @SubscribeEvent
@@ -288,7 +330,7 @@ public final class VillageDefense {
                 }
             }
             if (count > 0) {
-                ring(level, village.villageId(), center);
+                raiseAlarm(level, village.villageId(), center);
                 NeoForge.EVENT_BUS.post(new RaidTriggeredEvent(village.villageId(), count, origin));
                 return true;
             }
