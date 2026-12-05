@@ -209,5 +209,6 @@
   "dialogue.hearthandcrown.marry.taken": "Mein Herz gehört schon jemandem.",
   "dialogue.hearthandcrown.marry.too_soon": "Das ist lieb... aber dafür kennen wir uns noch nicht gut genug.",
   "dialogue.hearthandcrown.greet.spouse": "Da bist du ja, mein Schatz! Ich habe dich vermisst.",
-  "message.hearthandcrown.married_player": "%s und %s sind jetzt verheiratet!"
+  "message.hearthandcrown.married_player": "%s und %s sind jetzt verheiratet!",
+  "message.hearthandcrown.market_day": "Heute ist Markttag in %s! Von 10 bis 14 Uhr trifft sich das Dorf am Markt, und die Händler haben doppelten Vorrat."
 }
