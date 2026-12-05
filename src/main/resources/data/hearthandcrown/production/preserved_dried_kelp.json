@@ -1,0 +1,14 @@
+{
+  "station": "kitchen",
+  "ingredients": [
+    {
+      "item": "minecraft:kelp",
+      "count": 3
+    }
+  ],
+  "result": {
+    "id": "minecraft:dried_kelp",
+    "count": 3
+  },
+  "work_ticks": 100
+}
