@@ -59,6 +59,9 @@ public final class VillageHudOverlay {
                 nameX = 25;
             }
             gfx.drawString(mc.font, ClientVillageSnapshot.getVillageName(), nameX, 6, ParchmentUiKit.GOLD_BORDER);
+            String seasonLabel = formatSeason(ClientVillageSnapshot.getSeason());
+            int seasonX = w - mc.font.width(seasonLabel) - 8;
+            gfx.drawString(mc.font, seasonLabel, seasonX, 6, seasonColor(ClientVillageSnapshot.getSeason()));
             String stats = "Pop: " + ClientVillageSnapshot.getPopulation()
                     + "  |  Mood: " + ClientVillageSnapshot.getHappinessPercent() + "%"
                     + "  |  " + ClientVillageSnapshot.getTreasuryEmeralds() + " Em";
@@ -162,6 +165,30 @@ public final class VillageHudOverlay {
             gfx.renderOutline(box[0], box[1], Math.max(1, box[2] - box[0]), Math.max(1, box[3] - box[1]),
                     ParchmentUiKit.GOLD_BORDER);
         }
+    }
+
+    public static String formatSeason(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "Spring";
+        }
+        return switch (raw.toUpperCase(java.util.Locale.ROOT)) {
+            case "SUMMER" -> "Summer";
+            case "AUTUMN" -> "Autumn";
+            case "WINTER" -> "Winter";
+            default -> "Spring";
+        };
+    }
+
+    public static int seasonColor(String raw) {
+        if (raw == null) {
+            return 0xFF7BE87B;
+        }
+        return switch (raw.toUpperCase(java.util.Locale.ROOT)) {
+            case "SUMMER" -> 0xFFFFD859;
+            case "AUTUMN" -> 0xFFF2994A;
+            case "WINTER" -> 0xFF8BE0FF;
+            default -> 0xFF7BE87B;
+        };
     }
 
     private static int alertColor(String alert) {
