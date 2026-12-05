@@ -1,5 +1,6 @@
 package com.hearthandcrown.worldsim;
 
+import com.hearthandcrown.core.SavedDataMigration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -17,6 +18,7 @@ import java.util.UUID;
 
 final class TradeLedger extends SavedData {
     private static final String NAME = "hearthandcrown_trade";
+    private static final int DATA_VERSION = 1;
     final Map<UUID, Route> routes = new HashMap<>();
     private final Map<PartnerKey, Partner> partners = new HashMap<>();
 
@@ -47,6 +49,7 @@ final class TradeLedger extends SavedData {
             row.putBoolean("Import", route.importing);
             row.putLong("Next", route.next);
             row.putInt("Price", route.price);
+            row.putInt("Distance", route.distance);
             storedRoutes.add(row);
         });
         root.put("Routes", storedRoutes);
@@ -69,10 +72,12 @@ final class TradeLedger extends SavedData {
             storedPartners.add(row);
         });
         root.put("Partners", storedPartners);
+        SavedDataMigration.writeVersion(root, DATA_VERSION);
         return root;
     }
 
-    private static TradeLedger load(CompoundTag root, HolderLookup.Provider registries) {
+    static TradeLedger load(CompoundTag root, HolderLookup.Provider registries) {
+        SavedDataMigration.migrate(root, DATA_VERSION, Map.of(0, TradeLedger::addRouteDistances));
         var data = new TradeLedger();
         for (Tag tag : root.getList("Routes", Tag.TAG_COMPOUND)) {
             var row = (CompoundTag) tag;
@@ -83,7 +88,8 @@ final class TradeLedger extends SavedData {
                     && row.hasUUID("Id") && row.hasUUID("Village")) {
                 NbtUtils.readBlockPos(row, "Post").ifPresent(post -> {
                     var route = new Route(row.getUUID("Id"), row.getUUID("Village"), partner, post,
-                            item, amount, row.getBoolean("Import"), row.getLong("Next"), row.getInt("Price"));
+                            item, amount, row.getBoolean("Import"), row.getLong("Next"), row.getInt("Price"),
+                            row.getInt("Distance"));
                     data.routes.put(route.id, route);
                 });
             }
@@ -104,6 +110,15 @@ final class TradeLedger extends SavedData {
             }
         }
         return data;
+    }
+
+    private static void addRouteDistances(CompoundTag root) {
+        for (Tag tag : root.getList("Routes", Tag.TAG_COMPOUND)) {
+            var row = (CompoundTag) tag;
+            if (!row.contains("Distance", Tag.TAG_INT)) {
+                row.putInt("Distance", RegionalTrade.distance(row.getInt("Partner")));
+            }
+        }
     }
 
     record PartnerKey(UUID village, int index) {}
@@ -132,11 +147,17 @@ final class TradeLedger extends SavedData {
         final ResourceLocation item;
         final int amount;
         final boolean importing;
+        final int distance;
         long next;
         int price;
 
         Route(UUID id, UUID village, int partner, BlockPos post, ResourceLocation item, int amount,
               boolean importing, long next, int price) {
+            this(id, village, partner, post, item, amount, importing, next, price, RegionalTrade.distance(partner));
+        }
+
+        Route(UUID id, UUID village, int partner, BlockPos post, ResourceLocation item, int amount,
+              boolean importing, long next, int price, int distance) {
             this.id = id;
             this.village = village;
             this.partner = partner;
@@ -144,6 +165,7 @@ final class TradeLedger extends SavedData {
             this.item = item;
             this.amount = amount;
             this.importing = importing;
+            this.distance = distance > 0 ? distance : RegionalTrade.distance(partner);
             this.next = next;
             this.price = price;
         }
