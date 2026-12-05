@@ -40,7 +40,7 @@ public final class JadeLecternData {
 
         VillageData village = villageOpt.get();
         int population = HearthServices.villagerRegistryOrStub()
-                .getVillagersInVillage(village.villageId()).size();
+                .getVillagers(village.villageId()).size();
         String seasonKey = VillageSeasons.current(serverLevel).name().toLowerCase(Locale.ROOT);
 
         data.putString("LecternVillageName", village.name());
