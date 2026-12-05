@@ -188,20 +188,16 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
             this.barrel = barrel;
             this.pos = barrel.getBlockPos();
             this.recipes = level.getServer().getRecipeManager();
-            this.day = day(level);
+            this.day = MarketPriceMemory.day(level);
             this.trader = player;
             var uses = dailyStock();
+            var prices = MarketPriceMemory.get(level);
             catalog.trades.forEach((id, trade) -> {
                 int used = Math.clamp(uses.getInt(id.toString()), 0, trade.dailyStock());
-                var offer = new MerchantOffer(trade.payment(), java.util.Optional.empty(), trade.result().copy(),
-                        used, trade.dailyStock(), 0, 0);
+                var offer = prices.quote(village, day, trade, used, trade.dailyStock(), 0);
                 offers.add(offer);
                 stockIds.put(offer, id.toString());
             });
-        }
-
-        private static long day(ServerLevel level) {
-            return Math.floorDiv(level.getServer().overworld().getDayTime(), 24_000L);
         }
 
         private CompoundTag dailyStock() {
@@ -222,7 +218,7 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
 
         @Override public Player getTradingPlayer() {
             return trader != null && trader.isAlive() && trader.level() == level
-                    && trader.distanceToSqr(pos.getCenter()) <= 64 && day(level) == day
+                    && trader.distanceToSqr(pos.getCenter()) <= 64 && MarketPriceMemory.day(level) == day
                     && level.getServer().getRecipeManager() == recipes && level.hasChunkAt(pos)
                     && level.getBlockEntity(pos) == barrel && isMarket(village, pos) ? trader : null;
         }
@@ -252,6 +248,7 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
                 stock.putInt(id, offer.getUses());
                 barrel.getPersistentData().put(STOCK_KEY, stock);
                 barrel.setChanged();
+                MarketPriceMemory.get(level).record(village, day, offer);
             }
         }
     }

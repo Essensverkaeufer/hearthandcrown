@@ -16,7 +16,6 @@ import net.minecraft.world.level.saveddata.SavedData;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
@@ -44,14 +43,14 @@ public final class MerchantTrading {
             return out;
         }
         int bond = HearthServices.villagerRegistryOrStub().getPlayerBond(merchant, player.getUUID());
-        CompoundTag stock = Ledger.get(level).today(merchant, day(level));
+        long day = MarketPriceMemory.day(level);
+        CompoundTag stock = Ledger.get(level).today(merchant, day);
+        var prices = MarketPriceMemory.get(level);
         int stockFactor = com.hearthandcrown.worldsim.MarketDay.isMarketDay(level) ? 2 : 1; // market day (#240)
         MarketStalls.trades(level).forEach((id, trade) -> {
             int max = trade.dailyStock() * stockFactor;
             int used = Math.clamp(stock.getInt(id.toString()), 0, max);
-            var offer = new MerchantOffer(trade.payment(), Optional.empty(), trade.result().copy(), used,
-                    max, 0, 0);
-            offer.setSpecialPriceDiff(priceDiff(trade.payment().count(), bond));
+            var offer = prices.quote(villageId, day, trade, used, max, bond);
             out.add(offer);
             OFFER_IDS.put(offer, id.toString());
         });
@@ -64,9 +63,11 @@ public final class MerchantTrading {
             return;
         }
         Ledger ledger = Ledger.get(level);
-        CompoundTag stock = ledger.today(merchant, day(level));
+        long day = MarketPriceMemory.day(level);
+        CompoundTag stock = ledger.today(merchant, day);
         stock.putInt(id, stock.getInt(id) + 1);
         ledger.setDirty();
+        MarketPriceMemory.get(level).record(villageId, day, offer);
         if (offer.getCostA().is(Items.EMERALD)) {
             VillageSavedData.get(level).depositEmeralds(villageId, offer.getCostA().getCount());
         }
@@ -90,10 +91,6 @@ public final class MerchantTrading {
 
     private static boolean hasMarket(UUID villageId) {
         return HearthServices.buildingsOrStub().getRooms(villageId, RoomType.MARKET).stream().anyMatch(r -> r.valid());
-    }
-
-    private static long day(ServerLevel level) {
-        return Math.floorDiv(level.getServer().overworld().getDayTime(), 24_000L);
     }
 
     /** Per-merchant uses of each trade today. */
