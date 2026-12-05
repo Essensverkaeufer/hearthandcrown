@@ -212,5 +212,7 @@
   "message.hearthandcrown.married_player": "%s and %s are now married!",
   "message.hearthandcrown.market_day": "It's market day in %s! Everyone gathers at the market from 10:00 to 14:00, and merchants have twice the stock.",
   "alert.hearthandcrown.severe_storm": "Severe storm: exposed farms are flooded.",
-  "hearthandcrown.warehouse.low_stock": "Warehouse low on supplies: %s"
+  "hearthandcrown.warehouse.low_stock": "Warehouse low on supplies: %s",
+  "message.hearthandcrown.festival.wedding": "%s are married! The village celebrates at the tavern tonight.",
+  "message.hearthandcrown.festival.birth": "Little %s is born! The village celebrates at the tavern tonight."
 }
