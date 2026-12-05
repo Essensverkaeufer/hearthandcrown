@@ -1,13 +1,7 @@
 package com.hearthandcrown.compat.jade;
 
-import com.hearthandcrown.api.HearthServices;
-import com.hearthandcrown.api.IVillagerProfile;
-import com.hearthandcrown.api.model.RoomInstance;
-import com.hearthandcrown.api.model.VillageData;
-import com.hearthandcrown.building.BuildingSavedData;
-import com.hearthandcrown.building.RoomSignBlock;
 import com.hearthandcrown.core.HearthAndCrownMod;
-import net.minecraft.core.BlockPos;
+import com.hearthandcrown.core.block.TownHallLecternBlock;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -26,16 +20,16 @@ import snownee.jade.api.IWailaPlugin;
 import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
 
-import java.util.Optional;
-
 /**
- * Optional Jade integration providing server-synced tooltips for TownVillagers
- * and any block inside a registered village room.
+ * Optional Jade integration providing server-synced tooltips for TownVillagers,
+ * Town Hall Lecterns, and any block inside a registered village room.
  */
 @WailaPlugin
 public class HearthJadePlugin implements IWailaPlugin {
     public static final ResourceLocation ROOM_INFO_UID =
             ResourceLocation.fromNamespaceAndPath(HearthAndCrownMod.MOD_ID, "room_info");
+    public static final ResourceLocation LECTERN_INFO_UID =
+            ResourceLocation.fromNamespaceAndPath(HearthAndCrownMod.MOD_ID, "lectern_info");
     public static final ResourceLocation VILLAGER_UID =
             ResourceLocation.fromNamespaceAndPath(HearthAndCrownMod.MOD_ID, "villager_info");
 
@@ -43,11 +37,13 @@ public class HearthJadePlugin implements IWailaPlugin {
     public void register(IWailaCommonRegistration registration) {
         registration.registerEntityDataProvider(VillagerServerData.INSTANCE, Entity.class);
         registration.registerBlockDataProvider(RoomServerData.INSTANCE, Block.class);
+        registration.registerBlockDataProvider(LecternServerData.INSTANCE, TownHallLecternBlock.class);
     }
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(RoomClientProvider.INSTANCE, Block.class);
+        registration.registerBlockComponent(LecternClientProvider.INSTANCE, TownHallLecternBlock.class);
         registration.registerEntityComponent(VillagerClientProvider.INSTANCE, Entity.class);
     }
 
@@ -110,6 +106,38 @@ public class HearthJadePlugin implements IWailaPlugin {
         @Override
         public ResourceLocation getUid() {
             return ROOM_INFO_UID;
+        }
+    }
+
+    private enum LecternServerData implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            if (accessor.getLevel() instanceof ServerLevel serverLevel) {
+                JadeLecternData.appendServerData(data, serverLevel, accessor.getPosition(), accessor.getBlock());
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return LECTERN_INFO_UID;
+        }
+    }
+
+    private enum LecternClientProvider implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            for (Component line : JadeLecternData.buildTooltipLines(accessor.getServerData())) {
+                tooltip.add(line);
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return LECTERN_INFO_UID;
         }
     }
 }
