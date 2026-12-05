@@ -1,0 +1,18 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "bakery:apple_jam"
+    }
+  ],
+  "season": "autumn",
+  "payment": {
+    "id": "minecraft:emerald",
+    "count": 3
+  },
+  "result": {
+    "id": "bakery:apple_jam",
+    "count": 1
+  },
+  "daily_stock": 8
+}
