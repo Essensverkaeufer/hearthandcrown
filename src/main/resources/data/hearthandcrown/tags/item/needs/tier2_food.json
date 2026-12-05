@@ -19,6 +19,7 @@
     { "id": "farmersdelight:chicken_sandwich", "required": false },
     { "id": "brewery:potato_salad", "required": false },
     { "id": "meadow:cheese_slice", "required": false },
-    { "id": "meadow:cooked_buffalo_meat", "required": false }
+    { "id": "meadow:cooked_buffalo_meat", "required": false },
+    "#hearthandcrown:needs/preserved_food"
   ]
 }

@@ -4,6 +4,7 @@ import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.IVillagerProfile;
 import com.hearthandcrown.api.model.RoomInstance;
 import com.hearthandcrown.economy.WarehouseStock;
+import com.hearthandcrown.worldsim.VillageSeasons;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -47,7 +48,10 @@ public final class WorkshopCrafting {
             return Result.UNAVAILABLE;
         }
         int requiredTicks = requiredWorkTicks(recipe, worker);
-        if (WarehouseStock.lowStock(level, villageId).contains(recipe.result().getItem())) {
+        var lowStock = WarehouseStock.lowStock(level, villageId);
+        var outputStack = recipe.result();
+        if (lowStock.contains(outputStack.getItem()) || (PreservedFoods.isPreserved(outputStack)
+                && PreservedFoods.expedited(VillageSeasons.current(level), lowStock))) {
             requiredTicks -= requiredTicks / 4;
         }
         if (workedTicks < requiredTicks) {
