@@ -1,14 +1,10 @@
 package com.hearthandcrown.compat.jei;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
 import com.hearthandcrown.api.model.ProfessionType;
 import com.hearthandcrown.api.model.RoomType;
 import com.hearthandcrown.building.RoomRequirements;
 import com.hearthandcrown.building.RoomRequirementsManager;
 import com.hearthandcrown.core.HearthAndCrownMod;
-import com.hearthandcrown.production.WorkshopRecipe;
-import com.mojang.serialization.JsonOps;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
@@ -27,16 +23,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -46,18 +35,10 @@ import java.util.stream.Collectors;
 public class HearthJeiPlugin implements IModPlugin {
     public static final ResourceLocation PLUGIN_UID =
             ResourceLocation.fromNamespaceAndPath(HearthAndCrownMod.MOD_ID, "jei_plugin");
-    public static final RecipeType<ProductionChainEntry> PRODUCTION_TYPE =
-            RecipeType.create(HearthAndCrownMod.MOD_ID, "village_production", ProductionChainEntry.class);
+    public static final RecipeType<WorkshopRecipeJeiData.WorkshopRecipeEntry> PRODUCTION_TYPE =
+            RecipeType.create(HearthAndCrownMod.MOD_ID, "village_production", WorkshopRecipeJeiData.WorkshopRecipeEntry.class);
     public static final RecipeType<MarketTradeJeiData.MarketTradeEntry> MARKET_TRADE_TYPE =
             RecipeType.create(HearthAndCrownMod.MOD_ID, "market_trades", MarketTradeJeiData.MarketTradeEntry.class);
-
-    public record ProductionChainEntry(
-            String station,
-            List<ItemStack> inputs,
-            ItemStack output,
-            int workTicks
-    ) {
-    }
 
     @Override
     public ResourceLocation getPluginUid() {
@@ -74,15 +55,14 @@ public class HearthJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        List<ProductionChainEntry> entries = loadWorkshopEntries();
-        registration.addRecipes(PRODUCTION_TYPE, entries);
-
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) {
-            registration.addRecipes(MARKET_TRADE_TYPE, MarketTradeJeiData.loadAll(
-                    mc.getResourceManager(),
-                    mc.level.registryAccess(),
-                    net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY));
+            var registries = mc.level.registryAccess();
+            var context = net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY;
+            registration.addRecipes(PRODUCTION_TYPE,
+                    WorkshopRecipeJeiData.loadAll(mc.getResourceManager(), registries, context));
+            registration.addRecipes(MARKET_TRADE_TYPE,
+                    MarketTradeJeiData.loadAll(mc.getResourceManager(), registries, context));
         }
 
         for (RoomType type : RoomType.values()) {
@@ -121,46 +101,7 @@ public class HearthJeiPlugin implements IModPlugin {
                 new ItemStack(HearthAndCrownMod.ROOM_SIGNS.get(RoomType.MARKET).get()), MARKET_TRADE_TYPE);
     }
 
-    private static List<ProductionChainEntry> loadWorkshopEntries() {
-        List<ProductionChainEntry> entries = new ArrayList<>();
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) {
-            return entries;
-        }
-        var ops = mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
-        Map<ResourceLocation, Resource> resources = mc.getResourceManager()
-                .listResources("production", id -> id.getNamespace().equals(HearthAndCrownMod.MOD_ID) && id.getPath().endsWith(".json"));
-        for (Resource res : resources.values()) {
-            try (var reader = new InputStreamReader(res.open(), StandardCharsets.UTF_8)) {
-                JsonElement json = JsonParser.parseReader(reader);
-                WorkshopRecipe.CODEC.parse(ops, json).result().ifPresent(recipe -> {
-                    if (recipe.result().isEmpty()) {
-                        return;
-                    }
-                    List<ItemStack> inputs = new ArrayList<>();
-                    for (SizedIngredient ing : recipe.ingredients()) {
-                        ItemStack[] stacks = ing.getItems();
-                        if (stacks.length > 0 && !stacks[0].isEmpty()) {
-                            inputs.add(stacks[0].copy());
-                        }
-                    }
-                    if (!inputs.isEmpty()) {
-                        entries.add(new ProductionChainEntry(
-                                recipe.station().name(),
-                                List.copyOf(inputs),
-                                recipe.result(),
-                                recipe.workTicks()
-                        ));
-                    }
-                });
-            } catch (Exception ignored) {
-                // Skip recipes whose optional modpack items are not loaded
-            }
-        }
-        return entries;
-    }
-
-    private static final class ProductionCategory implements IRecipeCategory<ProductionChainEntry> {
+    private static final class ProductionCategory implements IRecipeCategory<WorkshopRecipeJeiData.WorkshopRecipeEntry> {
         private final IDrawable background;
         private final IDrawable icon;
 
@@ -171,7 +112,7 @@ public class HearthJeiPlugin implements IModPlugin {
         }
 
         @Override
-        public RecipeType<ProductionChainEntry> getRecipeType() {
+        public RecipeType<WorkshopRecipeJeiData.WorkshopRecipeEntry> getRecipeType() {
             return PRODUCTION_TYPE;
         }
 
@@ -196,7 +137,8 @@ public class HearthJeiPlugin implements IModPlugin {
         }
 
         @Override
-        public void setRecipe(IRecipeLayoutBuilder builder, ProductionChainEntry recipe, IFocusGroup focuses) {
+        public void setRecipe(IRecipeLayoutBuilder builder, WorkshopRecipeJeiData.WorkshopRecipeEntry recipe,
+                              IFocusGroup focuses) {
             int count = Math.min(4, recipe.inputs().size());
             for (int i = 0; i < count; i++) {
                 builder.addSlot(RecipeIngredientRole.INPUT, 8 + i * 20, 20).addItemStack(recipe.inputs().get(i));
@@ -205,10 +147,12 @@ public class HearthJeiPlugin implements IModPlugin {
         }
 
         @Override
-        public void draw(ProductionChainEntry recipe, IRecipeSlotsView slotsView, GuiGraphics gfx, double mouseX, double mouseY) {
+        public void draw(WorkshopRecipeJeiData.WorkshopRecipeEntry recipe, IRecipeSlotsView slotsView,
+                         GuiGraphics gfx, double mouseX, double mouseY) {
             background.draw(gfx, 0, 0);
             gfx.drawString(Minecraft.getInstance().font,
-                    recipe.station() + " (" + (recipe.workTicks() / 20) + "s)", 8, 4, 0xFF404040, false);
+                    WorkshopRecipeJeiData.formatStationHeader(recipe.station(), recipe.workTicks()),
+                    8, 4, 0xFF404040, false);
             gfx.drawString(Minecraft.getInstance().font, "->", 102, 24, 0xFF606060, false);
         }
     }
@@ -258,8 +202,9 @@ public class HearthJeiPlugin implements IModPlugin {
         public void draw(MarketTradeJeiData.MarketTradeEntry recipe, IRecipeSlotsView slotsView, GuiGraphics gfx,
                          double mouseX, double mouseY) {
             background.draw(gfx, 0, 0);
-            gfx.drawString(Minecraft.getInstance().font,
-                    "Daily Stock: " + recipe.dailyStock(), 8, 4, 0xFF404040, false);
+            String header = "Daily Stock: " + recipe.dailyStock()
+                    + recipe.season().map(s -> " (" + s + ")").orElse("");
+            gfx.drawString(Minecraft.getInstance().font, header, 8, 4, 0xFF404040, false);
             gfx.drawString(Minecraft.getInstance().font, "->", 68, 22, 0xFF606060, false);
         }
     }

@@ -33,15 +33,20 @@ public final class MarketTradeJeiData {
             ResourceLocation id,
             ItemStack payment,
             ItemStack result,
-            int dailyStock
+            int dailyStock,
+            Optional<String> season
     ) {
+        public MarketTradeEntry(ResourceLocation id, ItemStack payment, ItemStack result, int dailyStock) {
+            this(id, payment, result, dailyStock, Optional.empty());
+        }
     }
 
-    private record RawTrade(ItemCost payment, ItemStack result, int dailyStock) {
+    private record RawTrade(ItemCost payment, ItemStack result, int dailyStock, Optional<String> season) {
         static final Codec<RawTrade> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ItemCost.CODEC.fieldOf("payment").forGetter(RawTrade::payment),
                 ItemStack.STRICT_CODEC.fieldOf("result").forGetter(RawTrade::result),
-                Codec.intRange(1, 64).fieldOf("daily_stock").forGetter(RawTrade::dailyStock)
+                Codec.intRange(1, 64).fieldOf("daily_stock").forGetter(RawTrade::dailyStock),
+                Codec.STRING.optionalFieldOf("season").forGetter(RawTrade::season)
         ).apply(instance, RawTrade::new));
     }
 
@@ -63,7 +68,8 @@ public final class MarketTradeJeiData {
                         id,
                         raw.payment().itemStack().copy(),
                         raw.result().copy(),
-                        raw.dailyStock()
+                        raw.dailyStock(),
+                        raw.season().map(s -> s.isBlank() ? null : Character.toUpperCase(s.charAt(0)) + s.substring(1).toLowerCase(java.util.Locale.ROOT))
                 ));
     }
 
