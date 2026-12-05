@@ -38,13 +38,26 @@ public record VillageSnapshotPayload(
         List<ConstructionSiteSummary> constructionSites,
         List<HistoryPoint> history,
         List<TradeRouteSummary> tradeRoutes,
-        List<ExpeditionSummary> expeditions
+        List<ExpeditionSummary> expeditions,
+        String season
 ) implements CustomPacketPayload {
 
     public record ConstructionSiteSummary(UUID siteId, String name, BlockPos origin, int percent, String missingSummary) {
     }
 
     public record HistoryPoint(long day, int population, int avgMood, int treasury) {
+    }
+
+    /** 18-arg compat constructor without season. */
+    public VillageSnapshotPayload(boolean inVillage, UUID villageId, String villageName, BlockPos centerPos, int radius,
+                                  int population, int happinessPercent, int treasuryEmeralds, String activeAlert,
+                                  List<VillagerSummary> roster, List<RoomSummary> rooms, EconomySummary economy,
+                                  List<String> tradeSummaries, ItemStack banner,
+                                  List<ConstructionSiteSummary> constructionSites, List<HistoryPoint> history,
+                                  List<TradeRouteSummary> tradeRoutes, List<ExpeditionSummary> expeditions) {
+        this(inVillage, villageId, villageName, centerPos, radius, population, happinessPercent, treasuryEmeralds,
+                activeAlert, roster, rooms, economy, tradeSummaries, banner, constructionSites, history,
+                tradeRoutes, expeditions, "SPRING");
     }
 
     /** 16-arg compat constructor without structured trade/expedition lists. */
@@ -55,7 +68,7 @@ public record VillageSnapshotPayload(
                                   List<ConstructionSiteSummary> constructionSites, List<HistoryPoint> history) {
         this(inVillage, villageId, villageName, centerPos, radius, population, happinessPercent, treasuryEmeralds,
                 activeAlert, roster, rooms, economy, tradeSummaries, banner, constructionSites, history,
-                List.of(), List.of());
+                List.of(), List.of(), "SPRING");
     }
 
     /** 15-arg compat constructor without history. */
@@ -66,7 +79,7 @@ public record VillageSnapshotPayload(
                                   List<ConstructionSiteSummary> constructionSites) {
         this(inVillage, villageId, villageName, centerPos, radius, population, happinessPercent, treasuryEmeralds,
                 activeAlert, roster, rooms, economy, tradeSummaries, banner, constructionSites, List.of(),
-                List.of(), List.of());
+                List.of(), List.of(), "SPRING");
     }
 
     /** 14-arg compat constructor without constructionSites. */
@@ -272,6 +285,7 @@ public record VillageSnapshotPayload(
             buf.writeBoolean(e.recruitChance());
             buf.writeBoolean(e.returned());
         }
+        buf.writeUtf(season == null ? "SPRING" : season, 16);
     }
 
     private static void writeCountMap(RegistryFriendlyByteBuf buf, Map<String, Integer> map) {
@@ -366,10 +380,11 @@ public record VillageSnapshotPayload(
                     buf.readUUID(), buf.readUtf(64), buf.readVarInt(),
                     buf.readVarLong(), buf.readBoolean(), buf.readBoolean()));
         }
+        String season = buf.readUtf(16);
         return new VillageSnapshotPayload(inVillage, villageId, name, center, radius,
                 population, happiness, treasury, alert, List.copyOf(roster), List.copyOf(rooms),
                 econ, List.copyOf(trades), banner, List.copyOf(sites), List.copyOf(hist),
-                List.copyOf(routes), List.copyOf(exps));
+                List.copyOf(routes), List.copyOf(exps), season);
     }
 
     @Override
