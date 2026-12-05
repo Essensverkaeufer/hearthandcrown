@@ -143,6 +143,9 @@ public final class VillageNetwork {
         if (econ.lastTaxIncome() > 0) {
             com.hearthandcrown.api.HearthMilestones.award(player, "collect_first_taxes");
         }
+        var worldSim = HearthServices.worldSimOrStub();
+        var tradeRoutes = worldSim.getTradeRoutes(level, village.villageId());
+        var expeditions = worldSim.getExpeditions(level, village.villageId());
         player.connection.send(new VillageSnapshotPayload(
                 true,
                 village.villageId(),
@@ -159,7 +162,9 @@ public final class VillageNetwork {
                 List.of(),
                 savedData.getBanner(village.villageId()),
                 siteList,
-                historyList
+                historyList,
+                tradeRoutes,
+                expeditions
         ));
     }
 

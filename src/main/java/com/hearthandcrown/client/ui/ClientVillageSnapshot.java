@@ -2,6 +2,8 @@ package com.hearthandcrown.client.ui;
 
 import net.minecraft.world.item.ItemStack;
 
+import com.hearthandcrown.api.model.ExpeditionSummary;
+import com.hearthandcrown.api.model.TradeRouteSummary;
 import com.hearthandcrown.core.net.VillageSnapshotPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -29,6 +31,8 @@ public final class ClientVillageSnapshot {
     private static List<String> tradeSummaries = List.of();
     private static List<VillageSnapshotPayload.ConstructionSiteSummary> constructionSites = List.of();
     private static List<VillageSnapshotPayload.HistoryPoint> history = List.of();
+    private static List<TradeRouteSummary> tradeRoutes = List.of();
+    private static List<ExpeditionSummary> expeditions = List.of();
 
     private ClientVillageSnapshot() {
     }
@@ -54,6 +58,8 @@ public final class ClientVillageSnapshot {
         tradeSummaries = payload.tradeSummaries() == null ? List.of() : payload.tradeSummaries();
         constructionSites = payload.constructionSites() == null ? List.of() : payload.constructionSites();
         history = payload.history() == null ? List.of() : payload.history();
+        tradeRoutes = payload.tradeRoutes() == null ? List.of() : payload.tradeRoutes();
+        expeditions = payload.expeditions() == null ? List.of() : payload.expeditions();
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui != null) {
@@ -145,5 +151,13 @@ public final class ClientVillageSnapshot {
 
     public static List<VillageSnapshotPayload.HistoryPoint> getHistory() {
         return history;
+    }
+
+    public static List<TradeRouteSummary> getTradeRoutes() {
+        return tradeRoutes;
+    }
+
+    public static List<ExpeditionSummary> getExpeditions() {
+        return expeditions;
     }
 }
