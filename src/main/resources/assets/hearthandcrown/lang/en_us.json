@@ -228,5 +228,7 @@
   "hearthandcrown.insurance.fire": "Fire",
   "hearthandcrown.insurance.flood": "Flood",
   "hearthandcrown.insurance.paid": "%s response funded with %s treasury emeralds.",
-  "hearthandcrown.insurance.history": "Day %s · %s response · %s emeralds spent"
+  "hearthandcrown.insurance.history": "Day %s · %s response · %s emeralds spent",
+  "message.hearthandcrown.festival.wedding": "%s are married! The village celebrates at the tavern tonight.",
+  "message.hearthandcrown.festival.birth": "Little %s is born! The village celebrates at the tavern tonight."
 }
