@@ -45,6 +45,7 @@ public class WorkplaceGoal extends ScheduledGoal {
 
     public WorkplaceGoal(TownVillager villager) {
         super(villager, Activity.WORK);
+        recheckIn = villager.getRandom().nextInt(100) + 1; // stagger (#116)
     }
 
     @Override

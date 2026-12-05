@@ -21,6 +21,7 @@ public class SleepGoal extends ScheduledGoal {
 
     public SleepGoal(TownVillager villager) {
         super(villager, Activity.SLEEP);
+        retryClaimIn = villager.getRandom().nextInt(200) + 1; // stagger (#116)
     }
 
     /** Sick villagers go to bed at the start of the evening (#73). */
