@@ -8,7 +8,9 @@ import com.hearthandcrown.economy.GuildContractLedger.Offer;
 import com.hearthandcrown.economy.GuildContractLedger.Status;
 import com.hearthandcrown.production.Storage;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
@@ -19,6 +21,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @EventBusSubscriber(modid = "hearthandcrown")
@@ -27,6 +30,24 @@ public final class GuildExports {
     static final long INTERVAL = 7 * 24_000L;
     private static final long SAMPLE_TICKS = 100;
     private static final int PRESTIGE = 1;
+
+    public record ActiveContractSummary(ResourceLocation item, int amount, int emeralds, long remainingTicks) {}
+
+    /** Read-only view for the ledger, with elapsed contracts hidden until the next server sample. */
+    public static Optional<ActiveContractSummary> activeSummary(ServerLevel level, UUID village) {
+        var overworld = level.getServer().overworld();
+        return activeSummary(GuildContractLedger.get(overworld), village, overworld.getGameTime());
+    }
+
+    static Optional<ActiveContractSummary> activeSummary(GuildContractLedger ledger, UUID village, long now) {
+        var contract = ledger.contract(village);
+        if (contract == null || contract.status() != Status.ACTIVE || contract.deadline() <= now) {
+            return Optional.empty();
+        }
+        var offer = contract.offer();
+        return Optional.of(new ActiveContractSummary(BuiltInRegistries.ITEM.getKey(offer.item), offer.count,
+                offer.emeralds, contract.deadline() - now));
+    }
 
     private record Shipment(Storage stock, int slot, ItemStack stack) {}
 
