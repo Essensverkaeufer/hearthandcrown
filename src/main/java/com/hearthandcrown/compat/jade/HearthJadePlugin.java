@@ -86,59 +86,9 @@ public class HearthJadePlugin implements IWailaPlugin {
 
         @Override
         public void appendServerData(CompoundTag data, BlockAccessor accessor) {
-            if (!(accessor.getLevel() instanceof ServerLevel serverLevel)) {
-                return;
+            if (accessor.getLevel() instanceof ServerLevel serverLevel) {
+                JadeRoomData.appendServerData(data, serverLevel, accessor.getPosition(), accessor.getBlock());
             }
-            BlockPos pos = accessor.getPosition();
-            Optional<RoomInstance> roomOpt = findRoomContaining(serverLevel, pos);
-            if (roomOpt.isEmpty()) {
-                if (accessor.getBlock() instanceof RoomSignBlock signBlock) {
-                    data.putString("RoomType", signBlock.getRoomType().name());
-                    data.putBoolean("Valid", false);
-                }
-                return;
-            }
-
-            RoomInstance room = roomOpt.get();
-            data.putString("RoomType", room.type().name());
-            data.putBoolean("Valid", room.valid());
-            data.putInt("TierScore", room.tierScore());
-            data.putInt("Capacity", room.capacity());
-            HearthServices.villagesOrStub().getVillage(serverLevel, room.villageId())
-                    .map(VillageData::name)
-                    .ifPresent(name -> data.putString("VillageName", name));
-            if (room.valid()) {
-                int createBonus = com.hearthandcrown.compat.CreateCompat.getBonusPercent(
-                        serverLevel, room.signPos(), room.type());
-                if (createBonus > 0) {
-                    data.putInt("CreateBonusPct", createBonus);
-                }
-            }
-        }
-
-        private static Optional<RoomInstance> findRoomContaining(ServerLevel level, BlockPos pos) {
-            BuildingSavedData saved = BuildingSavedData.get(level);
-            // Access persisted rooms via reflection-free scan of known village rooms is in BuildingSavedData
-            // Check nearest village's registered rooms by type
-            Optional<VillageData> villageOpt = HearthServices.villagesOrStub().getNearestVillage(level, pos, 256);
-            if (villageOpt.isEmpty()) {
-                return Optional.empty();
-            }
-            var registry = HearthServices.buildingsOrStub();
-            for (var type : com.hearthandcrown.api.model.RoomType.values()) {
-                for (RoomInstance room : registry.getRooms(villageOpt.get().villageId(), type)) {
-                    if (isInside(pos, room.minCorner(), room.maxCorner())) {
-                        return Optional.of(room);
-                    }
-                }
-            }
-            return Optional.empty();
-        }
-
-        private static boolean isInside(BlockPos p, BlockPos min, BlockPos max) {
-            return p.getX() >= min.getX() && p.getX() <= max.getX()
-                    && p.getY() >= min.getY() - 1 && p.getY() <= max.getY() + 1
-                    && p.getZ() >= min.getZ() && p.getZ() <= max.getZ();
         }
 
         @Override
@@ -152,17 +102,8 @@ public class HearthJadePlugin implements IWailaPlugin {
 
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-            CompoundTag data = accessor.getServerData();
-            if (!data.contains("RoomType")) {
-                return;
-            }
-            String status = data.getBoolean("Valid") ? "Valid" : "Unvalidated";
-            tooltip.add(Component.literal("Building: " + data.getString("RoomType") + " (" + status + ")"));
-            if (data.contains("VillageName")) {
-                tooltip.add(Component.literal("Village: " + data.getString("VillageName")));
-            }
-            if (data.getInt("CreateBonusPct") > 0) {
-                tooltip.add(Component.literal("Powered by Create +" + data.getInt("CreateBonusPct") + "%"));
+            for (Component line : JadeRoomData.buildTooltipLines(accessor.getServerData())) {
+                tooltip.add(line);
             }
         }
 
