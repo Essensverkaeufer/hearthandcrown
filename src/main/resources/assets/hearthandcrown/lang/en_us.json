@@ -210,5 +210,6 @@
   "dialogue.hearthandcrown.marry.too_soon": "That's... very sweet. But we don't know each other well enough yet.",
   "dialogue.hearthandcrown.greet.spouse": "There you are, my love! I missed you.",
   "message.hearthandcrown.married_player": "%s and %s are now married!",
-  "message.hearthandcrown.market_day": "It's market day in %s! Everyone gathers at the market from 10:00 to 14:00, and merchants have twice the stock."
+  "message.hearthandcrown.market_day": "It's market day in %s! Everyone gathers at the market from 10:00 to 14:00, and merchants have twice the stock.",
+  "alert.hearthandcrown.severe_storm": "Severe storm: exposed farms are flooded."
 }
