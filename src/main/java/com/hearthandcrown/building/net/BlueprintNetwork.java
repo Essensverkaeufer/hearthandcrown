@@ -56,6 +56,22 @@ public final class BlueprintNetwork {
                 BlueprintNetwork::onAssignVillagerHome);
         registrar.playToClient(BlueprintCatalogPayload.TYPE, BlueprintCatalogPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> BlueprintManager.setClientCatalog(payload.catalog())));
+        registrar.playToServer(CancelBlueprintSitePayload.TYPE, CancelBlueprintSitePayload.CODEC,
+                BlueprintNetwork::onCancelSite);
+    }
+
+    private static void onCancelSite(CancelBlueprintSitePayload payload, IPayloadContext ctx) {
+        if (!(ctx.player() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        if (!VillageSavedData.get(level).isOwner(payload.villageId(), player.getUUID())) {
+            player.displayClientMessage(Component.literal("Only the village owner can cancel construction."), true);
+            return;
+        }
+        if (HearthAndCrownMod.BLUEPRINT_TASKS.cancelSite(payload.villageId(), payload.siteId())) {
+            player.displayClientMessage(Component.literal("Construction site cancelled."), true);
+            com.hearthandcrown.core.net.VillageNetwork.sendSnapshot(player);
+        }
     }
 
     private static void onAssignVillagerHome(AssignVillagerHomePayload payload, IPayloadContext ctx) {

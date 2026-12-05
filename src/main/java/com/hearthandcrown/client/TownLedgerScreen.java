@@ -92,6 +92,20 @@ public class TownLedgerScreen extends Screen {
                     addRenderableWidget(next);
                 }
             }
+        } else if (activeTab == Tab.BLUEPRINTS) {
+            var sites = ClientVillageSnapshot.getConstructionSites();
+            UUID vid = ClientVillageSnapshot.getActiveVillageId();
+            if (vid != null) {
+                int maxSites = Math.min(3, sites.size());
+                for (int i = 0; i < maxSites; i++) {
+                    var site = sites.get(i);
+                    addRenderableWidget(Button.builder(Component.literal("Cancel"), btn ->
+                                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                                            new com.hearthandcrown.building.net.CancelBlueprintSitePayload(vid, site.siteId())))
+                            .bounds(left + panelWidth - 64, top + 30 + i * 24, 52, 16)
+                            .build());
+                }
+            }
         }
 
         addRenderableWidget(Button.builder(Component.literal("Close"), btn -> onClose())
@@ -210,13 +224,28 @@ public class TownLedgerScreen extends Screen {
                 gfx.drawString(font, "Workshops: " + workersLine, contentX, contentY + 88, ParchmentUiKit.TEXT_CREAM);
             }
             case BLUEPRINTS -> {
+                var sites = ClientVillageSnapshot.getConstructionSites();
+                int yOff = 0;
+                if (!sites.isEmpty()) {
+                    int maxSites = Math.min(3, sites.size());
+                    for (int i = 0; i < maxSites; i++) {
+                        var site = sites.get(i);
+                        int sy = contentY + i * 24;
+                        gfx.drawString(font, site.name() + ": " + site.percent() + "%",
+                                contentX, sy, ParchmentUiKit.GOLD_BORDER);
+                        String miss = site.missingSummary().isEmpty() ? "Ready" : ("Missing: " + site.missingSummary());
+                        gfx.drawString(font, miss, contentX + 6, sy + 10, ParchmentUiKit.TEXT_MUTED);
+                    }
+                    yOff = maxSites * 24 + 6;
+                }
                 List<BlueprintManager.BlueprintDefinition> list = blueprintManager.getCatalog();
-                int maxShow = Math.min(10, list.size());
+                int maxRows = Math.max(1, (160 - yOff) / 14);
+                int maxShow = Math.min(maxRows, list.size());
                 for (int i = 0; i < maxShow; i++) {
                     BlueprintManager.BlueprintDefinition bp = list.get(i);
                     gfx.drawString(font,
                             "• " + bp.displayName() + " (T" + bp.tier() + " · " + bp.width() + "x" + bp.depth() + ")",
-                            contentX, contentY + i * 14, ParchmentUiKit.TEXT_CREAM);
+                            contentX, contentY + yOff + i * 14, ParchmentUiKit.TEXT_CREAM);
                 }
             }
             case TRADE -> {
