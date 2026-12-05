@@ -52,6 +52,8 @@ public final class ImmigrationGameTests {
             VillagerProfile p = founder.profile().orElseThrow();
             p.setTraits(List.of());
             p.setVillageId(village);
+            // Other systems (economy needs: -50 when nothing is supplied) may already have touched the mood.
+            List.copyOf(p.getMoodModifiers().keySet()).forEach(p::removeMoodModifier);
             p.putMoodModifier(ResourceLocation.fromNamespaceAndPath("hearthandcrown", "test_joy"),
                     new VillagerProfile.MoodModifier(25f, 0));
             long day = 1_000_000; // far ahead of the real clock, so the live daily check can't interfere
