@@ -211,5 +211,6 @@
   "dialogue.hearthandcrown.greet.spouse": "There you are, my love! I missed you.",
   "message.hearthandcrown.married_player": "%s and %s are now married!",
   "message.hearthandcrown.market_day": "It's market day in %s! Everyone gathers at the market from 10:00 to 14:00, and merchants have twice the stock.",
-  "alert.hearthandcrown.severe_storm": "Severe storm: exposed farms are flooded."
+  "alert.hearthandcrown.severe_storm": "Severe storm: exposed farms are flooded.",
+  "hearthandcrown.warehouse.low_stock": "Warehouse low on supplies: %s"
 }

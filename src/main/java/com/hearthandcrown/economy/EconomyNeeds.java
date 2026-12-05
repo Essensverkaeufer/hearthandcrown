@@ -6,6 +6,7 @@ import com.hearthandcrown.api.IVillagerProfile;
 import com.hearthandcrown.api.event.VillagerTierChangedEvent;
 import com.hearthandcrown.api.model.CitizenTier;
 import com.hearthandcrown.api.model.NeedEvaluation;
+import com.hearthandcrown.api.model.NeedStatus;
 import com.hearthandcrown.api.model.RoomInstance;
 import com.hearthandcrown.api.model.RoomType;
 import com.hearthandcrown.api.stub.StubEconomyService;
@@ -87,7 +88,15 @@ public final class EconomyNeeds extends StubEconomyService {
             for (ServerLevel level : server.getAllLevels()) {
                 var entity = registry.findLoadedEntity(level, villager.getVillagerId());
                 if (entity.orElse(null) instanceof LivingEntity citizen) {
-                    return inspect(level, villageId, citizen, villager.getTier()).toEvaluation(villager.getTier());
+                    var evaluation = inspect(level, villageId, citizen, villager.getTier())
+                            .toEvaluation(villager.getTier());
+                    if (WarehouseStock.lowStock(level, villageId).isEmpty()) {
+                        return evaluation;
+                    }
+                    var needs = new ArrayList<>(evaluation.needs());
+                    needs.add(new NeedStatus("warehouse_stock", 0, false));
+                    return new NeedEvaluation(evaluation.overallHappiness(), evaluation.eligibleForPromotion(),
+                            List.copyOf(needs));
                 }
             }
         }
