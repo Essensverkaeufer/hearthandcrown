@@ -32,7 +32,8 @@ public record LecternActionPayload(
         ACCEPT_JOIN,
         DENY_JOIN,
         PROMOTE_OFFICER,
-        DEMOTE_OFFICER
+        DEMOTE_OFFICER,
+        TOGGLE_VISITOR_ACCESS
     }
 
     public static final Type<LecternActionPayload> TYPE =

@@ -334,6 +334,70 @@ public class VillageSavedData extends SavedData {
         return villages.values().stream().map(MutableVillage::toSnapshot).toList();
     }
 
+    public Optional<VillageData> findContaining(BlockPos pos) {
+        MutableVillage best = null;
+        double bestDistSq = Double.MAX_VALUE;
+        for (MutableVillage v : villages.values()) {
+            double dx = pos.getX() - v.centerPos.getX();
+            double dz = pos.getZ() - v.centerPos.getZ();
+            double distSq = dx * dx + dz * dz;
+            double maxSq = (double) v.radius * v.radius;
+            if (distSq <= maxSq && distSq < bestDistSq) {
+                bestDistSq = distSq;
+                best = v;
+            }
+        }
+        return best == null ? Optional.empty() : Optional.of(best.toSnapshot());
+    }
+
+    public boolean isVisitorAccessAllowed(UUID villageId) {
+        MutableVillage v = villages.get(villageId);
+        return v != null && v.allowVisitorAccess;
+    }
+
+    public boolean setVisitorAccessAllowed(UUID villageId, UUID actorId, boolean allowed) {
+        MutableVillage v = villages.get(villageId);
+        if (v == null || !canSpendTreasury(villageId, actorId)) {
+            return false;
+        }
+        if (v.allowVisitorAccess != allowed) {
+            v.allowVisitorAccess = allowed;
+            setDirty();
+        }
+        return true;
+    }
+
+    public void addPrestige(UUID villageId, int delta) {
+        MutableVillage v = villages.get(villageId);
+        if (v != null && delta != 0) {
+            v.prestige = Math.max(0, v.prestige + delta);
+            setDirty();
+        }
+    }
+
+    /**
+     * Atomically awards treasury emeralds and prestige delta to a village (for contracts/milestones).
+     */
+    public boolean grantReward(UUID villageId, int emeralds, int prestigeDelta) {
+        MutableVillage v = villages.get(villageId);
+        if (v == null) {
+            return false;
+        }
+        boolean changed = false;
+        if (emeralds > 0) {
+            v.treasuryEmeralds += emeralds;
+            changed = true;
+        }
+        if (prestigeDelta != 0) {
+            v.prestige = Math.max(0, v.prestige + prestigeDelta);
+            changed = true;
+        }
+        if (changed) {
+            setDirty();
+        }
+        return true;
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         SavedDataMigration.writeVersion(tag, DATA_VERSION);
@@ -349,6 +413,7 @@ public class VillageSavedData extends SavedData {
             vt.putInt("Radius", v.radius);
             vt.putInt("Treasury", v.treasuryEmeralds);
             vt.putInt("Prestige", v.prestige);
+            vt.putBoolean("AllowVisitors", v.allowVisitorAccess);
 
             ListTag membersTag = new ListTag();
             for (UUID member : v.memberPlayerIds) {
@@ -424,6 +489,7 @@ public class VillageSavedData extends SavedData {
             UUID ownerId = vt.hasUUID("OwnerId") ? vt.getUUID("OwnerId")
                     : members.stream().findFirst().orElse(null);
             MutableVillage mv = new MutableVillage(id, ownerId, name, center, radius, members, treasury, prestige);
+            mv.allowVisitorAccess = vt.getBoolean("AllowVisitors");
             ListTag officersTag = vt.getList("Officers", Tag.TAG_STRING);
             for (int j = 0; j < officersTag.size(); j++) {
                 UUID officerId = UUID.fromString(officersTag.getString(j));
@@ -466,6 +532,7 @@ public class VillageSavedData extends SavedData {
         final Map<UUID, JoinRequest> pendingRequests = new LinkedHashMap<>();
         final List<DailyHistoryEntry> history = new ArrayList<>();
         ItemStack banner = ItemStack.EMPTY;
+        boolean allowVisitorAccess = false;
         int treasuryEmeralds;
         int prestige;
 

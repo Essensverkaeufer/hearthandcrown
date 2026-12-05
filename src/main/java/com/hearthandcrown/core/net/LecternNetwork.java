@@ -134,6 +134,12 @@ public final class LecternNetwork {
                     data.setOfficer(village.villageId(), actorId, action.targetPlayerId(), false);
                 }
             }
+            case TOGGLE_VISITOR_ACCESS -> {
+                if (canManage) {
+                    data.setVisitorAccessAllowed(village.villageId(), actorId,
+                            !data.isVisitorAccessAllowed(village.villageId()));
+                }
+            }
         }
 
         data.getVillage(village.villageId())
@@ -222,7 +228,8 @@ public final class LecternNetwork {
                 viewerRole.isAtLeast(VillageRole.MEMBER),
                 candidate,
                 List.copyOf(members),
-                pending
+                pending,
+                data.isVisitorAccessAllowed(village.villageId())
         );
     }
 }

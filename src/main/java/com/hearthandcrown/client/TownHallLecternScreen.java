@@ -138,6 +138,14 @@ public class TownHallLecternScreen extends Screen {
             }
         }
 
+        Button visitorBtn = Button.builder(
+                        Component.literal(snapshot.visitorAccessAllowed() ? "Visitors: Open" : "Visitors: Locked"),
+                        btn -> sendAction(LecternActionPayload.ActionKind.TOGGLE_VISITOR_ACCESS, "", null))
+                .bounds(left + 16, top + panelH - 28, 118, 20)
+                .build();
+        visitorBtn.active = canManage;
+        addRenderableWidget(visitorBtn);
+
         addRenderableWidget(Button.builder(Component.literal("Close"), btn -> onClose())
                 .bounds(left + panelW - 72, top + panelH - 28, 56, 20)
                 .build());
