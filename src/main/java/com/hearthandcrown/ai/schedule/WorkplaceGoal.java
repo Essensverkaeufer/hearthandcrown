@@ -6,7 +6,7 @@ import com.hearthandcrown.api.model.RoomInstance;
 import com.hearthandcrown.api.model.RoomType;
 import com.hearthandcrown.villager.TownVillager;
 import com.hearthandcrown.villager.VillagerModule;
-import com.hearthandcrown.villager.profile.SkillProgress;
+import com.hearthandcrown.villager.social.Mentoring;
 import com.hearthandcrown.villager.profile.VillagerProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -119,7 +119,7 @@ public class WorkplaceGoal extends ScheduledGoal {
         ProductionBridge.Outcome outcome = ProductionBridge.work(level(), room, p, workedTicks);
         if (outcome == ProductionBridge.Outcome.CRAFTED) {
             workedTicks = 0;
-            SkillProgress.award(p, XP_PER_CRAFT);
+            Mentoring.awardWork(villager, p, XP_PER_CRAFT);
             VillagerModule.REGISTRY.markDirty();
         } else if (outcome == ProductionBridge.Outcome.IDLE) {
             workedTicks = 0;
@@ -158,7 +158,7 @@ public class WorkplaceGoal extends ScheduledGoal {
             if (!left.isEmpty()) villager.spawnAtLocation(left);
         }
         profile().ifPresent(p -> {
-            SkillProgress.award(p, XP_PER_HARVEST);
+            Mentoring.awardWork(villager, p, XP_PER_HARVEST);
             VillagerModule.REGISTRY.markDirty();
         });
         gatherTarget = null;
@@ -199,7 +199,7 @@ public class WorkplaceGoal extends ScheduledGoal {
         }
         villager.swing(InteractionHand.MAIN_HAND);
         profile().ifPresent(p -> {
-            SkillProgress.award(p, XP_PER_HARVEST);
+            Mentoring.awardWork(villager, p, XP_PER_HARVEST);
             VillagerModule.REGISTRY.markDirty();
         });
     }
