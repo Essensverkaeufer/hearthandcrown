@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:found_village",
+  "display": {
+    "icon": {
+      "id": "hearthandcrown:room_sign"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.build_first_house.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.build_first_house.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "build_first_house": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "build_first_house"
+      }
+    }
+  }
+}

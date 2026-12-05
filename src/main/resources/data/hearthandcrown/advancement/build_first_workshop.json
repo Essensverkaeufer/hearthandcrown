@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:first_villager_home",
+  "display": {
+    "icon": {
+      "id": "minecraft:crafting_table"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.build_first_workshop.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.build_first_workshop.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "build_first_workshop": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "build_first_workshop"
+      }
+    }
+  }
+}

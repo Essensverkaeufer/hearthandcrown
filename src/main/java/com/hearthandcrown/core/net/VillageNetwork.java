@@ -59,6 +59,7 @@ public final class VillageNetwork {
 
     private static void onRequest(RequestVillageSnapshotPayload payload, IPayloadContext ctx) {
         if (ctx.player() instanceof ServerPlayer player) {
+            com.hearthandcrown.api.HearthMilestones.award(player, "open_ledger");
             sendSnapshot(player);
         }
     }
@@ -139,6 +140,9 @@ public final class VillageNetwork {
                         .map(h -> new VillageSnapshotPayload.HistoryPoint(
                                 h.day(), h.population(), h.avgMood(), h.treasury()))
                         .toList();
+        if (econ.lastTaxIncome() > 0) {
+            com.hearthandcrown.api.HearthMilestones.award(player, "collect_first_taxes");
+        }
         player.connection.send(new VillageSnapshotPayload(
                 true,
                 village.villageId(),

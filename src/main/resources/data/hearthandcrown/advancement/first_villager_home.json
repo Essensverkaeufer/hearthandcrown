@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:build_first_house",
+  "display": {
+    "icon": {
+      "id": "minecraft:red_bed"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.first_villager_home.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.first_villager_home.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "first_villager_home": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "first_villager_home"
+      }
+    }
+  }
+}

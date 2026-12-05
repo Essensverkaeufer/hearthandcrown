@@ -102,6 +102,7 @@ public final class BlueprintNetwork {
         }
         Optional<BlockPos> claimed = buildings.claimBedInRoom(villageId, villagerId, targetRoom.roomId());
         if (claimed.isPresent()) {
+            com.hearthandcrown.api.HearthMilestones.award(player, "first_villager_home");
             player.displayClientMessage(
                     Component.literal("Assigned bed at " + claimed.get().toShortString()), true);
         } else {
