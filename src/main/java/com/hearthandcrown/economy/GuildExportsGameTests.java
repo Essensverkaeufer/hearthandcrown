@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -47,6 +48,13 @@ public final class GuildExportsGameTests {
             var order = ledger.contract(id);
             helper.assertTrue(order != null && order.offer() == Offer.BREAD && order.status() == Status.ACTIVE
                     && order.deadline() == start + GuildExports.TERM, "The guild must issue a three-day bread order");
+            var summary = GuildExports.activeSummary(ledger, id, start).orElseThrow();
+            helper.assertTrue(summary.item().equals(ResourceLocation.withDefaultNamespace("bread"))
+                            && summary.amount() == 32 && summary.emeralds() == 12
+                            && summary.remainingTicks() == GuildExports.TERM,
+                    "The ledger view must expose the current terms");
+            helper.assertTrue(GuildExports.activeSummary(ledger, id, order.deadline()).isEmpty(),
+                    "The ledger view must hide expired orders before the next server sample");
             var reloaded = GuildContractLedger.load(ledger.save(new CompoundTag(), level.registryAccess()),
                     level.registryAccess());
             helper.assertTrue(order.equals(reloaded.contract(id)), "The active order must survive serialization");
@@ -62,6 +70,8 @@ public final class GuildExportsGameTests {
             var paid = towns.getVillage(id).orElseThrow();
             helper.assertTrue(stock.countItem(Items.BREAD) == 2 && reloaded.contract(id).status() == Status.FULFILLED,
                     "A complete shipment must remove exactly 32 bread across stacks");
+            helper.assertTrue(GuildExports.activeSummary(reloaded, id, start + 2).isEmpty(),
+                    "The ledger view must hide fulfilled orders");
             helper.assertTrue(paid.treasuryEmeralds() == 12 && paid.prestige() == 1,
                     "A complete shipment must credit the treasury and prestige together");
 
