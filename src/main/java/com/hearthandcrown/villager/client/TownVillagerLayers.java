@@ -21,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Draws the villager's texture layers on top of the vanilla base skin, in order:
  * <ol>
  *   <li><b>Skin</b> - one of the 7 vanilla biome looks (plains, desert, ...).</li>
+ *   <li><b>Tier mark</b> - {@code textures/entity/villager/tier/<tier>.png} over the outfit (#114).</li>
  *   <li><b>Hair</b> - {@code hearthandcrown:textures/entity/villager/hair/<n>.png}, skipped if missing.</li>
  *   <li><b>Outfit</b> - {@code hearthandcrown:textures/entity/villager/outfit/<profession>.png}
  *       (or {@code <profession>_<tier>.png} for tier-specific looks, e.g. noble velvet); falls back
@@ -55,6 +56,13 @@ public class TownVillagerLayers extends RenderLayer<TownVillager, VillagerModel<
         ResourceLocation outfit = outfitTexture(villager.getSyncedProfession(), villager.getSyncedTier());
         if (outfit != null && !villager.isBaby()) {
             renderColoredCutoutModel(model, outfit, poseStack, buffer, packedLight, villager, -1);
+        }
+
+        // Tier mark over the outfit (#114): artisan belt, burgher sash, noble cloak. Peasants wear none.
+        if (!villager.isBaby() && villager.getSyncedTier() != CitizenTier.PEASANT) {
+            ResourceLocation mark = mod("textures/entity/villager/tier/"
+                    + villager.getSyncedTier().name().toLowerCase(Locale.ROOT) + ".png");
+            if (exists(mark)) renderColoredCutoutModel(model, mark, poseStack, buffer, packedLight, villager, -1);
         }
     }
 
