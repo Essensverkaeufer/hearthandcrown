@@ -54,18 +54,36 @@ public final class WorkshopCrafting {
                 && PreservedFoods.expedited(VillageSeasons.current(level), lowStock))) {
             requiredTicks -= requiredTicks / 4;
         }
-        if (workedTicks < requiredTicks) {
+        int boostedTicks = WorkshopBoost.boostedTicks(requiredTicks);
+        if (workedTicks < boostedTicks) {
             return Result.STILL_WORKING;
         }
-        return craft(input, output, recipe, level.getRandom().nextFloat() < skill(worker) / 400f);
+
+        // Reserve one matching tool or fuel item separately from the recipe's ingredients.
+        int boostSlot = WorkshopBoost.find(input, station.type());
+        if (boostSlot >= 0) {
+            int[] used = allocateInputs(input, recipe.ingredients(), boostSlot);
+            if (used != null) {
+                Result result = craft(input, output, recipe, skillBonus(level, worker), used);
+                if (result == Result.CRAFTED) {
+                    WorkshopBoost.spend(input, boostSlot);
+                }
+                return result;
+            }
+        }
+        return workedTicks < requiredTicks ? Result.STILL_WORKING : craft(input, output, recipe, skillBonus(level, worker));
+    }
+
+    private static boolean skillBonus(ServerLevel level, IVillagerProfile worker) {
+        return level.getRandom().nextFloat() < skill(worker) / 400f;
     }
 
     static Result craft(Container input, Container output, WorkshopRecipe recipe, boolean bonus) {
-        int[] used = allocateInputs(input, recipe.ingredients());
-        if (used == null) {
-            return Result.MISSING_INPUTS;
-        }
+        int[] used = allocateInputs(input, recipe.ingredients(), -1);
+        return used == null ? Result.MISSING_INPUTS : craft(input, output, recipe, bonus, used);
+    }
 
+    private static Result craft(Container input, Container output, WorkshopRecipe recipe, boolean bonus, int[] used) {
         ItemStack result = recipe.result();
         int[] additions = allocateOutput(output, result, result.getCount() + (bonus ? 1 : 0));
         if (additions == null && bonus) {
@@ -93,17 +111,18 @@ public final class WorkshopCrafting {
 
     // Residual capacities let a later ingredient reclaim a matching slot from a
     // broader ingredient. Neither chest is mutated while planning the batch.
-    private static int[] allocateInputs(Container input, List<SizedIngredient> ingredients) {
+    private static int[] allocateInputs(Container input, List<SizedIngredient> ingredients, int reservedSlot) {
         int slots = input.getContainerSize();
         int source = slots + ingredients.size();
         int sink = source + 1;
         int[][] remaining = new int[sink + 1][sink + 1];
         for (int slot = 0; slot < slots; slot++) {
             ItemStack stack = input.getItem(slot);
-            remaining[source][slot] = stack.getCount();
+            int available = stack.getCount() - (slot == reservedSlot ? 1 : 0);
+            remaining[source][slot] = Math.max(0, available);
             for (int ingredient = 0; ingredient < ingredients.size(); ingredient++) {
                 if (!stack.isEmpty() && ingredients.get(ingredient).ingredient().test(stack)) {
-                    remaining[slot][slots + ingredient] = stack.getCount();
+                    remaining[slot][slots + ingredient] = remaining[source][slot];
                 }
             }
         }

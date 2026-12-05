@@ -105,6 +105,10 @@ public final class Storage implements Container {
         return handler.extractItem(slot, amount, true);
     }
 
+    boolean canReplaceSlot() {
+        return container != null || handler instanceof IItemHandlerModifiable;
+    }
+
     /** Returns what could not be restored to the slot. */
     public ItemStack restoreExtraction(int slot, ItemStack stack) {
         if (handler != null) {
