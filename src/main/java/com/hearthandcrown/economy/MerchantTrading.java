@@ -45,10 +45,12 @@ public final class MerchantTrading {
         }
         int bond = HearthServices.villagerRegistryOrStub().getPlayerBond(merchant, player.getUUID());
         CompoundTag stock = Ledger.get(level).today(merchant, day(level));
+        int stockFactor = com.hearthandcrown.worldsim.MarketDay.isMarketDay(level) ? 2 : 1; // market day (#240)
         MarketStalls.trades(level).forEach((id, trade) -> {
-            int used = Math.clamp(stock.getInt(id.toString()), 0, trade.dailyStock());
+            int max = trade.dailyStock() * stockFactor;
+            int used = Math.clamp(stock.getInt(id.toString()), 0, max);
             var offer = new MerchantOffer(trade.payment(), Optional.empty(), trade.result().copy(), used,
-                    trade.dailyStock(), 0, 0);
+                    max, 0, 0);
             offer.setSpecialPriceDiff(priceDiff(trade.payment().count(), bond));
             out.add(offer);
             OFFER_IDS.put(offer, id.toString());
