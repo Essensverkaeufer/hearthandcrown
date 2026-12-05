@@ -33,6 +33,7 @@ public final class ClientVillageSnapshot {
     private static List<VillageSnapshotPayload.HistoryPoint> history = List.of();
     private static List<TradeRouteSummary> tradeRoutes = List.of();
     private static List<ExpeditionSummary> expeditions = List.of();
+    private static String season = "SPRING";
 
     private ClientVillageSnapshot() {
     }
@@ -60,6 +61,7 @@ public final class ClientVillageSnapshot {
         history = payload.history() == null ? List.of() : payload.history();
         tradeRoutes = payload.tradeRoutes() == null ? List.of() : payload.tradeRoutes();
         expeditions = payload.expeditions() == null ? List.of() : payload.expeditions();
+        season = (payload.season() == null || payload.season().isBlank()) ? "SPRING" : payload.season();
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui != null) {
@@ -159,5 +161,9 @@ public final class ClientVillageSnapshot {
 
     public static List<ExpeditionSummary> getExpeditions() {
         return expeditions;
+    }
+
+    public static String getSeason() {
+        return season;
     }
 }

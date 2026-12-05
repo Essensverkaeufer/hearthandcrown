@@ -48,6 +48,8 @@ public class HearthJeiPlugin implements IModPlugin {
             ResourceLocation.fromNamespaceAndPath(HearthAndCrownMod.MOD_ID, "jei_plugin");
     public static final RecipeType<ProductionChainEntry> PRODUCTION_TYPE =
             RecipeType.create(HearthAndCrownMod.MOD_ID, "village_production", ProductionChainEntry.class);
+    public static final RecipeType<MarketTradeJeiData.MarketTradeEntry> MARKET_TRADE_TYPE =
+            RecipeType.create(HearthAndCrownMod.MOD_ID, "market_trades", MarketTradeJeiData.MarketTradeEntry.class);
 
     public record ProductionChainEntry(
             String station,
@@ -64,13 +66,24 @@ public class HearthJeiPlugin implements IModPlugin {
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
-        registration.addRecipeCategories(new ProductionCategory(registration.getJeiHelpers().getGuiHelper()));
+        var guiHelper = registration.getJeiHelpers().getGuiHelper();
+        registration.addRecipeCategories(
+                new ProductionCategory(guiHelper),
+                new MarketTradeCategory(guiHelper));
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         List<ProductionChainEntry> entries = loadWorkshopEntries();
         registration.addRecipes(PRODUCTION_TYPE, entries);
+
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) {
+            registration.addRecipes(MARKET_TRADE_TYPE, MarketTradeJeiData.loadAll(
+                    mc.getResourceManager(),
+                    mc.level.registryAccess(),
+                    net.neoforged.neoforge.common.conditions.ICondition.IContext.EMPTY));
+        }
 
         for (RoomType type : RoomType.values()) {
             ItemStack signStack = new ItemStack(HearthAndCrownMod.ROOM_SIGNS.get(type).get());
@@ -104,6 +117,8 @@ public class HearthJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(HearthAndCrownMod.TOWN_CHARTER.get()), PRODUCTION_TYPE);
         HearthAndCrownMod.ROOM_SIGNS.values().forEach(sign ->
                 registration.addRecipeCatalyst(new ItemStack(sign.get()), PRODUCTION_TYPE));
+        registration.addRecipeCatalyst(
+                new ItemStack(HearthAndCrownMod.ROOM_SIGNS.get(RoomType.MARKET).get()), MARKET_TRADE_TYPE);
     }
 
     private static List<ProductionChainEntry> loadWorkshopEntries() {
@@ -195,6 +210,57 @@ public class HearthJeiPlugin implements IModPlugin {
             gfx.drawString(Minecraft.getInstance().font,
                     recipe.station() + " (" + (recipe.workTicks() / 20) + "s)", 8, 4, 0xFF404040, false);
             gfx.drawString(Minecraft.getInstance().font, "->", 102, 24, 0xFF606060, false);
+        }
+    }
+
+    private static final class MarketTradeCategory implements IRecipeCategory<MarketTradeJeiData.MarketTradeEntry> {
+        private final IDrawable background;
+        private final IDrawable icon;
+
+        MarketTradeCategory(IGuiHelper guiHelper) {
+            this.background = guiHelper.createBlankDrawable(150, 44);
+            this.icon = guiHelper.createDrawableIngredient(VanillaTypes.ITEM_STACK,
+                    new ItemStack(HearthAndCrownMod.ROOM_SIGNS.get(RoomType.MARKET).get()));
+        }
+
+        @Override
+        public RecipeType<MarketTradeJeiData.MarketTradeEntry> getRecipeType() {
+            return MARKET_TRADE_TYPE;
+        }
+
+        @Override
+        public Component getTitle() {
+            return Component.literal("Village Market Trades");
+        }
+
+        @Override
+        public int getWidth() {
+            return 150;
+        }
+
+        @Override
+        public int getHeight() {
+            return 44;
+        }
+
+        @Override
+        public IDrawable getIcon() {
+            return icon;
+        }
+
+        @Override
+        public void setRecipe(IRecipeLayoutBuilder builder, MarketTradeJeiData.MarketTradeEntry recipe, IFocusGroup focuses) {
+            builder.addSlot(RecipeIngredientRole.INPUT, 20, 18).addItemStack(recipe.payment());
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 114, 18).addItemStack(recipe.result());
+        }
+
+        @Override
+        public void draw(MarketTradeJeiData.MarketTradeEntry recipe, IRecipeSlotsView slotsView, GuiGraphics gfx,
+                         double mouseX, double mouseY) {
+            background.draw(gfx, 0, 0);
+            gfx.drawString(Minecraft.getInstance().font,
+                    "Daily Stock: " + recipe.dailyStock(), 8, 4, 0xFF404040, false);
+            gfx.drawString(Minecraft.getInstance().font, "->", 68, 22, 0xFF606060, false);
         }
     }
 }

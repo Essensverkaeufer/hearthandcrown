@@ -17,8 +17,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
@@ -44,6 +46,8 @@ public final class VillageTrade {
     private static final long RETRY = 1_200;
     private static final int PARTNERS = 3;
     private static final int MAX_ROUTES = 12;
+    static final int AMBUSH_MIN_TREASURY = 64;
+    static final int AMBUSH_CHANCE_PERCENT = 10;
     static final String VISUAL = "hearthandcrown_trade_caravan";
     /** Visual caravans despawn after this long (long enough to walk to the market). */
     static final int CARAVAN_TICKS = 1_200;
@@ -224,8 +228,14 @@ public final class VillageTrade {
         var goods = route.importing ? cargo : emerald;
         int cost = route.importing ? coins : route.amount;
         int quantity = route.importing ? route.amount : coins;
+        int received = arriving ? arrivalQuantity(level, town, route, now, quantity) : quantity;
         boolean traded = !cargo.isEmpty() && route.amount <= available
-                && TradeStock.exchange(barrel, payment, cost, goods, quantity, arriving);
+                && TradeStock.exchange(barrel, payment, cost, goods, received, arriving);
+        if (!traded && !cargo.isEmpty() && route.amount <= available && received > quantity) {
+            // A full barrel must not block a delivery that already has room for the original cargo.
+            received = quantity;
+            traded = TradeStock.exchange(barrel, payment, cost, goods, quantity, true);
+        }
         if (!traded) {
             route.price = 0;
             route.next = now + RETRY;
@@ -234,14 +244,64 @@ public final class VillageTrade {
             route.next = now + DAY;
             partner.traded(route.item, day, route.importing ? -route.amount : route.amount);
             showCaravan(level, town, route.partner, true);
+            notifyArrival(level, town, received - quantity);
             NeoForge.EVENT_BUS.post(new TradeCaravanArrivedEvent(route.village,
-                    partnerName(level, route.village, route.partner), cargoStacks(goods, quantity)));
+                    partnerName(level, route.village, route.partner), cargoStacks(goods, received)));
         } else {
             route.price = price;
             route.next = now + TRAVEL;
             showCaravan(level, town, route.partner, false);
         }
         return true;
+    }
+
+    private static int arrivalQuantity(ServerLevel level, VillageData town, TradeLedger.Route route, long now, int cargo) {
+        long rollSeed = partnerSeed(level, town.villageId(), route.partner)
+                ^ route.id.getLeastSignificantBits() ^ Long.rotateLeft(route.id.getMostSignificantBits(), 17)
+                ^ now / DAY;
+        int roll = RandomSource.create(rollSeed).nextInt(100);
+        return receivedCargo(cargo, town.treasuryEmeralds(), hasActiveEscort(level, town), roll);
+    }
+
+    static int receivedCargo(int cargo, int treasury, boolean escorted, int roll) {
+        if (escorted) {
+            return cargo + cargo / 10;
+        }
+        if (treasury >= AMBUSH_MIN_TREASURY && roll < AMBUSH_CHANCE_PERCENT) {
+            return Math.max(1, cargo - Math.max(1, cargo / 3));
+        }
+        return cargo;
+    }
+
+    static boolean hasActiveEscort(ServerLevel level, VillageData village) {
+        var citizens = HearthServices.villagerRegistryOrStub();
+        var defense = DefenseLedger.get(level);
+        int radius = VillageSavedData.get(level).getRadius(village.villageId());
+        return citizens.getVillagers(village.villageId()).stream().anyMatch(profile -> {
+            UUID citizen = profile.getVillagerId();
+            var assignment = defense.assignments.get(citizen);
+            boolean defending = VillageDefense.isDefenseRole(profile.getProfession())
+                    || (assignment != null && assignment.village().equals(village.villageId())
+                    && VillageDefense.isDefenseRole(assignment.role()));
+            return defending && !citizens.isAway(citizen)
+                    && citizens.findLoadedEntity(level, citizen).orElse(null)
+                    instanceof LivingEntity entity
+                    && entity.isAlive() && !entity.isBaby()
+                    && entity.blockPosition().distSqr(village.centerPos()) <= (double) radius * radius;
+        });
+    }
+
+    private static void notifyArrival(ServerLevel level, VillageData village, int difference) {
+        if (difference == 0) {
+            return;
+        }
+        var message = Component.translatable(difference > 0 ? "hearthandcrown.caravan.escorted"
+                : "hearthandcrown.caravan.ambushed", Math.abs(difference));
+        for (var player : level.players()) {
+            if (village.memberPlayerIds().contains(player.getUUID())) {
+                player.displayClientMessage(message, false);
+            }
+        }
     }
 
     private static List<ItemStack> cargoStacks(ItemStack goods, int quantity) {
