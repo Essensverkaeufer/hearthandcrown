@@ -36,7 +36,7 @@ public final class MarketDayGameTests {
         long before = level.getDayTime();
         level.setDayTime(MARKET_NOON);
         helper.assertTrue(MarketDay.isMarketDay(level) && MarketDay.isGatheringTime(level), "noon of day 7 is market time");
-        BlockPos market = helper.absolutePos(new BlockPos(12, 2, 3));
+        BlockPos market = helper.absolutePos(new BlockPos(8, 2, 3)); // central: the gathering spot is up to 3 blocks around it
         UUID village = VillageSavedData.get(level).createVillage("Fairbrook", market, UUID.randomUUID()).villageId();
         ((BuildingRegistryImpl) HearthServices.buildingsOrStub()).registerOrUpdate(new RoomInstance(UUID.randomUUID(),
                 village, RoomType.MARKET, market, market, market.offset(1, 1, 1), 1, 1, true));
