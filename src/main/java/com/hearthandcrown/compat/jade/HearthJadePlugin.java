@@ -56,24 +56,7 @@ public class HearthJadePlugin implements IWailaPlugin {
 
         @Override
         public void appendServerData(CompoundTag data, EntityAccessor accessor) {
-            Entity entity = accessor.getEntity();
-            Optional<IVillagerProfile> profileOpt =
-                    HearthServices.villagerRegistryOrStub().getProfile(entity.getUUID());
-            if (profileOpt.isEmpty()) {
-                return;
-            }
-            IVillagerProfile profile = profileOpt.get();
-            data.putString("FullName", profile.getFullName());
-            data.putString("Profession", profile.getProfession().name());
-            data.putString("Tier", profile.getTier().name());
-            data.putInt("SkillLevel", profile.getSkillLevel(profile.getProfession()));
-            data.putFloat("Happiness", profile.getHappiness());
-
-            if (accessor.getLevel() instanceof ServerLevel serverLevel) {
-                HearthServices.villagesOrStub()
-                        .getNearestVillage(serverLevel, entity.blockPosition(), 256)
-                        .ifPresent(v -> data.putString("VillageName", v.name()));
-            }
+            JadeVillagerData.appendServerData(data, accessor.getEntity(), accessor.getPlayer());
         }
 
         @Override
@@ -87,16 +70,8 @@ public class HearthJadePlugin implements IWailaPlugin {
 
         @Override
         public void appendTooltip(ITooltip tooltip, EntityAccessor accessor, IPluginConfig config) {
-            CompoundTag data = accessor.getServerData();
-            if (!data.contains("FullName")) {
-                return;
-            }
-            tooltip.add(Component.literal(data.getString("FullName") + " [" + data.getString("Tier") + "]"));
-            tooltip.add(Component.literal("Job: " + data.getString("Profession")
-                    + " (Lv." + data.getInt("SkillLevel") + ")"));
-            tooltip.add(Component.literal("Happiness: " + Math.round(data.getFloat("Happiness")) + "%"));
-            if (data.contains("VillageName")) {
-                tooltip.add(Component.literal("Village: " + data.getString("VillageName")));
+            for (Component line : JadeVillagerData.buildTooltipLines(accessor.getServerData())) {
+                tooltip.add(line);
             }
         }
 
