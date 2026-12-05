@@ -33,6 +33,9 @@ jobs:
       - name: Guard against client imports in common code
         run: python3 tools/check_client_imports.py
 
+      - name: Asset references resolve (no purple-black items)
+        run: python3 tools/check_assets.py
+
       - name: Build with Gradle
         run: ./gradlew build
 
