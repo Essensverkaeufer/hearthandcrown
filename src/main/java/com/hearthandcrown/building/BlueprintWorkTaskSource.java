@@ -109,6 +109,7 @@ public class BlueprintWorkTaskSource implements IWorkTaskSource {
                 }
             }
             if (placed >= total) {
+                onSiteComplete(level, site);
                 return true;
             }
             int pct = total <= 0 ? 100 : Math.round((100.0f * placed) / total);
@@ -121,6 +122,31 @@ public class BlueprintWorkTaskSource implements IWorkTaskSource {
             return false;
         });
         return result;
+    }
+
+    /** A finished site registers its room by validating the blueprint's room sign (#227). */
+    private static void onSiteComplete(ServerLevel level, ActiveSite site) {
+        for (var p : site.placements()) {
+            if (p.state().getBlock() instanceof RoomSignBlock
+                    && level.getBlockEntity(p.worldPos()) instanceof RoomSignBlockEntity sign) {
+                sign.validateRoom(level, site.villageId());
+            }
+        }
+    }
+
+    /** Removes and registers every finished site of the village. Returns how many finished. */
+    public int checkCompleted(ServerLevel level, UUID villageId) {
+        List<ActiveSite> sites = sitesByVillage.get(villageId);
+        if (sites == null) return 0;
+        int before = sites.size();
+        sites.removeIf(site -> {
+            for (var p : site.placements()) {
+                if (!level.getBlockState(p.worldPos()).equals(p.state())) return false;
+            }
+            onSiteComplete(level, site);
+            return true;
+        });
+        return before - sites.size();
     }
 
     public boolean cancelSite(UUID villageId, UUID siteId) {
@@ -189,7 +215,10 @@ public class BlueprintWorkTaskSource implements IWorkTaskSource {
         }
         PendingBuildStep step = claimed.step();
         if (result == TaskResult.SUCCESS) {
-            if (!claimed.isPlaceTask()) {
+            if (claimed.isPlaceTask()) {
+                var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+                if (server != null) checkCompleted(server.overworld(), step.villageId());
+            } else {
                 queuesByVillage
                         .computeIfAbsent(step.villageId(), k -> new ArrayDeque<>())
                         .add(new PendingBuildStep(step.siteId(), step.villageId(), step.placement(), true));
