@@ -11,7 +11,6 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
@@ -30,6 +29,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -139,26 +139,27 @@ public final class WarehouseStock extends SimpleJsonResourceReloadListener {
         return sample.villages().computeIfAbsent(villageId, id -> inspect(level, id));
     }
 
-    private Set<Item> inspect(ServerLevel level, UUID villageId) {
+    static List<Storage> inventories(ServerLevel level, UUID villageId) {
         var rooms = HearthServices.buildingsOrStub().getRooms(villageId, RoomType.WAREHOUSE).stream()
                 .filter(room -> room.valid()).toList();
-        if (rooms.isEmpty() || rooms.stream().anyMatch(room ->
-                !level.hasChunksAt(room.minCorner(), room.maxCorner()))) {
+        if (rooms.stream().anyMatch(room -> !level.hasChunksAt(room.minCorner(), room.maxCorner()))) {
+            return List.of();
+        }
+        return rooms.stream().flatMap(room -> WorkshopStorage.chests(level, room).stream())
+                .distinct().toList();
+    }
+
+    private Set<Item> inspect(ServerLevel level, UUID villageId) {
+        var storage = inventories(level, villageId);
+        if (storage.isEmpty()) {
             return Set.of();
         }
-
         Map<Item, Integer> counts = new HashMap<>();
-        Set<BlockPos> counted = new HashSet<>();
-        for (var room : rooms) {
-            for (Storage storage : WorkshopStorage.chests(level, room)) {
-                if (!counted.add(storage.getBlockPos())) {
-                    continue;
-                }
-                for (int slot = 0; slot < storage.getContainerSize(); slot++) {
-                    var stack = storage.getItem(slot);
-                    if (!stack.isEmpty() && targets.containsKey(stack.getItem())) {
-                        counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
-                    }
+        for (Storage inventory : storage) {
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+                var stack = inventory.getItem(slot);
+                if (!stack.isEmpty() && targets.containsKey(stack.getItem())) {
+                    counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
                 }
             }
         }

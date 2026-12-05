@@ -146,6 +146,7 @@ public final class VillageNetwork {
         var worldSim = HearthServices.worldSimOrStub();
         var tradeRoutes = worldSim.getTradeRoutes(level, village.villageId());
         var expeditions = worldSim.getExpeditions(level, village.villageId());
+        String season = com.hearthandcrown.worldsim.VillageSeasons.current(level).name();
         player.connection.send(new VillageSnapshotPayload(
                 true,
                 village.villageId(),
@@ -164,7 +165,8 @@ public final class VillageNetwork {
                 siteList,
                 historyList,
                 tradeRoutes,
-                expeditions
+                expeditions,
+                season
         ));
     }
 

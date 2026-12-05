@@ -97,6 +97,30 @@ public final class Storage implements Container {
         return container != null ? container.removeItem(slot, amount) : handler.extractItem(slot, amount, false);
     }
 
+    public ItemStack simulateExtraction(int slot, int amount) {
+        if (container != null) {
+            var stack = container.getItem(slot);
+            return stack.copyWithCount(Math.min(stack.getCount(), amount));
+        }
+        return handler.extractItem(slot, amount, true);
+    }
+
+    /** Returns what could not be restored to the slot. */
+    public ItemStack restoreExtraction(int slot, ItemStack stack) {
+        if (handler != null) {
+            return handler.insertItem(slot, stack, false);
+        }
+        var present = container.getItem(slot);
+        if (!present.isEmpty() && !ItemStack.isSameItemSameComponents(present, stack)) {
+            return stack;
+        }
+        int limit = Math.min(container.getMaxStackSize(), stack.getMaxStackSize());
+        int added = Math.min(stack.getCount(), Math.max(0, limit - present.getCount()));
+        container.setItem(slot, stack.copyWithCount(present.getCount() + added));
+        container.setChanged();
+        return stack.copyWithCount(stack.getCount() - added);
+    }
+
     @Override
     public ItemStack removeItemNoUpdate(int slot) {
         if (container != null) return container.removeItemNoUpdate(slot);

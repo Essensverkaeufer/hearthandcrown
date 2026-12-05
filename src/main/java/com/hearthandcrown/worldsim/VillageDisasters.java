@@ -54,6 +54,7 @@ public final class VillageDisasters {
         var rules = DisasterRules.get(level.getServer());
         var ledger = DisasterLedger.get(level);
         updateIllnesses(level, ledger, rules, now);
+        DisasterInsurance.repairFires(level, ledger, now);
         if (ledger.fires.entrySet().removeIf(fire -> level.hasChunkAt(fire.getValue())
                 && firstFire(level, fire.getValue(), fire.getValue()).isEmpty())) {
             ledger.setDirty();
@@ -108,6 +109,7 @@ public final class VillageDisasters {
                     ledger.fires.put(village.villageId(), at);
                     ledger.setDirty();
                     NeoForge.EVENT_BUS.post(new DisasterEvent(village.villageId(), DisasterType.FIRE, at));
+                    DisasterInsurance.fundFire(level, village);
                     return true;
                 }
             }
