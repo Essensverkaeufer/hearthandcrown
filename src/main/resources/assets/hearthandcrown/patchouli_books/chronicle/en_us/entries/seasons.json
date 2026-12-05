@@ -1,0 +1,16 @@
+{
+  "name": "book.hearthandcrown.chronicle.entry.seasons",
+  "icon": "minecraft:clock",
+  "category": "hearthandcrown:guide",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.hearthandcrown.chronicle.entry.seasons.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.hearthandcrown.chronicle.entry.seasons.p2"
+    }
+  ]
+}

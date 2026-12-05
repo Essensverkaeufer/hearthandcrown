@@ -1,0 +1,16 @@
+{
+  "name": "book.hearthandcrown.chronicle.entry.community",
+  "icon": "minecraft:cake",
+  "category": "hearthandcrown:guide",
+  "sortnum": 9,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.hearthandcrown.chronicle.entry.community.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.hearthandcrown.chronicle.entry.community.p2"
+    }
+  ]
+}
