@@ -1,0 +1,16 @@
+{
+  "name": "book.hearthandcrown.chronicle.entry.trade_guild",
+  "icon": "minecraft:emerald",
+  "category": "hearthandcrown:guide",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.hearthandcrown.chronicle.entry.trade_guild.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.hearthandcrown.chronicle.entry.trade_guild.p2"
+    }
+  ]
+}

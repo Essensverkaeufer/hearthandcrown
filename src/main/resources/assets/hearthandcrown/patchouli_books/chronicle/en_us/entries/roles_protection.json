@@ -1,0 +1,16 @@
+{
+  "name": "book.hearthandcrown.chronicle.entry.roles_protection",
+  "icon": "minecraft:shield",
+  "category": "hearthandcrown:guide",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.hearthandcrown.chronicle.entry.roles_protection.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.hearthandcrown.chronicle.entry.roles_protection.p2"
+    }
+  ]
+}
