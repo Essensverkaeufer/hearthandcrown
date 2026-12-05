@@ -1,0 +1,12 @@
+{
+  "season": "summer",
+  "payment": {
+    "id": "minecraft:emerald",
+    "count": 2
+  },
+  "result": {
+    "id": "minecraft:melon_slice",
+    "count": 5
+  },
+  "daily_stock": 12
+}
