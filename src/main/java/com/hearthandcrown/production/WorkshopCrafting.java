@@ -3,6 +3,7 @@ package com.hearthandcrown.production;
 import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.IVillagerProfile;
 import com.hearthandcrown.api.model.RoomInstance;
+import com.hearthandcrown.economy.WarehouseStock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -45,7 +46,11 @@ public final class WorkshopCrafting {
                 || !(Storage.at(level, outputPos) instanceof Storage output)) {
             return Result.UNAVAILABLE;
         }
-        if (workedTicks < requiredWorkTicks(recipe, worker)) {
+        int requiredTicks = requiredWorkTicks(recipe, worker);
+        if (WarehouseStock.lowStock(level, villageId).contains(recipe.result().getItem())) {
+            requiredTicks -= requiredTicks / 4;
+        }
+        if (workedTicks < requiredTicks) {
             return Result.STILL_WORKING;
         }
         return craft(input, output, recipe, level.getRandom().nextFloat() < skill(worker) / 400f);
