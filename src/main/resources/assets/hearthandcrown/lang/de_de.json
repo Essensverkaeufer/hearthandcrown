@@ -217,5 +217,7 @@
   "hearthandcrown.guild.no_contract": "Kein Exportauftrag der Gilde. Registriere ein Lagerhaus mit einem Lagerbehälter, um einen Auftrag zu erhalten.",
   "hearthandcrown.guild.active": "Gildenexport: %s × %s aus dem Lager für %s Smaragde in der Dorfkasse. Verbleibende Tage: %s.",
   "hearthandcrown.guild.fulfilled": "Gildenexport abgeschlossen. Das Dorf erhält %s Smaragde für die Kasse und %s Prestige.",
-  "hearthandcrown.guild.expired": "Der Exportauftrag der Gilde ist abgelaufen."
+  "hearthandcrown.guild.expired": "Der Exportauftrag der Gilde ist abgelaufen.",
+  "hearthandcrown.caravan.escorted": "Wachen begleiteten die Karawane sicher und erhielten %s zusätzliche Waren.",
+  "hearthandcrown.caravan.ambushed": "Banditen überfielen die Karawane. Sie verlor %s Waren."
 }

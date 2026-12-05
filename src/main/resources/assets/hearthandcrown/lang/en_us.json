@@ -217,5 +217,7 @@
   "hearthandcrown.guild.no_contract": "No guild export contract. Register a warehouse with a storage container to receive one.",
   "hearthandcrown.guild.active": "Guild export: %s × %s from the warehouse for %s treasury emeralds. Days remaining: %s.",
   "hearthandcrown.guild.fulfilled": "Guild export completed. The village earned %s treasury emeralds and %s prestige.",
-  "hearthandcrown.guild.expired": "The guild export contract expired."
+  "hearthandcrown.guild.expired": "The guild export contract expired.",
+  "hearthandcrown.caravan.escorted": "Guards escorted the caravan safely and earned %s bonus cargo.",
+  "hearthandcrown.caravan.ambushed": "Bandits ambushed the caravan. It lost %s cargo."
 }
