@@ -28,6 +28,7 @@ public final class ClientVillageSnapshot {
     private static VillageSnapshotPayload.EconomySummary economy = VillageSnapshotPayload.EconomySummary.EMPTY;
     private static List<String> tradeSummaries = List.of();
     private static List<VillageSnapshotPayload.ConstructionSiteSummary> constructionSites = List.of();
+    private static List<VillageSnapshotPayload.HistoryPoint> history = List.of();
 
     private ClientVillageSnapshot() {
     }
@@ -52,6 +53,7 @@ public final class ClientVillageSnapshot {
         economy = payload.economy() == null ? VillageSnapshotPayload.EconomySummary.EMPTY : payload.economy();
         tradeSummaries = payload.tradeSummaries() == null ? List.of() : payload.tradeSummaries();
         constructionSites = payload.constructionSites() == null ? List.of() : payload.constructionSites();
+        history = payload.history() == null ? List.of() : payload.history();
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui != null) {
@@ -139,5 +141,9 @@ public final class ClientVillageSnapshot {
 
     public static List<VillageSnapshotPayload.ConstructionSiteSummary> getConstructionSites() {
         return constructionSites;
+    }
+
+    public static List<VillageSnapshotPayload.HistoryPoint> getHistory() {
+        return history;
     }
 }

@@ -31,8 +31,12 @@ public class VillageSavedData extends SavedData {
 
     public static final int DEFAULT_RADIUS = 128;
     public static final long JOIN_REQUEST_TTL_TICKS = 24000L;
+    public static final int HISTORY_MAX_DAYS = 30;
 
     public record JoinRequest(UUID playerId, String playerName, long expiresAtTick) {
+    }
+
+    public record DailyHistoryEntry(long day, int population, int avgMood, int treasury) {
     }
 
     private final Map<UUID, MutableVillage> villages = new HashMap<>();
@@ -246,6 +250,33 @@ public class VillageSavedData extends SavedData {
         return (v == null || v.banner.isEmpty()) ? ItemStack.EMPTY : v.banner.copy();
     }
 
+    public long getLastHistoryDay(UUID villageId) {
+        MutableVillage v = villages.get(villageId);
+        return (v == null || v.history.isEmpty()) ? -1L : v.history.getLast().day();
+    }
+
+    public void recordDailySnapshot(UUID villageId, long day, int population, int avgMood, int treasury) {
+        MutableVillage v = villages.get(villageId);
+        if (v == null) {
+            return;
+        }
+        DailyHistoryEntry entry = new DailyHistoryEntry(day, population, avgMood, treasury);
+        if (!v.history.isEmpty() && v.history.getLast().day() == day) {
+            v.history.set(v.history.size() - 1, entry);
+        } else {
+            v.history.add(entry);
+            while (v.history.size() > HISTORY_MAX_DAYS) {
+                v.history.removeFirst();
+            }
+        }
+        setDirty();
+    }
+
+    public List<DailyHistoryEntry> getHistory(UUID villageId) {
+        MutableVillage v = villages.get(villageId);
+        return v == null ? List.of() : List.copyOf(v.history);
+    }
+
     public Collection<VillageData> allVillages() {
         return villages.values().stream().map(MutableVillage::toSnapshot).toList();
     }
@@ -285,6 +316,17 @@ public class VillageSavedData extends SavedData {
                 vt.put("Banner", v.banner.save(registries));
             }
 
+            ListTag historyTag = new ListTag();
+            for (DailyHistoryEntry h : v.history) {
+                CompoundTag ht = new CompoundTag();
+                ht.putLong("Day", h.day());
+                ht.putInt("Pop", h.population());
+                ht.putInt("Mood", h.avgMood());
+                ht.putInt("Treasury", h.treasury());
+                historyTag.add(ht);
+            }
+            vt.put("History", historyTag);
+
             list.add(vt);
         }
         tag.put("Villages", list);
@@ -320,6 +362,12 @@ public class VillageSavedData extends SavedData {
             if (vt.contains("Banner", Tag.TAG_COMPOUND)) {
                 mv.banner = ItemStack.parse(registries, vt.getCompound("Banner")).orElse(ItemStack.EMPTY);
             }
+            ListTag historyTag = vt.getList("History", Tag.TAG_COMPOUND);
+            for (int j = 0; j < historyTag.size(); j++) {
+                CompoundTag ht = historyTag.getCompound(j);
+                mv.history.add(new DailyHistoryEntry(
+                        ht.getLong("Day"), ht.getInt("Pop"), ht.getInt("Mood"), ht.getInt("Treasury")));
+            }
             data.villages.put(id, mv);
         }
         return data;
@@ -337,6 +385,7 @@ public class VillageSavedData extends SavedData {
         int radius;
         final Set<UUID> memberPlayerIds;
         final Map<UUID, JoinRequest> pendingRequests = new LinkedHashMap<>();
+        final List<DailyHistoryEntry> history = new ArrayList<>();
         ItemStack banner = ItemStack.EMPTY;
         int treasuryEmeralds;
         int prestige;

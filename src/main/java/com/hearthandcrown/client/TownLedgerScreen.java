@@ -144,7 +144,8 @@ public class TownLedgerScreen extends Screen {
                 gfx.drawString(font, "Population: " + ClientVillageSnapshot.getPopulation(), contentX, contentY + 18, ParchmentUiKit.TEXT_CREAM);
                 gfx.drawString(font, "Average Happiness: " + ClientVillageSnapshot.getHappinessPercent() + "%", contentX, contentY + 32, ParchmentUiKit.TEXT_CREAM);
                 gfx.drawString(font, "Treasury: " + ClientVillageSnapshot.getTreasuryEmeralds() + " Emeralds", contentX, contentY + 46, ParchmentUiKit.TEXT_CREAM);
-                gfx.drawString(font, "[V] RTS Mode  |  Shift+Scroll Blueprints", contentX, contentY + 68, ParchmentUiKit.TEXT_MUTED);
+                gfx.drawString(font, "[V] RTS Mode  |  Shift+Scroll Blueprints", contentX, contentY + 64, ParchmentUiKit.TEXT_MUTED);
+                drawHistoryChart(gfx, contentX, contentY + 80, panelWidth - 32, 68);
             }
             case ROSTER -> {
                 List<VillageSnapshotPayload.VillagerSummary> roster = ClientVillageSnapshot.getRoster();
@@ -283,6 +284,45 @@ public class TownLedgerScreen extends Screen {
             }
         }
         return sb.isEmpty() ? emptyText : sb.toString();
+    }
+
+    private void drawHistoryChart(GuiGraphics gfx, int x, int y, int w, int h) {
+        gfx.fill(x, y, x + w, y + h, 0x441B130B);
+        gfx.renderOutline(x, y, w, h, ParchmentUiKit.GOLD_BORDER);
+        gfx.drawString(font, "30-Day Trend (Pop: Gold | Mood: Green)", x + 4, y + 3, ParchmentUiKit.TEXT_MUTED);
+
+        var hist = ClientVillageSnapshot.getHistory();
+        if (hist.size() < 2) {
+            gfx.drawString(font, "Collecting daily history...", x + 4, y + 26, ParchmentUiKit.TEXT_MUTED);
+            return;
+        }
+        int plotX = x + 6;
+        int plotY = y + 15;
+        int plotW = w - 12;
+        int plotH = h - 20;
+        int maxPop = Math.max(1, hist.stream().mapToInt(VillageSnapshotPayload.HistoryPoint::population).max().orElse(1));
+        int n = hist.size();
+        for (int i = 0; i < n - 1; i++) {
+            var a = hist.get(i);
+            var b = hist.get(i + 1);
+            int x1 = plotX + (i * plotW) / (n - 1);
+            int x2 = plotX + ((i + 1) * plotW) / (n - 1);
+            int popY1 = plotY + plotH - (a.population() * plotH) / maxPop;
+            int popY2 = plotY + plotH - (b.population() * plotH) / maxPop;
+            int moodY1 = plotY + plotH - (Math.clamp(a.avgMood(), 0, 100) * plotH) / 100;
+            int moodY2 = plotY + plotH - (Math.clamp(b.avgMood(), 0, 100) * plotH) / 100;
+            drawChartSegment(gfx, x1, popY1, x2, popY2, ParchmentUiKit.GOLD_BORDER);
+            drawChartSegment(gfx, x1, moodY1, x2, moodY2, 0xFF55E070);
+        }
+    }
+
+    private static void drawChartSegment(GuiGraphics gfx, int x1, int y1, int x2, int y2, int color) {
+        int steps = Math.max(1, Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)));
+        for (int s = 0; s <= steps; s++) {
+            int px = x1 + ((x2 - x1) * s) / steps;
+            int py = y1 + ((y2 - y1) * s) / steps;
+            gfx.fill(px, py, px + 2, py + 2, color);
+        }
     }
 
     @Override
