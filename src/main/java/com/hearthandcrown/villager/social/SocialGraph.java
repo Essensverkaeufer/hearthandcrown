@@ -135,6 +135,7 @@ public final class SocialGraph {
         VillagerModule.REGISTRY.markDirty();
         com.hearthandcrown.villager.VillageMilestones.awardMembers(level, a.getVillageId(), "first_marriage");
         announce(level, a, Component.literal(a.getFullName() + " and " + b.getFullName() + " got married!"));
+        Festivals.start(level, a.getVillageId(), Festivals.Reason.WEDDING, a, a.getFullName() + " & " + b.getFullName());
     }
 
     /** The spouse moves into the other's house (shared house), if it has room. */
@@ -191,6 +192,7 @@ public final class SocialGraph {
         registry.setHappinessModifier(a.getVillagerId(), NEW_CHILD, 8f, 3 * 24000);
         registry.setHappinessModifier(b.getVillagerId(), NEW_CHILD, 8f, 3 * 24000);
         announce(level, a, Component.literal(a.getFullName() + " and " + b.getFullName() + " welcome little " + child.getGivenName() + "!"));
+        Festivals.start(level, a.getVillageId(), Festivals.Reason.BIRTH, a, child.getGivenName());
         return entity;
     }
 

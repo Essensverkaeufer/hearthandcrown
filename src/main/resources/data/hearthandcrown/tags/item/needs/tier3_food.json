@@ -18,6 +18,11 @@
     "minecraft:cookie",
     { "id": "bakery:strawberry_cake_slice", "required": false },
     { "id": "farmersdelight:apple_pie_slice", "required": false },
-    { "id": "meadow:goat_cheese_slice", "required": false }
+    { "id": "meadow:goat_cheese_slice", "required": false },
+    "minecraft:dried_kelp",
+    "minecraft:cooked_cod",
+    "minecraft:honey_bottle",
+    {"id": "bakery:apple_jam", "required": false},
+    {"id": "farmersdelight:smoked_ham", "required": false}
   ]
 }

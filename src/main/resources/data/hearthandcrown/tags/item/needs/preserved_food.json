@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:dried_kelp",
+    "minecraft:cooked_cod",
+    "minecraft:cookie",
+    "minecraft:honey_bottle",
+    {
+      "id": "bakery:apple_jam",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:smoked_ham",
+      "required": false
+    }
+  ]
+}
