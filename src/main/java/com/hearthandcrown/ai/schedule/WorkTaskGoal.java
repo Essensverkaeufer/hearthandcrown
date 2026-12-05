@@ -9,7 +9,7 @@ import com.hearthandcrown.api.task.WorkTask;
 import com.hearthandcrown.core.HearthAndCrownMod;
 import com.hearthandcrown.villager.TownVillager;
 import com.hearthandcrown.villager.VillagerModule;
-import com.hearthandcrown.villager.profile.SkillProgress;
+import com.hearthandcrown.villager.social.Mentoring;
 import com.hearthandcrown.villager.profile.VillagerProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -215,7 +215,7 @@ public class WorkTaskGoal extends ScheduledGoal {
         }
         if (result == TaskResult.SUCCESS) {
             profile().ifPresent(p -> {
-                SkillProgress.award(p, XP_PER_TASK);
+                Mentoring.awardWork(villager, p, XP_PER_TASK);
                 VillagerModule.REGISTRY.markDirty();
             });
             pollIn = 0;
