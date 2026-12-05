@@ -110,3 +110,4 @@ Modules decide **what** work exists; Claude's `ai/` does the walking, carrying a
    - `feat/gpt-economy-worldsim`
 2. **Mocking:** Until another agent's module is merged, program against the `api/` interfaces via `HearthServices.villagesOrStub()`, `buildingsOrStub()`, and `economyOrStub()`, which fall back to safe no-op implementations in `api/stub/`. Real implementations register via `HearthServices.register*()` in mod setup.
 3. **Data-Driven First:** All professions, room requirements, production recipes, and modpack food tiers live in `src/main/resources/data/hearthandcrown/` JSONs.
+4. **SavedData Versioning:** Every `SavedData` writes `DataVersion` (`int`, starting at `1`) via `SavedDataMigration.writeVersion(tag, DATA_VERSION)` and upgrades older tags (missing `DataVersion` = `0`) via `SavedDataMigration.migrate(tag, DATA_VERSION, migrations)` in `load(...)`.
