@@ -118,6 +118,9 @@ public class RoomSignBlock extends Block implements EntityBlock {
                         Component.translatable("message.hearthandcrown.sign.valid",
                                 roomType.name(), result.instance().tierScore()),
                         false);
+                RoomScanner.missingForNextTier(serverLevel, roomType, result.instance()).ifPresent(hint ->
+                        player.displayClientMessage(
+                                Component.literal(hint).withStyle(net.minecraft.ChatFormatting.YELLOW), false));
                 if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
                     if (roomType == RoomType.HOUSE_TIER_1 || roomType == RoomType.HOUSE_TIER_2
                             || roomType == RoomType.HOUSE_TIER_3 || roomType == RoomType.MANOR) {

@@ -44,11 +44,49 @@ public class RoomSignBlockItem extends BlockItem {
                 : req.requiredBlocks().stream()
                         .map(r -> r.count() + "x " + r.label())
                         .collect(Collectors.joining(", "));
-        return List.of(
-                Component.literal(summary).withStyle(ChatFormatting.GRAY),
-                Component.literal("Needs: " + needs).withStyle(ChatFormatting.GOLD),
-                Component.literal("Unlocks: " + unlocksFor(type)).withStyle(ChatFormatting.AQUA)
-        );
+        List<Component> lines = new java.util.ArrayList<>();
+        lines.add(Component.literal(summary).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal("Needs: " + needs).withStyle(ChatFormatting.GOLD));
+        lines.add(Component.literal("Unlocks: " + unlocksFor(type)).withStyle(ChatFormatting.AQUA));
+        nextTierDeltaTooltip(type).ifPresent(delta ->
+                lines.add(Component.literal(delta).withStyle(ChatFormatting.GREEN)));
+        return List.copyOf(lines);
+    }
+
+    public static java.util.Optional<RoomType> nextHouseTier(RoomType type) {
+        return switch (type) {
+            case HOUSE_TIER_1 -> java.util.Optional.of(RoomType.HOUSE_TIER_2);
+            case HOUSE_TIER_2 -> java.util.Optional.of(RoomType.HOUSE_TIER_3);
+            case HOUSE_TIER_3 -> java.util.Optional.of(RoomType.MANOR);
+            default -> java.util.Optional.empty();
+        };
+    }
+
+    public static java.util.Optional<String> nextTierDeltaTooltip(RoomType type) {
+        var nextOpt = nextHouseTier(type);
+        if (nextOpt.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        RoomRequirements cur = RoomRequirementsManager.get(type);
+        RoomRequirements next = RoomRequirementsManager.get(nextOpt.get());
+        List<String> deltas = new java.util.ArrayList<>();
+        if (next.minFloorArea() > cur.minFloorArea()) {
+            deltas.add("floor >= " + next.minFloorArea());
+        }
+        for (RoomRequirements.BlockRequirement nr : next.requiredBlocks()) {
+            int curCount = cur.requiredBlocks().stream()
+                    .filter(cr -> cr.label().equalsIgnoreCase(nr.label()))
+                    .mapToInt(RoomRequirements.BlockRequirement::count)
+                    .sum();
+            if (nr.count() > curCount) {
+                int diff = nr.count() - curCount;
+                deltas.add((curCount > 0 ? "+" : "") + diff + " " + nr.label());
+            }
+        }
+        if (deltas.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of("For Tier " + next.baseTierScore() + ": " + String.join(", ", deltas));
     }
 
     public static String unlocksFor(RoomType type) {
