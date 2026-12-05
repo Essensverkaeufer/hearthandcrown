@@ -212,5 +212,10 @@
   "message.hearthandcrown.married_player": "%s and %s are now married!",
   "message.hearthandcrown.market_day": "It's market day in %s! Everyone gathers at the market from 10:00 to 14:00, and merchants have twice the stock.",
   "alert.hearthandcrown.severe_storm": "Severe storm: exposed farms are flooded.",
-  "hearthandcrown.warehouse.low_stock": "Warehouse low on supplies: %s"
+  "hearthandcrown.warehouse.low_stock": "Warehouse low on supplies: %s",
+  "hearthandcrown.guild.member_required": "Stand in a village charter you belong to.",
+  "hearthandcrown.guild.no_contract": "No guild export contract. Register a warehouse with a storage container to receive one.",
+  "hearthandcrown.guild.active": "Guild export: %s × %s from the warehouse for %s treasury emeralds. Days remaining: %s.",
+  "hearthandcrown.guild.fulfilled": "Guild export completed. The village earned %s treasury emeralds and %s prestige.",
+  "hearthandcrown.guild.expired": "The guild export contract expired."
 }

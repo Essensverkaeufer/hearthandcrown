@@ -212,5 +212,10 @@
   "message.hearthandcrown.married_player": "%s und %s sind jetzt verheiratet!",
   "message.hearthandcrown.market_day": "Heute ist Markttag in %s! Von 10 bis 14 Uhr trifft sich das Dorf am Markt, und die Händler haben doppelten Vorrat.",
   "alert.hearthandcrown.severe_storm": "Schweres Unwetter: Ungeschützte Felder sind überflutet.",
-  "hearthandcrown.warehouse.low_stock": "Niedriger Lagerbestand: %s"
+  "hearthandcrown.warehouse.low_stock": "Niedriger Lagerbestand: %s",
+  "hearthandcrown.guild.member_required": "Stelle dich in ein Dorf, dem du angehörst.",
+  "hearthandcrown.guild.no_contract": "Kein Exportauftrag der Gilde. Registriere ein Lagerhaus mit einem Lagerbehälter, um einen Auftrag zu erhalten.",
+  "hearthandcrown.guild.active": "Gildenexport: %s × %s aus dem Lager für %s Smaragde in der Dorfkasse. Verbleibende Tage: %s.",
+  "hearthandcrown.guild.fulfilled": "Gildenexport abgeschlossen. Das Dorf erhält %s Smaragde für die Kasse und %s Prestige.",
+  "hearthandcrown.guild.expired": "Der Exportauftrag der Gilde ist abgelaufen."
 }
