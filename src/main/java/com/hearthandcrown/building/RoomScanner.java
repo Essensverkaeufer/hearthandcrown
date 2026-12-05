@@ -276,22 +276,55 @@ public final class RoomScanner {
         return missing;
     }
 
+    public static final int MAX_OUTLINE_PARTICLES = 32;
+
     /**
-     * Spawns a green (valid) or red (invalid) particle outline around the room's bounding box.
+     * Spawns a green (valid) or red (invalid) particle outline around the room's bounding box,
+     * capped at {@link #MAX_OUTLINE_PARTICLES} and skipped if no player is within 64 blocks.
      */
     public static void spawnOutlineParticles(ServerLevel level, RoomInstance room, boolean valid) {
-        ParticleOptions particle = valid ? ParticleTypes.HAPPY_VILLAGER : INVALID_PARTICLE;
         BlockPos min = room.minCorner();
         BlockPos max = room.maxCorner();
+        double cx = (min.getX() + max.getX()) * 0.5;
+        double cy = (min.getY() + max.getY()) * 0.5;
+        double cz = (min.getZ() + max.getZ()) * 0.5;
+        if (level.players().stream().noneMatch(p -> p.distanceToSqr(cx, cy, cz) <= 64.0 * 64.0)) {
+            return;
+        }
+        ParticleOptions particle = valid ? ParticleTypes.HAPPY_VILLAGER : INVALID_PARTICLE;
         double y = min.getY() + 0.5;
+        int sent = 0;
 
-        for (int x = min.getX(); x <= max.getX(); x += 2) {
+        for (int x = min.getX(); x <= max.getX() && sent < MAX_OUTLINE_PARTICLES; x += 2) {
             level.sendParticles(particle, x + 0.5, y, min.getZ() + 0.5, 1, 0, 0, 0, 0);
-            level.sendParticles(particle, x + 0.5, y, max.getZ() + 0.5, 1, 0, 0, 0, 0);
+            sent++;
+            if (sent < MAX_OUTLINE_PARTICLES) {
+                level.sendParticles(particle, x + 0.5, y, max.getZ() + 0.5, 1, 0, 0, 0, 0);
+                sent++;
+            }
         }
-        for (int z = min.getZ(); z <= max.getZ(); z += 2) {
+        for (int z = min.getZ(); z <= max.getZ() && sent < MAX_OUTLINE_PARTICLES; z += 2) {
             level.sendParticles(particle, min.getX() + 0.5, y, z + 0.5, 1, 0, 0, 0, 0);
-            level.sendParticles(particle, max.getX() + 0.5, y, z + 0.5, 1, 0, 0, 0, 0);
+            sent++;
+            if (sent < MAX_OUTLINE_PARTICLES) {
+                level.sendParticles(particle, max.getX() + 0.5, y, z + 0.5, 1, 0, 0, 0, 0);
+                sent++;
+            }
         }
+    }
+
+    public static int countCappedOutlineParticles(RoomInstance room, int maxParticles) {
+        BlockPos min = room.minCorner();
+        BlockPos max = room.maxCorner();
+        int sent = 0;
+        for (int x = min.getX(); x <= max.getX() && sent < maxParticles; x += 2) {
+            sent++;
+            if (sent < maxParticles) sent++;
+        }
+        for (int z = min.getZ(); z <= max.getZ() && sent < maxParticles; z += 2) {
+            sent++;
+            if (sent < maxParticles) sent++;
+        }
+        return sent;
     }
 }
