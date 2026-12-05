@@ -66,6 +66,7 @@ public final class SocialGraph {
         }
         registry.setHappinessModifier(a.getVillagerId(), SOCIALIZED, 3f, 12000);
         registry.setHappinessModifier(b.getVillagerId(), SOCIALIZED, 3f, 12000);
+        gossip(a, b);
 
         if (canMarry(a, b)) {
             marry(level, a, b);
@@ -79,6 +80,23 @@ public final class SocialGraph {
             return ChatOutcome.COURTING;
         }
         return ChatOutcome.FRIENDLY;
+    }
+
+    /** Friends share opinions of players (#239): each bond moves 10 % toward the other's, at most 3 per chat. */
+    public static final int GOSSIP_MAX = 3;
+
+    public static void gossip(VillagerProfile a, VillagerProfile b) {
+        if (a.getAffinity(b.getVillagerId()) < FRIEND || b.getAffinity(a.getVillagerId()) < FRIEND) return;
+        java.util.Set<UUID> players = new java.util.HashSet<>(a.getPlayerBonds().keySet());
+        players.addAll(b.getPlayerBonds().keySet());
+        for (UUID player : players) {
+            int ba = a.getPlayerBond(player);
+            int bb = b.getPlayerBond(player);
+            int toB = Math.max(-GOSSIP_MAX, Math.min(GOSSIP_MAX, Math.round((ba - bb) * 0.1f)));
+            int toA = Math.max(-GOSSIP_MAX, Math.min(GOSSIP_MAX, Math.round((bb - ba) * 0.1f)));
+            if (toB != 0) com.hearthandcrown.villager.bond.PlayerBond.addBond(b, player, toB);
+            if (toA != 0) com.hearthandcrown.villager.bond.PlayerBond.addBond(a, player, toA);
+        }
     }
 
     static boolean canCourt(VillagerProfile a, VillagerProfile b) {

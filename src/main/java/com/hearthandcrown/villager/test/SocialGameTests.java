@@ -106,4 +106,19 @@ public final class SocialGameTests {
             helper.assertTrue(b.getPartner() == null, "widow still has a partner");
         });
     }
+
+    @GameTest(template = "test_floor")
+    public static void friendsGossipAboutPlayers(GameTestHelper helper) {
+        pair(helper, Trait.CHEERFUL, Trait.CHARMING, (a, b) -> {
+            UUID player = UUID.randomUUID();
+            com.hearthandcrown.villager.bond.PlayerBond.addBond(a, player, 60);
+            SocialGraph.gossip(a, b);
+            helper.assertTrue(b.getPlayerBond(player) == 0, "strangers don't gossip");
+            a.setAffinity(b.getVillagerId(), 70);
+            b.setAffinity(a.getVillagerId(), 70);
+            SocialGraph.gossip(a, b);
+            helper.assertTrue(b.getPlayerBond(player) == SocialGraph.GOSSIP_MAX, "friend should hear good things: " + b.getPlayerBond(player));
+            helper.assertTrue(a.getPlayerBond(player) == 60 - SocialGraph.GOSSIP_MAX, "teller moves a bit too: " + a.getPlayerBond(player));
+        });
+    }
 }
