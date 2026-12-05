@@ -1,0 +1,5 @@
+{
+  "payment": { "id": "minecraft:wheat", "count": 24 },
+  "result": { "id": "minecraft:emerald", "count": 2 },
+  "daily_stock": 4
+}
