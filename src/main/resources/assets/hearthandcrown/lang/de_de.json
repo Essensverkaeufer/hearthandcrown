@@ -228,5 +228,6 @@
   "hearthandcrown.insurance.fire": "Brand",
   "hearthandcrown.insurance.flood": "Hochwasser",
   "hearthandcrown.insurance.paid": "%s: Der Einsatz kostet die Dorfkasse %s Smaragde.",
-  "hearthandcrown.insurance.history": "Tag %s · %s · %s Smaragde ausgegeben"
+  "hearthandcrown.insurance.history": "Tag %s · %s · %s Smaragde ausgegeben",
+  "hearthandcrown.trade.neighbor": "%s. %s · Ansehen %s/100 · %s Blöcke · Spezialität: %s"
 }

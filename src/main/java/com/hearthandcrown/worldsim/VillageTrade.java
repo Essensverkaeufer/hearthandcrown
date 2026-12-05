@@ -42,7 +42,6 @@ import java.util.UUID;
 @EventBusSubscriber(modid = "hearthandcrown")
 public final class VillageTrade {
     private static final long DAY = 24_000;
-    private static final long TRAVEL = 6_000;
     private static final long RETRY = 1_200;
     private static final int PARTNERS = 3;
     private static final int MAX_ROUTES = 12;
@@ -131,7 +130,11 @@ public final class VillageTrade {
             for (int index = 1; index <= PARTNERS; index++) {
                 var name = partnerName(level, village, index);
                 int reputation = data.partner(village, index).reputation;
-                var line = Component.literal(index + ". " + name + " · Reputation " + reputation + "/100");
+                var specialty = RegionalTrade.specialty(TradeGoods.get(level.getServer()).keySet(),
+                        partnerSeed(level, village, index));
+                var line = Component.translatable("hearthandcrown.trade.neighbor", index, name, reputation,
+                        RegionalTrade.distance(index), specialty == null ? Component.literal("-")
+                                : BuiltInRegistries.ITEM.get(specialty).getDescription());
                 source.sendSuccess(() -> line, false);
             }
             return PARTNERS;
@@ -216,10 +219,10 @@ public final class VillageTrade {
                 ^ route.item.hashCode() ^ day, Math.max(1, good.stock() / 2));
         int stock = Math.clamp(target + partner.balance(route.item, day), 0, target * 2);
         int available = route.importing ? stock : target * 2 - stock;
-        int exportPrice = good.sell() + (stock < target / 2 ? 1 : 0) + partner.reputation / 50;
-        int importPrice = Math.max(exportPrice + 1, good.buy() + (stock < target / 2 ? 2 : 0)
-                - partner.reputation / 50);
-        int price = route.price == 0 ? (route.importing ? importPrice : exportPrice) : route.price;
+        var specialty = RegionalTrade.specialty(TradeGoods.get(level.getServer()).keySet(),
+                partnerSeed(level, route.village, route.partner));
+        int price = route.price == 0 ? RegionalTrade.quote(good, stock, target, partner.reputation,
+                route.distance, route.item.equals(specialty), route.importing) : route.price;
         var cargo = new ItemStack(BuiltInRegistries.ITEM.get(route.item));
         var emerald = Items.EMERALD.getDefaultInstance();
         boolean arriving = route.price > 0;
@@ -241,7 +244,7 @@ public final class VillageTrade {
             route.next = now + RETRY;
         } else if (arriving) {
             route.price = 0;
-            route.next = now + DAY;
+            route.next = now + RegionalTrade.restTicks(route.distance);
             partner.traded(route.item, day, route.importing ? -route.amount : route.amount);
             showCaravan(level, town, route.partner, true);
             notifyArrival(level, town, received - quantity);
@@ -249,7 +252,7 @@ public final class VillageTrade {
                     partnerName(level, route.village, route.partner), cargoStacks(goods, received)));
         } else {
             route.price = price;
-            route.next = now + TRAVEL;
+            route.next = now + RegionalTrade.travelTicks(route.distance);
             showCaravan(level, town, route.partner, false);
         }
         return true;
