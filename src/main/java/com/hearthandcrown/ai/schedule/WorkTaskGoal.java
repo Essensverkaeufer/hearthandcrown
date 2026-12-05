@@ -42,6 +42,7 @@ public class WorkTaskGoal extends ScheduledGoal {
 
     public WorkTaskGoal(TownVillager villager) {
         super(villager, Activity.WORK);
+        pollIn = villager.getRandom().nextInt(POLL_COOLDOWN) + 1; // stagger villagers that spawn together (#116)
     }
 
     @Override
