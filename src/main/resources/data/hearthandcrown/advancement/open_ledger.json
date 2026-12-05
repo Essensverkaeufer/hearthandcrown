@@ -1,0 +1,25 @@
+{
+  "parent": "hearthandcrown:build_first_workshop",
+  "display": {
+    "icon": {
+      "id": "minecraft:writable_book"
+    },
+    "title": {
+      "translate": "advancement.hearthandcrown.open_ledger.title"
+    },
+    "description": {
+      "translate": "advancement.hearthandcrown.open_ledger.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "open_ledger": {
+      "trigger": "hearthandcrown:village_milestone",
+      "conditions": {
+        "id": "open_ledger"
+      }
+    }
+  }
+}

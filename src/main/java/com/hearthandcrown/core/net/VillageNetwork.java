@@ -59,6 +59,7 @@ public final class VillageNetwork {
 
     private static void onRequest(RequestVillageSnapshotPayload payload, IPayloadContext ctx) {
         if (ctx.player() instanceof ServerPlayer player) {
+            com.hearthandcrown.api.HearthMilestones.award(player, "open_ledger");
             sendSnapshot(player);
         }
     }
@@ -119,11 +120,32 @@ public final class VillageNetwork {
         }
         int avgMood = profiles.isEmpty() ? 75 : Math.round(totalMood / profiles.size());
         VillageSavedData savedData = VillageSavedData.get(level);
+        long day = level.getDayTime() / 24000L;
+        if (savedData.getLastHistoryDay(village.villageId()) != day) {
+            savedData.recordDailySnapshot(
+                    village.villageId(), day, profiles.size(), avgMood, village.treasuryEmeralds());
+        }
         int radius = savedData.getRadius(village.villageId());
         String alert = getActiveAlert(village.villageId(), level.getGameTime());
         List<VillageSnapshotPayload.RoomSummary> roomList = collectRoomSummaries(village.villageId());
         var econ = VillageSnapshotPayload.EconomySummary.from(
                 HearthServices.economyOrStub().getVillageEconomy(level, village.villageId()));
+        List<VillageSnapshotPayload.ConstructionSiteSummary> siteList =
+                HearthAndCrownMod.BLUEPRINT_TASKS.getActiveSites(level, village.villageId()).stream()
+                        .map(s -> new VillageSnapshotPayload.ConstructionSiteSummary(
+                                s.siteId(), s.displayName(), s.origin(), s.percent(), s.missingSummary()))
+                        .toList();
+        List<VillageSnapshotPayload.HistoryPoint> historyList =
+                savedData.getHistory(village.villageId()).stream()
+                        .map(h -> new VillageSnapshotPayload.HistoryPoint(
+                                h.day(), h.population(), h.avgMood(), h.treasury()))
+                        .toList();
+        if (econ.lastTaxIncome() > 0) {
+            com.hearthandcrown.api.HearthMilestones.award(player, "collect_first_taxes");
+        }
+        var worldSim = HearthServices.worldSimOrStub();
+        var tradeRoutes = worldSim.getTradeRoutes(level, village.villageId());
+        var expeditions = worldSim.getExpeditions(level, village.villageId());
         player.connection.send(new VillageSnapshotPayload(
                 true,
                 village.villageId(),
@@ -138,7 +160,11 @@ public final class VillageNetwork {
                 roomList,
                 econ,
                 List.of(),
-                savedData.getBanner(village.villageId())
+                savedData.getBanner(village.villageId()),
+                siteList,
+                historyList,
+                tradeRoutes,
+                expeditions
         ));
     }
 

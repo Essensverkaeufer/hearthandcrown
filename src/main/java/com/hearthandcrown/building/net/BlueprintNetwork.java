@@ -56,6 +56,22 @@ public final class BlueprintNetwork {
                 BlueprintNetwork::onAssignVillagerHome);
         registrar.playToClient(BlueprintCatalogPayload.TYPE, BlueprintCatalogPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> BlueprintManager.setClientCatalog(payload.catalog())));
+        registrar.playToServer(CancelBlueprintSitePayload.TYPE, CancelBlueprintSitePayload.CODEC,
+                BlueprintNetwork::onCancelSite);
+    }
+
+    private static void onCancelSite(CancelBlueprintSitePayload payload, IPayloadContext ctx) {
+        if (!(ctx.player() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        if (!VillageSavedData.get(level).isOwner(payload.villageId(), player.getUUID())) {
+            player.displayClientMessage(Component.literal("Only the village owner can cancel construction."), true);
+            return;
+        }
+        if (HearthAndCrownMod.BLUEPRINT_TASKS.cancelSite(payload.villageId(), payload.siteId())) {
+            player.displayClientMessage(Component.literal("Construction site cancelled."), true);
+            com.hearthandcrown.core.net.VillageNetwork.sendSnapshot(player);
+        }
     }
 
     private static void onAssignVillagerHome(AssignVillagerHomePayload payload, IPayloadContext ctx) {
@@ -86,6 +102,7 @@ public final class BlueprintNetwork {
         }
         Optional<BlockPos> claimed = buildings.claimBedInRoom(villageId, villagerId, targetRoom.roomId());
         if (claimed.isPresent()) {
+            com.hearthandcrown.api.HearthMilestones.award(player, "first_villager_home");
             player.displayClientMessage(
                     Component.literal("Assigned bed at " + claimed.get().toShortString()), true);
         } else {
@@ -131,14 +148,19 @@ public final class BlueprintNetwork {
         }
     }
 
+    public static boolean canPlaceBlueprint(ServerLevel level, ServerPlayer player, UUID villageId) {
+        return HearthServices.villagesOrStub().getRole(level, player, villageId)
+                .isAtLeast(com.hearthandcrown.api.model.VillageRole.OFFICER);
+    }
+
     private static void onPlace(PlaceBlueprintPayload payload, IPayloadContext ctx) {
         if (!(ctx.player() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) {
             return;
         }
         Optional<VillageData> villageOpt = HearthServices.villagesOrStub()
                 .getNearestVillage(level, payload.origin(), VillageSavedData.DEFAULT_RADIUS);
-        if (villageOpt.isEmpty() || !villageOpt.get().memberPlayerIds().contains(player.getUUID())) {
-            player.displayClientMessage(Component.literal("Must place blueprints inside your village."), true);
+        if (villageOpt.isEmpty() || !canPlaceBlueprint(level, player, villageOpt.get().villageId())) {
+            player.displayClientMessage(Component.literal("Only village officers or the owner can place blueprints."), true);
             return;
         }
         BlueprintManager.BlueprintDefinition def = CATALOG.getCatalog().stream()

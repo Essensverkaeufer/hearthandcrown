@@ -17,6 +17,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
@@ -38,6 +39,101 @@ public final class RoomScanner {
         public boolean isValid() {
             return instance.valid() && missingRequirements.isEmpty();
         }
+    }
+
+    public record RoomSuggestion(RoomType suggestedType, List<String> missingBlocks) {
+    }
+
+    /**
+     * Scores an enclosed space's contents against all enclosed {@link RoomType} requirements
+     * and returns the closest matching type (if any required blocks are present).
+     */
+    public static Optional<RoomSuggestion> suggestRoomType(ServerLevel level, BlockPos signPos) {
+        Set<BlockPos> visitedFloor = new HashSet<>();
+        Queue<BlockPos> queue = new ArrayDeque<>();
+        queue.add(signPos);
+        visitedFloor.add(signPos);
+
+        int minX = signPos.getX(), minY = signPos.getY(), minZ = signPos.getZ();
+        int maxX = signPos.getX(), maxY = signPos.getY(), maxZ = signPos.getZ();
+        boolean escaped = false;
+
+        while (!queue.isEmpty()) {
+            BlockPos current = queue.poll();
+            if (visitedFloor.size() > MAX_SCAN_BLOCKS) {
+                escaped = true;
+                break;
+            }
+            minX = Math.min(minX, current.getX());
+            minY = Math.min(minY, current.getY());
+            minZ = Math.min(minZ, current.getZ());
+            maxX = Math.max(maxX, current.getX());
+            maxY = Math.max(maxY, current.getY());
+            maxZ = Math.max(maxZ, current.getZ());
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                BlockPos next = current.relative(dir);
+                if (!visitedFloor.contains(next)) {
+                    BlockState st = level.getBlockState(next);
+                    if (!st.blocksMotion() || st.getCollisionShape(level, next).isEmpty()) {
+                        visitedFloor.add(next);
+                        queue.add(next);
+                    }
+                }
+            }
+        }
+        if (escaped) {
+            return Optional.empty();
+        }
+
+        List<BlockState> contents = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(minX - 1, minY - 1, minZ - 1, maxX + 1, maxY + 3, maxZ + 1)) {
+            BlockState st = level.getBlockState(p);
+            if (!st.isAir()) {
+                contents.add(st);
+            }
+        }
+
+        RoomType bestType = null;
+        double bestScore = -1.0;
+        List<String> bestMissing = List.of();
+        int bestTier = Integer.MAX_VALUE;
+
+        for (RoomType candidate : RoomType.values()) {
+            if (candidate.isOutdoor()) {
+                continue;
+            }
+            RoomRequirements reqs = RoomRequirementsManager.get(candidate);
+            if (reqs.requiredBlocks().isEmpty()) {
+                continue;
+            }
+            int matched = 0;
+            int total = 0;
+            List<String> missing = new ArrayList<>();
+            for (RoomRequirements.BlockRequirement req : reqs.requiredBlocks()) {
+                total += req.count();
+                int found = 0;
+                for (BlockState st : contents) {
+                    if (req.matcher().test(st)) {
+                        found++;
+                    }
+                }
+                matched += Math.min(found, req.count());
+                if (found < req.count()) {
+                    missing.add((req.count() - found) + "x " + req.label());
+                }
+            }
+            if (matched == 0 || total == 0) {
+                continue;
+            }
+            double score = (double) matched / total;
+            if (score > bestScore || (score == bestScore && reqs.baseTierScore() < bestTier)) {
+                bestScore = score;
+                bestType = candidate;
+                bestMissing = List.copyOf(missing);
+                bestTier = reqs.baseTierScore();
+            }
+        }
+        return bestType == null ? Optional.empty() : Optional.of(new RoomSuggestion(bestType, bestMissing));
     }
 
     public static ScanResult scanRoom(ServerLevel level, UUID villageId, UUID roomId, RoomType type, BlockPos signPos) {
@@ -180,22 +276,55 @@ public final class RoomScanner {
         return missing;
     }
 
+    public static final int MAX_OUTLINE_PARTICLES = 32;
+
     /**
-     * Spawns a green (valid) or red (invalid) particle outline around the room's bounding box.
+     * Spawns a green (valid) or red (invalid) particle outline around the room's bounding box,
+     * capped at {@link #MAX_OUTLINE_PARTICLES} and skipped if no player is within 64 blocks.
      */
     public static void spawnOutlineParticles(ServerLevel level, RoomInstance room, boolean valid) {
-        ParticleOptions particle = valid ? ParticleTypes.HAPPY_VILLAGER : INVALID_PARTICLE;
         BlockPos min = room.minCorner();
         BlockPos max = room.maxCorner();
+        double cx = (min.getX() + max.getX()) * 0.5;
+        double cy = (min.getY() + max.getY()) * 0.5;
+        double cz = (min.getZ() + max.getZ()) * 0.5;
+        if (level.players().stream().noneMatch(p -> p.distanceToSqr(cx, cy, cz) <= 64.0 * 64.0)) {
+            return;
+        }
+        ParticleOptions particle = valid ? ParticleTypes.HAPPY_VILLAGER : INVALID_PARTICLE;
         double y = min.getY() + 0.5;
+        int sent = 0;
 
-        for (int x = min.getX(); x <= max.getX(); x += 2) {
+        for (int x = min.getX(); x <= max.getX() && sent < MAX_OUTLINE_PARTICLES; x += 2) {
             level.sendParticles(particle, x + 0.5, y, min.getZ() + 0.5, 1, 0, 0, 0, 0);
-            level.sendParticles(particle, x + 0.5, y, max.getZ() + 0.5, 1, 0, 0, 0, 0);
+            sent++;
+            if (sent < MAX_OUTLINE_PARTICLES) {
+                level.sendParticles(particle, x + 0.5, y, max.getZ() + 0.5, 1, 0, 0, 0, 0);
+                sent++;
+            }
         }
-        for (int z = min.getZ(); z <= max.getZ(); z += 2) {
+        for (int z = min.getZ(); z <= max.getZ() && sent < MAX_OUTLINE_PARTICLES; z += 2) {
             level.sendParticles(particle, min.getX() + 0.5, y, z + 0.5, 1, 0, 0, 0, 0);
-            level.sendParticles(particle, max.getX() + 0.5, y, z + 0.5, 1, 0, 0, 0, 0);
+            sent++;
+            if (sent < MAX_OUTLINE_PARTICLES) {
+                level.sendParticles(particle, max.getX() + 0.5, y, z + 0.5, 1, 0, 0, 0, 0);
+                sent++;
+            }
         }
+    }
+
+    public static int countCappedOutlineParticles(RoomInstance room, int maxParticles) {
+        BlockPos min = room.minCorner();
+        BlockPos max = room.maxCorner();
+        int sent = 0;
+        for (int x = min.getX(); x <= max.getX() && sent < maxParticles; x += 2) {
+            sent++;
+            if (sent < maxParticles) sent++;
+        }
+        for (int z = min.getZ(); z <= max.getZ() && sent < maxParticles; z += 2) {
+            sent++;
+            if (sent < maxParticles) sent++;
+        }
+        return sent;
     }
 }

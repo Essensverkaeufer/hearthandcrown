@@ -80,7 +80,7 @@ public class HearthAndCrownMod {
                             .strength(1.5f)
                             .sound(SoundType.WOOD)
                             .noOcclusion()));
-            ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+            ITEMS.register(name, () -> new com.hearthandcrown.building.RoomSignBlockItem(block.get(), new Item.Properties()));
             ROOM_SIGNS.put(type, block);
         }
     }
@@ -101,7 +101,8 @@ public class HearthAndCrownMod {
                         output.accept(TOWN_CHARTER.get());
                         output.accept(MAYORS_SIGNET.get());
                         output.accept(TOWN_HALL_LECTERN.get());
-                        ROOM_SIGNS.values().forEach(b -> output.accept(b.get()));
+                        com.hearthandcrown.building.RoomSignBlockItem.sortedRoomTypes()
+                                .forEach(t -> output.accept(ROOM_SIGNS.get(t).get()));
                     })
                     .build());
 

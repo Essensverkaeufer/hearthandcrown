@@ -24,6 +24,7 @@ import java.util.List;
  */
 @EventBusSubscriber(modid = HearthAndCrownMod.MOD_ID, value = Dist.CLIENT)
 public final class RtsRoomOutlineRenderer {
+    public static final int MAX_OUTLINES_PER_FRAME = 64;
 
     private RtsRoomOutlineRenderer() {
     }
@@ -45,12 +46,19 @@ public final class RtsRoomOutlineRenderer {
         }
 
         Vec3 cam = event.getCamera().getPosition();
+        double maxDist = mc.options.renderDistance().get() * 16.0;
+        List<VillageSnapshotPayload.RoomSummary> visible = filterVisibleRooms(
+                rooms, cam.x, cam.y, cam.z, maxDist, MAX_OUTLINES_PER_FRAME);
+        if (visible.isEmpty()) {
+            return;
+        }
+
         PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
         poseStack.translate(-cam.x, -cam.y, -cam.z);
 
         VertexConsumer consumer = mc.renderBuffers().bufferSource().getBuffer(RenderType.lines());
-        for (VillageSnapshotPayload.RoomSummary r : rooms) {
+        for (VillageSnapshotPayload.RoomSummary r : visible) {
             AABB box = new AABB(
                     r.min().getX(), r.min().getY(), r.min().getZ(),
                     r.max().getX() + 1, r.max().getY() + 1, r.max().getZ() + 1
@@ -60,6 +68,29 @@ public final class RtsRoomOutlineRenderer {
         }
         mc.renderBuffers().bufferSource().endBatch(RenderType.lines());
         poseStack.popPose();
+    }
+
+    public static List<VillageSnapshotPayload.RoomSummary> filterVisibleRooms(
+            List<VillageSnapshotPayload.RoomSummary> rooms,
+            double camX, double camY, double camZ,
+            double maxDistBlocks, int maxRooms) {
+        double maxDistSq = maxDistBlocks * maxDistBlocks;
+        List<VillageSnapshotPayload.RoomSummary> result = new java.util.ArrayList<>(Math.min(rooms.size(), maxRooms));
+        for (VillageSnapshotPayload.RoomSummary r : rooms) {
+            if (result.size() >= maxRooms) {
+                break;
+            }
+            double cx = (r.min().getX() + r.max().getX() + 1) * 0.5;
+            double cy = (r.min().getY() + r.max().getY() + 1) * 0.5;
+            double cz = (r.min().getZ() + r.max().getZ() + 1) * 0.5;
+            double dx = cx - camX;
+            double dy = cy - camY;
+            double dz = cz - camZ;
+            if (dx * dx + dy * dy + dz * dz <= maxDistSq) {
+                result.add(r);
+            }
+        }
+        return result;
     }
 
     @Nullable

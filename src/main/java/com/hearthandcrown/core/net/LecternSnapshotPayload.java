@@ -23,6 +23,7 @@ public record LecternSnapshotPayload(
         int maxRadius,
         int upgradeCost,
         boolean isOwner,
+        boolean isOfficer,
         boolean isMember,
         String nearestCandidateName,
         List<MemberInfo> members,
@@ -33,10 +34,13 @@ public record LecternSnapshotPayload(
                                   int treasuryEmeralds, boolean isOwner, boolean isMember,
                                   String nearestCandidateName, List<MemberInfo> members) {
         this(villageId, lecternPos, villageName, treasuryEmeralds, 128, 192, 32,
-                isOwner, isMember, nearestCandidateName, members, List.of());
+                isOwner, false, isMember, nearestCandidateName, members, List.of());
     }
 
-    public record MemberInfo(UUID playerId, String name, boolean owner) {
+    public record MemberInfo(UUID playerId, String name, boolean owner, boolean officer) {
+        public MemberInfo(UUID playerId, String name, boolean owner) {
+            this(playerId, name, owner, false);
+        }
     }
 
     public record JoinRequestInfo(UUID playerId, String name) {
@@ -57,6 +61,7 @@ public record LecternSnapshotPayload(
         buf.writeVarInt(maxRadius);
         buf.writeVarInt(upgradeCost);
         buf.writeBoolean(isOwner);
+        buf.writeBoolean(isOfficer);
         buf.writeBoolean(isMember);
         buf.writeUtf(nearestCandidateName, 64);
         buf.writeVarInt(members.size());
@@ -64,6 +69,7 @@ public record LecternSnapshotPayload(
             buf.writeUUID(m.playerId());
             buf.writeUtf(m.name(), 64);
             buf.writeBoolean(m.owner());
+            buf.writeBoolean(m.officer());
         }
         buf.writeVarInt(pendingRequests.size());
         for (JoinRequestInfo r : pendingRequests) {
@@ -81,12 +87,13 @@ public record LecternSnapshotPayload(
         int maxRadius = buf.readVarInt();
         int upgradeCost = buf.readVarInt();
         boolean isOwner = buf.readBoolean();
+        boolean isOfficer = buf.readBoolean();
         boolean isMember = buf.readBoolean();
         String candidate = buf.readUtf(64);
         int count = buf.readVarInt();
         List<MemberInfo> list = new ArrayList<>(Math.min(count, 64));
         for (int i = 0; i < count; i++) {
-            list.add(new MemberInfo(buf.readUUID(), buf.readUtf(64), buf.readBoolean()));
+            list.add(new MemberInfo(buf.readUUID(), buf.readUtf(64), buf.readBoolean(), buf.readBoolean()));
         }
         int reqCount = buf.readVarInt();
         List<JoinRequestInfo> reqs = new ArrayList<>(Math.min(reqCount, 64));
@@ -94,7 +101,7 @@ public record LecternSnapshotPayload(
             reqs.add(new JoinRequestInfo(buf.readUUID(), buf.readUtf(64)));
         }
         return new LecternSnapshotPayload(vid, pos, name, treasury, radius, maxRadius, upgradeCost,
-                isOwner, isMember, candidate, List.copyOf(list), List.copyOf(reqs));
+                isOwner, isOfficer, isMember, candidate, List.copyOf(list), List.copyOf(reqs));
     }
 
     @Override

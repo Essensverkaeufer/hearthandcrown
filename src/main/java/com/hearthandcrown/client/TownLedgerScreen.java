@@ -92,6 +92,20 @@ public class TownLedgerScreen extends Screen {
                     addRenderableWidget(next);
                 }
             }
+        } else if (activeTab == Tab.BLUEPRINTS) {
+            var sites = ClientVillageSnapshot.getConstructionSites();
+            UUID vid = ClientVillageSnapshot.getActiveVillageId();
+            if (vid != null) {
+                int maxSites = Math.min(3, sites.size());
+                for (int i = 0; i < maxSites; i++) {
+                    var site = sites.get(i);
+                    addRenderableWidget(Button.builder(Component.literal("Cancel"), btn ->
+                                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                                            new com.hearthandcrown.building.net.CancelBlueprintSitePayload(vid, site.siteId())))
+                            .bounds(left + panelWidth - 64, top + 30 + i * 24, 52, 16)
+                            .build());
+                }
+            }
         }
 
         addRenderableWidget(Button.builder(Component.literal("Close"), btn -> onClose())
@@ -130,7 +144,8 @@ public class TownLedgerScreen extends Screen {
                 gfx.drawString(font, "Population: " + ClientVillageSnapshot.getPopulation(), contentX, contentY + 18, ParchmentUiKit.TEXT_CREAM);
                 gfx.drawString(font, "Average Happiness: " + ClientVillageSnapshot.getHappinessPercent() + "%", contentX, contentY + 32, ParchmentUiKit.TEXT_CREAM);
                 gfx.drawString(font, "Treasury: " + ClientVillageSnapshot.getTreasuryEmeralds() + " Emeralds", contentX, contentY + 46, ParchmentUiKit.TEXT_CREAM);
-                gfx.drawString(font, "[V] RTS Mode  |  Shift+Scroll Blueprints", contentX, contentY + 68, ParchmentUiKit.TEXT_MUTED);
+                gfx.drawString(font, "[V] RTS Mode  |  Shift+Scroll Blueprints", contentX, contentY + 64, ParchmentUiKit.TEXT_MUTED);
+                drawHistoryChart(gfx, contentX, contentY + 80, panelWidth - 32, 68);
             }
             case ROSTER -> {
                 List<VillageSnapshotPayload.VillagerSummary> roster = ClientVillageSnapshot.getRoster();
@@ -210,29 +225,91 @@ public class TownLedgerScreen extends Screen {
                 gfx.drawString(font, "Workshops: " + workersLine, contentX, contentY + 88, ParchmentUiKit.TEXT_CREAM);
             }
             case BLUEPRINTS -> {
+                var sites = ClientVillageSnapshot.getConstructionSites();
+                int yOff = 0;
+                if (!sites.isEmpty()) {
+                    int maxSites = Math.min(3, sites.size());
+                    for (int i = 0; i < maxSites; i++) {
+                        var site = sites.get(i);
+                        int sy = contentY + i * 24;
+                        gfx.drawString(font, site.name() + ": " + site.percent() + "%",
+                                contentX, sy, ParchmentUiKit.GOLD_BORDER);
+                        String miss = site.missingSummary().isEmpty() ? "Ready" : ("Missing: " + site.missingSummary());
+                        gfx.drawString(font, miss, contentX + 6, sy + 10, ParchmentUiKit.TEXT_MUTED);
+                    }
+                    yOff = maxSites * 24 + 6;
+                }
                 List<BlueprintManager.BlueprintDefinition> list = blueprintManager.getCatalog();
-                int maxShow = Math.min(10, list.size());
+                int maxRows = Math.max(1, (160 - yOff) / 14);
+                int maxShow = Math.min(maxRows, list.size());
                 for (int i = 0; i < maxShow; i++) {
                     BlueprintManager.BlueprintDefinition bp = list.get(i);
                     gfx.drawString(font,
                             "• " + bp.displayName() + " (T" + bp.tier() + " · " + bp.width() + "x" + bp.depth() + ")",
-                            contentX, contentY + i * 14, ParchmentUiKit.TEXT_CREAM);
+                            contentX, contentY + yOff + i * 14, ParchmentUiKit.TEXT_CREAM);
                 }
             }
             case TRADE -> {
-                ParchmentUiKit.drawSectionHeader(gfx, font, "Trade Routes & Expeditions", contentX, contentY, panelWidth - 32);
-                var trades = ClientVillageSnapshot.getTradeSummaries();
-                if (trades.isEmpty()) {
+                var routes = ClientVillageSnapshot.getTradeRoutes();
+                var expeditions = ClientVillageSnapshot.getExpeditions();
+                var legacyTrades = ClientVillageSnapshot.getTradeSummaries();
+                long nowTick = this.minecraft != null && this.minecraft.level != null
+                        ? this.minecraft.level.getGameTime() : 0L;
+
+                if (routes.isEmpty() && expeditions.isEmpty() && legacyTrades.isEmpty()) {
+                    ParchmentUiKit.drawSectionHeader(gfx, font, "Trade Routes & Expeditions", contentX, contentY, panelWidth - 32);
                     gfx.drawString(font, "No active trade routes or expeditions.", contentX, contentY + 18, ParchmentUiKit.TEXT_CREAM);
                     gfx.drawString(font, "Build a Market & Town Hall to unlock neighbor trade.", contentX, contentY + 34, ParchmentUiKit.TEXT_MUTED);
                 } else {
-                    int maxShow = Math.min(8, trades.size());
-                    for (int i = 0; i < maxShow; i++) {
-                        gfx.drawString(font, "• " + trades.get(i), contentX, contentY + 18 + i * 14, ParchmentUiKit.TEXT_CREAM);
+                    int y = contentY;
+                    ParchmentUiKit.drawSectionHeader(gfx, font, "Trade Routes", contentX, y, panelWidth - 32);
+                    y += 16;
+                    if (routes.isEmpty()) {
+                        gfx.drawString(font, "No active trade routes.", contentX, y, ParchmentUiKit.TEXT_MUTED);
+                        y += 14;
+                    } else {
+                        int maxRoutes = Math.min(4, routes.size());
+                        for (int i = 0; i < maxRoutes; i++) {
+                            var r = routes.get(i);
+                            String dir = r.importing() ? "Import" : "Export";
+                            String line = String.format("%s %s: %dx %s (%d Em) - %s",
+                                    dir, r.partnerName(), r.amount(), r.item().getPath(),
+                                    r.price(), formatTicksRemaining(r.nextCaravan(), nowTick));
+                            gfx.drawString(font, line, contentX, y, ParchmentUiKit.TEXT_CREAM);
+                            y += 13;
+                        }
+                    }
+
+                    y += 6;
+                    ParchmentUiKit.drawSectionHeader(gfx, font, "Expeditions", contentX, y, panelWidth - 32);
+                    y += 16;
+                    if (expeditions.isEmpty()) {
+                        gfx.drawString(font, "No active expeditions.", contentX, y, ParchmentUiKit.TEXT_MUTED);
+                    } else {
+                        int maxExp = Math.min(4, expeditions.size());
+                        for (int i = 0; i < maxExp; i++) {
+                            var e = expeditions.get(i);
+                            String status = e.returned() ? "Returned" : formatTicksRemaining(e.arrival(), nowTick);
+                            String line = String.format("%s (Party: %d) - %s",
+                                    e.destination(), e.partySize(), status);
+                            gfx.drawString(font, line, contentX, y, ParchmentUiKit.TEXT_CREAM);
+                            y += 13;
+                        }
                     }
                 }
             }
         }
+    }
+
+    private static String formatTicksRemaining(long targetTick, long currentTick) {
+        long rem = Math.max(0L, targetTick - currentTick);
+        if (rem == 0L) {
+            return "Due now";
+        }
+        if (rem >= 24_000L) {
+            return (rem / 24_000L) + "d";
+        }
+        return Math.max(1L, rem / 1_200L) + "m";
     }
 
     private static String formatCounts(java.util.Map<String, Integer> map, String emptyText) {
@@ -254,6 +331,45 @@ public class TownLedgerScreen extends Screen {
             }
         }
         return sb.isEmpty() ? emptyText : sb.toString();
+    }
+
+    private void drawHistoryChart(GuiGraphics gfx, int x, int y, int w, int h) {
+        gfx.fill(x, y, x + w, y + h, 0x441B130B);
+        gfx.renderOutline(x, y, w, h, ParchmentUiKit.GOLD_BORDER);
+        gfx.drawString(font, "30-Day Trend (Pop: Gold | Mood: Green)", x + 4, y + 3, ParchmentUiKit.TEXT_MUTED);
+
+        var hist = ClientVillageSnapshot.getHistory();
+        if (hist.size() < 2) {
+            gfx.drawString(font, "Collecting daily history...", x + 4, y + 26, ParchmentUiKit.TEXT_MUTED);
+            return;
+        }
+        int plotX = x + 6;
+        int plotY = y + 15;
+        int plotW = w - 12;
+        int plotH = h - 20;
+        int maxPop = Math.max(1, hist.stream().mapToInt(VillageSnapshotPayload.HistoryPoint::population).max().orElse(1));
+        int n = hist.size();
+        for (int i = 0; i < n - 1; i++) {
+            var a = hist.get(i);
+            var b = hist.get(i + 1);
+            int x1 = plotX + (i * plotW) / (n - 1);
+            int x2 = plotX + ((i + 1) * plotW) / (n - 1);
+            int popY1 = plotY + plotH - (a.population() * plotH) / maxPop;
+            int popY2 = plotY + plotH - (b.population() * plotH) / maxPop;
+            int moodY1 = plotY + plotH - (Math.clamp(a.avgMood(), 0, 100) * plotH) / 100;
+            int moodY2 = plotY + plotH - (Math.clamp(b.avgMood(), 0, 100) * plotH) / 100;
+            drawChartSegment(gfx, x1, popY1, x2, popY2, ParchmentUiKit.GOLD_BORDER);
+            drawChartSegment(gfx, x1, moodY1, x2, moodY2, 0xFF55E070);
+        }
+    }
+
+    private static void drawChartSegment(GuiGraphics gfx, int x1, int y1, int x2, int y2, int color) {
+        int steps = Math.max(1, Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)));
+        for (int s = 0; s <= steps; s++) {
+            int px = x1 + ((x2 - x1) * s) / steps;
+            int py = y1 + ((y2 - y1) * s) / steps;
+            gfx.fill(px, py, px + 2, py + 2, color);
+        }
     }
 
     @Override

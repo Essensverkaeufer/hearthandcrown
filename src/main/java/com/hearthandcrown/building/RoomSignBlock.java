@@ -118,6 +118,14 @@ public class RoomSignBlock extends Block implements EntityBlock {
                         Component.translatable("message.hearthandcrown.sign.valid",
                                 roomType.name(), result.instance().tierScore()),
                         false);
+                if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                    if (roomType == RoomType.HOUSE_TIER_1 || roomType == RoomType.HOUSE_TIER_2
+                            || roomType == RoomType.HOUSE_TIER_3 || roomType == RoomType.MANOR) {
+                        com.hearthandcrown.api.HearthMilestones.award(sp, "build_first_house");
+                    } else if (roomType != RoomType.TOWN_HALL && roomType != RoomType.WAREHOUSE) {
+                        com.hearthandcrown.api.HearthMilestones.award(sp, "build_first_workshop");
+                    }
+                }
             } else {
                 player.displayClientMessage(
                         Component.translatable("message.hearthandcrown.sign.invalid_header", roomType.name()),
@@ -127,6 +135,16 @@ public class RoomSignBlock extends Block implements EntityBlock {
                             Component.translatable("message.hearthandcrown.sign.missing_item", req),
                             false);
                 }
+                RoomScanner.suggestRoomType(serverLevel, pos).ifPresent(suggestion -> {
+                    if (suggestion.suggestedType() != roomType) {
+                        String hint = suggestion.missingBlocks().isEmpty()
+                                ? "all required blocks present (Shift+RMB sign to cycle)."
+                                : "add " + String.join(", ", suggestion.missingBlocks()) + " to finish it.";
+                        player.displayClientMessage(
+                                Component.literal("This looks like a " + suggestion.suggestedType().name() + ": " + hint),
+                                false);
+                    }
+                });
             }
         }
         return InteractionResult.CONSUME;
