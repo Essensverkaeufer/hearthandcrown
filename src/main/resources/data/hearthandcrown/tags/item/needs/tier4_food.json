@@ -9,6 +9,8 @@
     "minecraft:rabbit_stew",
     { "id": "farmersdelight:stuffed_pumpkin", "required": false },
     { "id": "bakery:bundt_cake_slice", "required": false },
-    { "id": "meadow:cheesecake_slice", "required": false }
+    { "id": "meadow:cheesecake_slice", "required": false },
+    {"id": "bakery:apple_jam", "required": false},
+    {"id": "farmersdelight:smoked_ham", "required": false}
   ]
 }

@@ -1,0 +1,28 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:item_exists",
+      "item": "farmersdelight:ham"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "farmersdelight:smoked_ham"
+    }
+  ],
+  "station": "kitchen",
+  "ingredients": [
+    {
+      "item": "farmersdelight:ham",
+      "count": 1
+    },
+    {
+      "item": "minecraft:charcoal",
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "farmersdelight:smoked_ham",
+    "count": 1
+  },
+  "work_ticks": 180
+}

@@ -229,5 +229,7 @@
   "hearthandcrown.insurance.flood": "Hochwasser",
   "hearthandcrown.insurance.paid": "%s: Der Einsatz kostet die Dorfkasse %s Smaragde.",
   "hearthandcrown.insurance.history": "Tag %s · %s · %s Smaragde ausgegeben",
+  "message.hearthandcrown.festival.wedding": "%s haben geheiratet! Das Dorf feiert heute Abend in der Taverne.",
+  "message.hearthandcrown.festival.birth": "Der kleine Spross %s ist geboren! Das Dorf feiert heute Abend in der Taverne.",
   "hearthandcrown.trade.neighbor": "%s. %s · Ansehen %s/100 · %s Blöcke · Spezialität: %s"
 }

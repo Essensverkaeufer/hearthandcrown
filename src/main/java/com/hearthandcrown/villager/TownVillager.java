@@ -141,6 +141,7 @@ public class TownVillager extends AbstractVillager {
         goalSelector.addGoal(4, new WorkTaskGoal(this));
         goalSelector.addGoal(5, new WorkplaceGoal(this));
         goalSelector.addGoal(6, new EatGoal(this));
+        goalSelector.addGoal(6, new com.hearthandcrown.ai.schedule.FestivalGoal(this)); // replaces the evening chat during festivals (#251)
         goalSelector.addGoal(7, new SocializeGoal(this));
         goalSelector.addGoal(6, new com.hearthandcrown.ai.schedule.DecorateHomeGoal(this)); // preempts the evening chat briefly (#249)
         goalSelector.addGoal(8, new com.hearthandcrown.ai.schedule.MarketDayGoal(this));
