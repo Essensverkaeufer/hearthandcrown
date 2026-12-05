@@ -65,6 +65,7 @@ public final class VillageStorms {
                 if (ledger.flooded.add(id)) {
                     ledger.setDirty();
                     notifyMembers(level, village);
+                    DisasterInsurance.fund(level, village, InsuranceLedger.Cause.FLOOD, ledger.thunderSince);
                 }
                 if (VillageNetwork.getActiveAlert(id, now).isEmpty()) {
                     VillageNetwork.setAlert(id, alert(), now);
@@ -121,7 +122,11 @@ public final class VillageStorms {
         if (ledger.flooded.isEmpty() || !level.isRainingAt(crop.above())) {
             return false;
         }
+        var insurance = InsuranceLedger.get(level);
         for (UUID id : ledger.flooded) {
+            if (DisasterInsurance.floodCovered(insurance, id, ledger.thunderSince)) {
+                continue;
+            }
             for (var farm : HearthServices.buildingsOrStub().getRooms(id, RoomType.FARM)) {
                 var min = farm.minCorner();
                 var max = farm.maxCorner();
