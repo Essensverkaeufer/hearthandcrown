@@ -60,6 +60,17 @@ public class BuildingSavedData extends SavedData {
         setDirty();
     }
 
+    public int countOccupants(UUID roomId) {
+        int count = 0;
+        for (UUID claimed : homeClaims.values()) {
+            if (roomId.equals(claimed)) count++;
+        }
+        for (UUID claimed : workplaceClaims.values()) {
+            if (roomId.equals(claimed)) count++;
+        }
+        return count;
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         SavedDataMigration.writeVersion(tag, 1);
