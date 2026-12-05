@@ -136,6 +136,31 @@ public final class RoomScanner {
         return bestType == null ? Optional.empty() : Optional.of(new RoomSuggestion(bestType, bestMissing));
     }
 
+    /**
+     * For a valid house room (Tier 1..3), computes what is still missing inside its current bounds
+     * to satisfy the next house tier.
+     */
+    public static Optional<String> missingForNextTier(ServerLevel level, RoomType currentType, RoomInstance validInstance) {
+        Optional<RoomType> nextOpt = RoomSignBlockItem.nextHouseTier(currentType);
+        if (nextOpt.isEmpty()) {
+            return Optional.empty();
+        }
+        RoomRequirements nextReq = RoomRequirementsManager.get(nextOpt.get());
+        BlockPos min = validInstance.minCorner();
+        BlockPos max = validInstance.maxCorner();
+        List<String> missing = new ArrayList<>();
+        int area = (max.getX() - min.getX() + 1) * (max.getZ() - min.getZ() + 1);
+        if (area < nextReq.minFloorArea()) {
+            missing.add("floor >= " + nextReq.minFloorArea() + " (now " + area + ")");
+        }
+        missing.addAll(checkRequiredBlocks(level, nextReq,
+                min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ()));
+        if (missing.isEmpty()) {
+            return Optional.of("Ready for Tier " + nextReq.baseTierScore() + " (Shift-click sign to upgrade)");
+        }
+        return Optional.of("For Tier " + nextReq.baseTierScore() + ": " + String.join(", ", missing));
+    }
+
     public static ScanResult scanRoom(ServerLevel level, UUID villageId, UUID roomId, RoomType type, BlockPos signPos) {
         RoomRequirements reqs = RoomRequirementsManager.get(type);
         if (type.isOutdoor()) {
