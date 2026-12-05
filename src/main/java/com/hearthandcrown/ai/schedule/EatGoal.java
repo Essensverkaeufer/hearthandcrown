@@ -39,7 +39,7 @@ public class EatGoal extends ScheduledGoal {
     @Override
     public boolean canUse() {
         // Breakfast lookups are not cheap; check twice a second, offset per villager (#116).
-        if ((villager.tickCount + villager.getId()) % 10 != 0) return false;
+        if ((villager.tickCount / 2 + villager.getId()) % 5 != 0) return false; // goals run on even ticks only
         if (!inActivity() || lastMealDay == today()) return false;
         VillagerProfile p = profile().orElse(null);
         if (p == null || p.getVillageId() == null) return false;

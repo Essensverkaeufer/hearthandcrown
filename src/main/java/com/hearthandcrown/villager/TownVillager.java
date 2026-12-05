@@ -137,6 +137,7 @@ public class TownVillager extends AbstractVillager {
         goalSelector.addGoal(OrderGoals.PRIORITY, new OrderGoals.Follow(this));
         goalSelector.addGoal(OrderGoals.PRIORITY, new OrderGoals.Guard(this));
         goalSelector.addGoal(3, new SleepGoal(this));
+        goalSelector.addGoal(3, new com.hearthandcrown.ai.schedule.ShelterGoal(this));
         goalSelector.addGoal(4, new WorkTaskGoal(this));
         goalSelector.addGoal(5, new WorkplaceGoal(this));
         goalSelector.addGoal(6, new EatGoal(this));
