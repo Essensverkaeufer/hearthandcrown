@@ -27,14 +27,24 @@ public record LecternSnapshotPayload(
         boolean isMember,
         String nearestCandidateName,
         List<MemberInfo> members,
-        List<JoinRequestInfo> pendingRequests
+        List<JoinRequestInfo> pendingRequests,
+        boolean visitorAccessAllowed
 ) implements CustomPacketPayload {
+
+    public LecternSnapshotPayload(UUID villageId, BlockPos lecternPos, String villageName,
+                                  int treasuryEmeralds, int radius, int maxRadius, int upgradeCost,
+                                  boolean isOwner, boolean isOfficer, boolean isMember,
+                                  String nearestCandidateName, List<MemberInfo> members,
+                                  List<JoinRequestInfo> pendingRequests) {
+        this(villageId, lecternPos, villageName, treasuryEmeralds, radius, maxRadius, upgradeCost,
+                isOwner, isOfficer, isMember, nearestCandidateName, members, pendingRequests, false);
+    }
 
     public LecternSnapshotPayload(UUID villageId, BlockPos lecternPos, String villageName,
                                   int treasuryEmeralds, boolean isOwner, boolean isMember,
                                   String nearestCandidateName, List<MemberInfo> members) {
         this(villageId, lecternPos, villageName, treasuryEmeralds, 128, 192, 32,
-                isOwner, false, isMember, nearestCandidateName, members, List.of());
+                isOwner, false, isMember, nearestCandidateName, members, List.of(), false);
     }
 
     public record MemberInfo(UUID playerId, String name, boolean owner, boolean officer) {
@@ -76,6 +86,7 @@ public record LecternSnapshotPayload(
             buf.writeUUID(r.playerId());
             buf.writeUtf(r.name(), 64);
         }
+        buf.writeBoolean(visitorAccessAllowed);
     }
 
     public static LecternSnapshotPayload read(RegistryFriendlyByteBuf buf) {
@@ -100,8 +111,9 @@ public record LecternSnapshotPayload(
         for (int i = 0; i < reqCount; i++) {
             reqs.add(new JoinRequestInfo(buf.readUUID(), buf.readUtf(64)));
         }
+        boolean visitorAccess = buf.readBoolean();
         return new LecternSnapshotPayload(vid, pos, name, treasury, radius, maxRadius, upgradeCost,
-                isOwner, isOfficer, isMember, candidate, List.copyOf(list), List.copyOf(reqs));
+                isOwner, isOfficer, isMember, candidate, List.copyOf(list), List.copyOf(reqs), visitorAccess);
     }
 
     @Override

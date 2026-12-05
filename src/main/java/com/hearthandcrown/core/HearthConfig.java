@@ -60,6 +60,10 @@ public final class HearthConfig implements IHearthConfig {
         return SERVER_SPEC.isLoaded() ? SERVER.radiusUpgradeCost.get() : 32;
     }
 
+    public static boolean protectVillages() {
+        return !SERVER_SPEC.isLoaded() || SERVER.protectVillages.get();
+    }
+
     public static int createScanRadius() {
         return SERVER_SPEC.isLoaded() ? SERVER.createScanRadius.get() : 4;
     }
@@ -75,6 +79,7 @@ public final class HearthConfig implements IHearthConfig {
         public final ModConfigSpec.IntValue radiusUpgradeStep;
         public final ModConfigSpec.IntValue maxVillageRadius;
         public final ModConfigSpec.IntValue radiusUpgradeCost;
+        public final ModConfigSpec.BooleanValue protectVillages;
         public final ModConfigSpec.BooleanValue disastersEnabled;
         public final ModConfigSpec.BooleanValue raidsEnabled;
         public final ModConfigSpec.IntValue createScanRadius;
@@ -94,6 +99,8 @@ public final class HearthConfig implements IHearthConfig {
                     .defineInRange("maxVillageRadius", 192, 64, 512);
             radiusUpgradeCost = b.comment("Treasury emerald cost per charter radius upgrade.")
                     .defineInRange("radiusUpgradeCost", 32, 1, 512);
+            protectVillages = b.comment("Prevent non-members from breaking/placing blocks or opening containers inside a village radius.")
+                    .define("protectVillages", true);
             b.pop();
 
             b.push("worldsim");
