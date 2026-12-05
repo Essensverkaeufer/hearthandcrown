@@ -1,0 +1,12 @@
+{
+  "season": "spring",
+  "payment": {
+    "id": "minecraft:emerald",
+    "count": 2
+  },
+  "result": {
+    "id": "minecraft:oak_sapling",
+    "count": 3
+  },
+  "daily_stock": 12
+}

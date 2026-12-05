@@ -1,0 +1,12 @@
+{
+  "season": "spring",
+  "payment": {
+    "id": "minecraft:emerald",
+    "count": 1
+  },
+  "result": {
+    "id": "minecraft:beetroot_seeds",
+    "count": 4
+  },
+  "daily_stock": 16
+}

@@ -1,0 +1,12 @@
+{
+  "season": "winter",
+  "payment": {
+    "id": "minecraft:emerald",
+    "count": 3
+  },
+  "result": {
+    "id": "minecraft:white_wool",
+    "count": 3
+  },
+  "daily_stock": 10
+}

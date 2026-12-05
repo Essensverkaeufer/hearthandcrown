@@ -3,15 +3,21 @@ package com.hearthandcrown.economy;
 import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.model.RoomType;
 import com.hearthandcrown.core.village.VillageSavedData;
+import com.hearthandcrown.worldsim.VillageSeasons;
+import com.hearthandcrown.worldsim.VillageSeasons.Season;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -24,6 +30,7 @@ import java.util.WeakHashMap;
  * stock, at a price that depends on the player's bond with the merchant (#83). Emerald payments
  * go into the village treasury.
  */
+@EventBusSubscriber(modid = "hearthandcrown")
 public final class MerchantTrading {
 
     /** Bond thresholds, matching villager/ PlayerBond tiers: friend 30, close friend 60, devoted 85. */
@@ -32,12 +39,18 @@ public final class MerchantTrading {
     static final int DEVOTED = 85;
 
     /** Which trade id each handed-out offer came from. Offers are fresh objects per call. */
-    private static final Map<MerchantOffer, String> OFFER_IDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private record Quote(String id, Season season) {}
+
+    private static final Map<MerchantOffer, Quote> QUOTES = Collections.synchronizedMap(new WeakHashMap<>());
 
     private MerchantTrading() {
     }
 
     static MerchantOffers offers(ServerLevel level, UUID villageId, UUID merchant, Player player) {
+        return offers(level, villageId, merchant, player, VillageSeasons.current(level));
+    }
+
+    static MerchantOffers offers(ServerLevel level, UUID villageId, UUID merchant, Player player, Season season) {
         MerchantOffers out = new MerchantOffers();
         if (!hasMarket(villageId)) {
             return out;
@@ -47,29 +60,48 @@ public final class MerchantTrading {
         CompoundTag stock = Ledger.get(level).today(merchant, day);
         var prices = MarketPriceMemory.get(level);
         int stockFactor = com.hearthandcrown.worldsim.MarketDay.isMarketDay(level) ? 2 : 1; // market day (#240)
-        MarketStalls.trades(level).forEach((id, trade) -> {
+        MarketStalls.trades(level, season).forEach((id, trade) -> {
             int max = trade.dailyStock() * stockFactor;
             int used = Math.clamp(stock.getInt(id.toString()), 0, max);
             var offer = prices.quote(villageId, day, trade, used, max, bond);
             out.add(offer);
-            OFFER_IDS.put(offer, id.toString());
+            QUOTES.put(offer, new Quote(id.toString(), season));
         });
         return out;
     }
 
     static void traded(ServerLevel level, UUID villageId, UUID merchant, MerchantOffer offer) {
-        String id = OFFER_IDS.get(offer);
-        if (id == null) {
+        var quote = QUOTES.get(offer);
+        if (quote == null) {
             return;
         }
         Ledger ledger = Ledger.get(level);
         long day = MarketPriceMemory.day(level);
         CompoundTag stock = ledger.today(merchant, day);
-        stock.putInt(id, stock.getInt(id) + 1);
+        stock.putInt(quote.id(), stock.getInt(quote.id()) + 1);
         ledger.setDirty();
         MarketPriceMemory.get(level).record(villageId, day, offer);
         if (offer.getCostA().is(Items.EMERALD)) {
             VillageSavedData.get(level).depositEmeralds(villageId, offer.getCostA().getCount());
+        }
+    }
+
+    @SubscribeEvent
+    public static void closeOutOfSeasonMenus(ServerTickEvent.Post event) {
+        var server = event.getServer();
+        var level = server.overworld();
+        if (level.getGameTime() % 20 != 0) {
+            return;
+        }
+        for (var player : server.getPlayerList().getPlayers()) {
+            if (player.containerMenu instanceof MerchantMenu menu) {
+                var current = VillageSeasons.current(player.serverLevel());
+                boolean expired = menu.getOffers().stream().map(QUOTES::get)
+                        .anyMatch(quote -> quote != null && quote.season() != current);
+                if (expired) {
+                    player.closeContainer();
+                }
+            }
         }
     }
 

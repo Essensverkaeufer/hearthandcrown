@@ -5,8 +5,11 @@ import com.google.gson.JsonElement;
 import com.hearthandcrown.api.HearthServices;
 import com.hearthandcrown.api.model.RoomInstance;
 import com.hearthandcrown.api.model.RoomType;
+import com.hearthandcrown.worldsim.VillageSeasons;
+import com.hearthandcrown.worldsim.VillageSeasons.Season;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -45,7 +48,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -87,10 +92,23 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
         LOGGER.info("Loaded {} market trades", trades.size());
     }
 
-    /** The loaded market trades (empty before the first reload). Used by merchant villagers too (#105). */
+    /** Trade availability is shared by market stalls and merchant villagers. */
     static Map<ResourceLocation, Trade> trades(ServerLevel level) {
+        return trades(level, VillageSeasons.current(level));
+    }
+
+    static Map<ResourceLocation, Trade> trades(ServerLevel level, Season season) {
         var catalog = CATALOGS.get(level.getServer().getRecipeManager());
-        return catalog == null ? Map.of() : catalog.trades;
+        if (catalog == null) {
+            return Map.of();
+        }
+        var available = new TreeMap<ResourceLocation, Trade>();
+        catalog.trades.forEach((id, trade) -> {
+            if (trade.season().isEmpty() || trade.season().get() == season) {
+                available.put(id, trade);
+            }
+        });
+        return Collections.unmodifiableMap(available);
     }
 
     static boolean hasTrade(ServerLevel level, ResourceLocation id) {
@@ -112,8 +130,9 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
         }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
-        var catalog = CATALOGS.get(level.getServer().getRecipeManager());
-        if (catalog == null || catalog.trades.isEmpty()) {
+        Season season = VillageSeasons.current(level);
+        var trades = trades(level, season);
+        if (trades.isEmpty()) {
             player.displayClientMessage(Component.translatableWithFallback("message.hearthandcrown.market.empty",
                     "This stall has no trades."), true);
             return;
@@ -128,7 +147,7 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
         if (existing != null) {
             existing.close();
         }
-        var stall = new Stall(level, village.orElseThrow().villageId(), barrel, player, catalog);
+        var stall = new Stall(level, village.orElseThrow().villageId(), barrel, player, season, trades);
         OPEN.put(barrel, stall);
         stall.openTradingScreen(player, Component.translatableWithFallback("menu.hearthandcrown.market_stall",
                 "Market Stall"), 1);
@@ -163,11 +182,20 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
                 && pos.getZ() >= min.getZ() && pos.getZ() <= max.getZ();
     }
 
-    record Trade(ItemCost payment, ItemStack result, int dailyStock) {
+    record Trade(ItemCost payment, ItemStack result, int dailyStock, Optional<Season> season) {
+        private static final Codec<Season> SEASON_CODEC = Codec.STRING.comapFlatMap(name -> {
+            try {
+                return DataResult.success(Season.valueOf(name.toUpperCase(Locale.ROOT)));
+            } catch (IllegalArgumentException exception) {
+                return DataResult.error(() -> "Unknown market season: " + name);
+            }
+        }, season -> season.name().toLowerCase(Locale.ROOT));
+
         private static final Codec<Trade> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ItemCost.CODEC.fieldOf("payment").forGetter(Trade::payment),
                 ItemStack.STRICT_CODEC.fieldOf("result").forGetter(Trade::result),
-                Codec.intRange(1, 64).fieldOf("daily_stock").forGetter(Trade::dailyStock)
+                Codec.intRange(1, 64).fieldOf("daily_stock").forGetter(Trade::dailyStock),
+                SEASON_CODEC.optionalFieldOf("season").forGetter(Trade::season)
         ).apply(instance, Trade::new));
     }
 
@@ -178,21 +206,24 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
         private final BlockPos pos;
         private final RecipeManager recipes;
         private final long day;
+        private final Season season;
         private final MerchantOffers offers = new MerchantOffers();
         private final Map<MerchantOffer, String> stockIds = new HashMap<>();
         private Player trader;
 
-        Stall(ServerLevel level, UUID village, BarrelBlockEntity barrel, ServerPlayer player, MarketStalls catalog) {
+        Stall(ServerLevel level, UUID village, BarrelBlockEntity barrel, ServerPlayer player, Season season,
+              Map<ResourceLocation, Trade> trades) {
             this.level = level;
             this.village = village;
             this.barrel = barrel;
             this.pos = barrel.getBlockPos();
             this.recipes = level.getServer().getRecipeManager();
             this.day = MarketPriceMemory.day(level);
+            this.season = season;
             this.trader = player;
             var uses = dailyStock();
             var prices = MarketPriceMemory.get(level);
-            catalog.trades.forEach((id, trade) -> {
+            trades.forEach((id, trade) -> {
                 int used = Math.clamp(uses.getInt(id.toString()), 0, trade.dailyStock());
                 var offer = prices.quote(village, day, trade, used, trade.dailyStock(), 0);
                 offers.add(offer);
@@ -219,7 +250,7 @@ public final class MarketStalls extends SimpleJsonResourceReloadListener {
         @Override public Player getTradingPlayer() {
             return trader != null && trader.isAlive() && trader.level() == level
                     && trader.distanceToSqr(pos.getCenter()) <= 64 && MarketPriceMemory.day(level) == day
-                    && level.getServer().getRecipeManager() == recipes && level.hasChunkAt(pos)
+                    && VillageSeasons.current(level) == season && level.getServer().getRecipeManager() == recipes && level.hasChunkAt(pos)
                     && level.getBlockEntity(pos) == barrel && isMarket(village, pos) ? trader : null;
         }
 

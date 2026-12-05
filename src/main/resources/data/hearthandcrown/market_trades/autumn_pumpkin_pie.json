@@ -1,0 +1,12 @@
+{
+  "season": "autumn",
+  "payment": {
+    "id": "minecraft:emerald",
+    "count": 3
+  },
+  "result": {
+    "id": "minecraft:pumpkin_pie",
+    "count": 1
+  },
+  "daily_stock": 10
+}
