@@ -127,7 +127,9 @@ public final class EconomyNeeds extends StubEconomyService {
         UUID villagerId = profile.getVillagerId();
         CitizenTier tier = profile.getTier();
         var assessment = inspect(level, villageId, citizen, tier);
-        registry.setHappinessModifier(villagerId, NEEDS_MOOD, assessment.happiness() - 75f, SAMPLE_TICKS * 2);
+        boolean grace = NeedsGrace.get(level).inGrace(villageId, level.getGameTime());
+        registry.setHappinessModifier(villagerId, NEEDS_MOOD, NeedsGrace.mood(assessment.happiness(), tier, grace),
+                SAMPLE_TICKS * 2);
         var transition = CitizenNeeds.track(tier, assessment, time, SAMPLE_TICKS,
                 Optional.ofNullable(streaks.get(villagerId)));
         if (transition.newTier().isPresent()) {
