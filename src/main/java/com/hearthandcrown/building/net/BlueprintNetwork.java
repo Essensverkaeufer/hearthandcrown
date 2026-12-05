@@ -147,14 +147,19 @@ public final class BlueprintNetwork {
         }
     }
 
+    public static boolean canPlaceBlueprint(ServerLevel level, ServerPlayer player, UUID villageId) {
+        return HearthServices.villagesOrStub().getRole(level, player, villageId)
+                .isAtLeast(com.hearthandcrown.api.model.VillageRole.OFFICER);
+    }
+
     private static void onPlace(PlaceBlueprintPayload payload, IPayloadContext ctx) {
         if (!(ctx.player() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) {
             return;
         }
         Optional<VillageData> villageOpt = HearthServices.villagesOrStub()
                 .getNearestVillage(level, payload.origin(), VillageSavedData.DEFAULT_RADIUS);
-        if (villageOpt.isEmpty() || !villageOpt.get().memberPlayerIds().contains(player.getUUID())) {
-            player.displayClientMessage(Component.literal("Must place blueprints inside your village."), true);
+        if (villageOpt.isEmpty() || !canPlaceBlueprint(level, player, villageOpt.get().villageId())) {
+            player.displayClientMessage(Component.literal("Only village officers or the owner can place blueprints."), true);
             return;
         }
         BlueprintManager.BlueprintDefinition def = CATALOG.getCatalog().stream()

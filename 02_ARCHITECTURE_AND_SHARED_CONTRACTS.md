@@ -27,6 +27,7 @@ To let **Antigravity (Gemini)**, **Claude**, and **GPT** work in parallel withou
 - `VillageData getVillage(ServerLevel level, UUID villageId)`
 - `Optional<VillageData> getNearestVillage(ServerLevel level, BlockPos pos)`
 - `boolean isMember(Player player, UUID villageId)` *(Co-op charter check)*
+- `VillageRole getRole(ServerLevel level, Player player, UUID villageId)` *(Default method; returns `NONE`, `MEMBER`, `OFFICER`, or `OWNER`)*
 
 ### B. `IBuildingRegistry` (Provided by `building/`, consumed by `ai/` & `economy/`)
 - `List<RoomInstance> getRooms(UUID villageId, RoomType type)`

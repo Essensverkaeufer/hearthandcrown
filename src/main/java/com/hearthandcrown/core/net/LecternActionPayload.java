@@ -30,7 +30,9 @@ public record LecternActionPayload(
         KICK,
         EXPAND_RADIUS,
         ACCEPT_JOIN,
-        DENY_JOIN
+        DENY_JOIN,
+        PROMOTE_OFFICER,
+        DEMOTE_OFFICER
     }
 
     public static final Type<LecternActionPayload> TYPE =

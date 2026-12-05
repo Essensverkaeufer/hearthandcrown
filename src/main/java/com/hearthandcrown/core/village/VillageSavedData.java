@@ -1,6 +1,7 @@
 package com.hearthandcrown.core.village;
 
 import com.hearthandcrown.api.model.VillageData;
+import com.hearthandcrown.api.model.VillageRole;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -64,6 +65,55 @@ public class VillageSavedData extends SavedData {
         return v != null && playerId.equals(v.ownerId);
     }
 
+    public VillageRole getRole(UUID villageId, UUID playerId) {
+        MutableVillage v = villages.get(villageId);
+        if (v == null || playerId == null) {
+            return VillageRole.NONE;
+        }
+        if (playerId.equals(v.ownerId)) {
+            return VillageRole.OWNER;
+        }
+        if (v.memberPlayerIds.contains(playerId)) {
+            return v.officerPlayerIds.contains(playerId) ? VillageRole.OFFICER : VillageRole.MEMBER;
+        }
+        return VillageRole.NONE;
+    }
+
+    public boolean setOfficer(UUID villageId, UUID actorId, UUID targetId, boolean promote) {
+        MutableVillage v = villages.get(villageId);
+        if (v == null || actorId == null || targetId == null || !actorId.equals(v.ownerId)) {
+            return false;
+        }
+        if (targetId.equals(v.ownerId) || !v.memberPlayerIds.contains(targetId)) {
+            return false;
+        }
+        boolean changed = promote ? v.officerPlayerIds.add(targetId) : v.officerPlayerIds.remove(targetId);
+        if (changed) {
+            setDirty();
+        }
+        return changed;
+    }
+
+    public boolean canInvite(UUID villageId, UUID playerId) {
+        return getRole(villageId, playerId).isAtLeast(VillageRole.OFFICER);
+    }
+
+    public boolean canAcceptJoinRequests(UUID villageId, UUID playerId) {
+        return getRole(villageId, playerId).isAtLeast(VillageRole.OFFICER);
+    }
+
+    public boolean canPlaceBlueprints(UUID villageId, UUID playerId) {
+        return getRole(villageId, playerId).isAtLeast(VillageRole.OFFICER);
+    }
+
+    public boolean canSpendTreasury(UUID villageId, UUID playerId) {
+        return getRole(villageId, playerId).isAtLeast(VillageRole.OFFICER);
+    }
+
+    public boolean canDepositTreasury(UUID villageId, UUID playerId) {
+        return getRole(villageId, playerId).isAtLeast(VillageRole.MEMBER);
+    }
+
     public boolean renameVillage(UUID villageId, String newName) {
         if (newName == null || newName.isBlank()) {
             return false;
@@ -97,6 +147,7 @@ public class VillageSavedData extends SavedData {
             return false;
         }
         if (v.memberPlayerIds.remove(playerId)) {
+            v.officerPlayerIds.remove(playerId);
             setDirty();
             return true;
         }
@@ -302,6 +353,12 @@ public class VillageSavedData extends SavedData {
             }
             vt.put("Members", membersTag);
 
+            ListTag officersTag = new ListTag();
+            for (UUID officer : v.officerPlayerIds) {
+                officersTag.add(StringTag.valueOf(officer.toString()));
+            }
+            vt.put("Officers", officersTag);
+
             ListTag reqsTag = new ListTag();
             for (JoinRequest req : v.pendingRequests.values()) {
                 CompoundTag rt = new CompoundTag();
@@ -353,6 +410,13 @@ public class VillageSavedData extends SavedData {
             UUID ownerId = vt.hasUUID("OwnerId") ? vt.getUUID("OwnerId")
                     : members.stream().findFirst().orElse(null);
             MutableVillage mv = new MutableVillage(id, ownerId, name, center, radius, members, treasury, prestige);
+            ListTag officersTag = vt.getList("Officers", Tag.TAG_STRING);
+            for (int j = 0; j < officersTag.size(); j++) {
+                UUID officerId = UUID.fromString(officersTag.getString(j));
+                if (members.contains(officerId) && !officerId.equals(ownerId)) {
+                    mv.officerPlayerIds.add(officerId);
+                }
+            }
             ListTag reqsTag = vt.getList("JoinRequests", Tag.TAG_COMPOUND);
             for (int j = 0; j < reqsTag.size(); j++) {
                 CompoundTag rt = reqsTag.getCompound(j);
@@ -384,6 +448,7 @@ public class VillageSavedData extends SavedData {
         BlockPos centerPos;
         int radius;
         final Set<UUID> memberPlayerIds;
+        final Set<UUID> officerPlayerIds = new HashSet<>();
         final Map<UUID, JoinRequest> pendingRequests = new LinkedHashMap<>();
         final List<DailyHistoryEntry> history = new ArrayList<>();
         ItemStack banner = ItemStack.EMPTY;
